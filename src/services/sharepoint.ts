@@ -3,6 +3,7 @@ import { resolveMime } from '../utils/filePreview'
 import { SHAREPOINT_API, SHAREPOINT_URL } from '../config/msal'
 import { logActivity } from './activityLog'
 import { uploadErrorText } from '../utils/uploadError'
+import { canConvertToPdf, convertToPdf, isPdfSibling, pdfSiblingName } from './pdfConvert'
 
 const SP_HOST = SHAREPOINT_URL.replace(/\/sites\/.*/, '')
 
@@ -79,7 +80,13 @@ export async function spGet<T>(listName: string, filter?: string, select?: strin
   // SharePoint REST API returns item ID as uppercase "ID".
   // Normalise to lowercase "id" so all TypeScript interfaces work correctly.
   const items = data.value as Array<Record<string, unknown>>
-  return items.map(item => ({ ...item, id: (item['ID'] ?? item['Id']) as number })) as T[]
+  return items.map(item => {
+    const out: Record<string, unknown> = { ...item, id: (item['ID'] ?? item['Id']) as number }
+    // ซ่อนไฟล์ PDF คู่ที่ระบบสร้างเอง — คนใช้เห็นไฟล์เดียวต่อหนึ่งเอกสาร
+    const af = item['AttachmentFiles']
+    if (Array.isArray(af)) out['AttachmentFiles'] = (af as { FileName?: string }[]).filter(f => !isPdfSibling(f?.FileName ?? ''))
+    return out
+  }) as T[]
 }
 
 export async function spGetById<T>(listName: string, id: number): Promise<T> {
@@ -158,7 +165,7 @@ export async function spGetAttachments(
     throw new Error(`SharePoint GET attachments failed: ${res.status}`)
   }
   const data = await res.json()
-  return (data.value ?? []) as Array<{ FileName: string; ServerRelativeUrl: string }>
+  return ((data.value ?? []) as Array<{ FileName: string; ServerRelativeUrl: string }>).filter(f => !isPdfSibling(f.FileName))
 }
 
 // เดานามสกุลไฟล์จาก MIME type (กรณีไฟล์ต้นทางไม่มีนามสกุล เช่นรูปวางจาก clipboard)
@@ -222,6 +229,8 @@ export async function spUploadAttachment(listName: string, itemId: number, file:
       })
       if (res.ok) {
         logActivity({ action: 'attach', listName, itemId, itemTitle: safeName, note: `แนบไฟล์ (${Math.round(file.size / 1024)} KB)` })
+        // ไฟล์ Office → สร้าง PDF คู่ไว้เบื้องหลัง (ไม่หน่วงการอัปโหลด · พลาดก็แปลงซ้ำตอนเปิดดู)
+        if (canConvertToPdf(safeName)) spEnsurePdf(listName, itemId, safeName, file).catch(e => console.warn('[PDF]', e))
         return safeName
       }
       lastStatus = res.status
@@ -264,7 +273,49 @@ export async function spDeleteAttachment(listName: string, itemId: number, fileN
     console.error(`[SP] DELETE attachment ${listName}(${itemId})/${fileName} → HTTP ${res.status}`, body)
     throw new Error(`SharePoint attachment delete failed: ${res.status}`)
   }
+  // ลบ PDF คู่ไปด้วย (ไม่มีก็ไม่เป็นไร)
+  if (canConvertToPdf(fileName)) {
+    const sib = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${encodeURIComponent(pdfSiblingName(fileName))}')`
+    fetch(sib, { method: 'POST', headers: { ...headers, 'IF-MATCH': '*', 'X-HTTP-Method': 'DELETE' } }).catch(() => {})
+  }
   logActivity({ action: 'detach', listName, itemId, itemTitle: fileName, note: 'ลบไฟล์แนบ' })
+}
+
+// ── PDF คู่ของไฟล์ Office ──
+const _pdfJobs = new Map<string, Promise<Blob>>()
+
+/**
+ * คืน PDF ของไฟล์แนบ Office — มี PDF คู่อยู่แล้วก็ใช้เลย ไม่มีก็แปลงแล้วเก็บไว้ให้ครั้งหน้า
+ * (ไฟล์เก่าก่อนมีฟีเจอร์นี้ / ไฟล์ที่เข้ามาทาง Add-in / Power Automate จึงได้ PDF ตอนเปิดดูครั้งแรก)
+ * @param original ต้นฉบับถ้ามีอยู่ในมือแล้ว — ไม่ต้องดึงซ้ำ
+ */
+export function spEnsurePdf(listName: string, itemId: number, fileName: string, original?: Blob): Promise<Blob> {
+  const key = `${listName}|${itemId}|${fileName}`
+  const running = _pdfJobs.get(key)
+  if (running) return running
+  const job = (async () => {
+    if (!_getToken) throw new Error('Token getter not initialized')
+    const token = await _getToken()
+    const base = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles`
+    const sibName = pdfSiblingName(fileName)
+    const have = await fetch(`${base}('${encodeURIComponent(sibName)}')/$value`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
+    if (have?.ok) return new Blob([await have.blob()], { type: 'application/pdf' })
+    let src = original
+    if (!src) {
+      const res = await spFetch(`${base}('${encodeURIComponent(fileName)}')/$value`, { headers: { Authorization: `Bearer ${token}` } })
+      if (!res.ok) throw new Error(`SharePoint attachment fetch failed: ${res.status}`)
+      src = await res.blob()
+    }
+    const pdf = await convertToPdf(token, src, fileName)
+    // เก็บ PDF คู่ไว้ — คนที่มีแค่สิทธิ์อ่านจะเก็บไม่ได้ ก็ยังได้ดู (แปลงใหม่ทุกครั้งที่เปิด)
+    fetch(`${base}/add(FileName='${encodeURIComponent(sibName)}')`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json;odata=nometadata' }, body: pdf,
+    }).catch(() => {})
+    return pdf
+  })()
+  _pdfJobs.set(key, job)
+  job.finally(() => _pdfJobs.delete(key)).catch(() => {})
+  return job
 }
 
 export function spAttachmentUrl(serverRelativeUrl: string): string {

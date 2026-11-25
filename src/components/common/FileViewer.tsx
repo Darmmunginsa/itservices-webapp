@@ -9,6 +9,12 @@ interface Props {
   fileName: string
   size: number
   onClose: () => void
+  /** ไฟล์ต้นฉบับ เมื่อสิ่งที่กำลังดูคือ PDF ที่แปลงมา — ปุ่มดาวน์โหลดจะให้เลือกได้ทั้งสองแบบ */
+  original?: { url: string; fileName: string }
+  /** กำลังแปลงเป็น PDF */
+  busy?: boolean
+  /** แปลงไม่สำเร็จ — บอกเหตุผล แล้วให้ดาวน์โหลดต้นฉบับแทน */
+  error?: string
 }
 
 /**
@@ -19,7 +25,7 @@ interface Props {
  *
  * ปุ่มดาวน์โหลดยังอยู่เสมอ การเปิดดูในหน้าไม่ได้แทนการเอาไฟล์ไปใช้ต่อ
  */
-export function FileViewer({ kind, url, blob, fileName, size, onClose }: Props) {
+export function FileViewer({ kind, url, blob, fileName, size, onClose, original, busy, error }: Props) {
   const [text, setText] = useState<string | null>(null)
   const [textError, setTextError] = useState(false)
 
@@ -48,7 +54,14 @@ export function FileViewer({ kind, url, blob, fileName, size, onClose }: Props) 
         {kind === 'image' && (
           <img src={url} alt={fileName} className="max-w-full max-h-[82vh] object-contain rounded-lg" />
         )}
-        {kind === 'pdf' && (
+        {(busy || error) && (
+          <div className="w-full max-w-lg bg-white dark:bg-gray-900 rounded-xl p-6 text-center">
+            <p className="text-4xl mb-3">{error ? '⚠️' : '📕'}</p>
+            <p className="text-sm text-gray-700 dark:text-gray-200">{error || 'กำลังแปลงเป็น PDF…'}</p>
+            {error && <p className="text-xs text-gray-400 mt-2">ดาวน์โหลดต้นฉบับไปเปิดในเครื่องแทนได้</p>}
+          </div>
+        )}
+        {kind === 'pdf' && !busy && !error && (
           <iframe src={url} title={fileName} className="w-full h-[82vh] rounded-lg bg-white" />
         )}
         {kind === 'video' && (
@@ -76,10 +89,18 @@ export function FileViewer({ kind, url, blob, fileName, size, onClose }: Props) 
         <span className="text-white/80 text-xs truncate max-w-[50vw]">
           {fileName}{size ? ` · ${prettySize(size)}` : ''}
         </span>
-        <a href={url} download={fileName}
-          className="flex items-center gap-1 text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg transition-colors">
-          <Download size={13} /> ดาวน์โหลด
-        </a>
+        {!busy && !error && url && (
+          <a href={url} download={original ? `${original.fileName.replace(/\.[^.]+$/, '')}.pdf` : fileName}
+            className="flex items-center gap-1 text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg transition-colors">
+            <Download size={13} /> {original ? 'ดาวน์โหลด PDF' : 'ดาวน์โหลด'}
+          </a>
+        )}
+        {original && (
+          <a href={original.url} download={original.fileName}
+            className="flex items-center gap-1 text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg transition-colors">
+            <Download size={13} /> ดาวน์โหลดต้นฉบับ
+          </a>
+        )}
         <button type="button" onClick={onClose}
           className="flex items-center gap-1 text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg transition-colors">
           <X size={13} /> ปิด

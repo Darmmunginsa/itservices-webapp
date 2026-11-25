@@ -47,7 +47,8 @@ export function resolveMime(sniffed: string | null, fileName: string, headerType
   return h && h !== 'application/octet-stream' ? h : ''
 }
 
-export const OFFICE_EXT = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx']
+// ชนิดที่ SharePoint แปลงเป็น PDF ได้ — เปิดดูในหน้าเป็น PDF
+export const OFFICE_EXT = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pps', 'ppsx', 'rtf', 'odt', 'ods', 'odp']
 
 /** ไฟล์ข้อความที่เปิดอ่านในหน้าได้ — จำกัดขนาด ไม่งั้น log 50MB จะทำให้หน้าค้าง */
 export const TEXT_PREVIEW_LIMIT = 512 * 1024

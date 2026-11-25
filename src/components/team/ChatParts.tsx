@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { canConvertToPdf } from '../../services/pdfConvert'
+import { AttachmentThumb } from '../common/AttachmentThumb'
 import { Paperclip, Send, X, CornerUpLeft, FileText, Download } from 'lucide-react'
 import { spAttachmentBlobUrl } from '../../services/sharepoint'
 import { displayFileName, isImageFile, MAX_FILES, MAX_FILE_MB, snippet, type ChatReply } from '../../utils/chatMeta'
@@ -35,6 +37,9 @@ export function ChatAttachment({ list, itemId, name, mine }: { list: string; ite
       if (!url) window.setTimeout(() => URL.revokeObjectURL(u), 4000)
     } catch { setErr(true) }
   }
+
+  // ไฟล์ Office — เปิดดูเป็น PDF ในหน้า (ดาวน์โหลดได้ทั้ง PDF และต้นฉบับ)
+  if (canConvertToPdf(name)) return <div className="mt-1"><AttachmentThumb listName={list} itemId={itemId} fileName={name} /></div>
 
   if (img && url) {
     return (

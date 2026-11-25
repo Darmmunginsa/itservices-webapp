@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { spAttachmentBlob } from '../../services/sharepoint'
+import { spAttachmentBlob, spEnsurePdf } from '../../services/sharepoint'
 import { browserCanRender } from '../../utils/fileSniff'
 import { previewKind, prettySize, extOf, type PreviewKind } from '../../utils/filePreview'
 import { FileViewer } from './FileViewer'
@@ -21,7 +21,7 @@ const TILE: Record<PreviewKind, { icon: string; label: string }> = {
   video:  { icon: '▶️', label: 'เล่นวิดีโอ' },
   audio:  { icon: '🎵', label: 'เล่นเสียง' },
   text:   { icon: '📄', label: 'อ่านในหน้า' },
-  office: { icon: '📘', label: 'ดาวน์โหลด' },
+  office: { icon: '📘', label: 'ดูเป็น PDF' },
   none:   { icon: '📎', label: 'ดาวน์โหลด' },
 }
 
@@ -44,6 +44,9 @@ export function AttachmentThumb({ listName, itemId, fileName }: Props) {
   // เบราว์เซอร์วาดรูปไม่ออก (เช่น .heic บน Chrome) — ตกลงมาเป็นลิงก์ดาวน์โหลดแทน
   const [brokenKey, setBrokenKey] = useState('')
   const [open, setOpen] = useState(false)
+  // PDF ที่แปลงจากไฟล์ Office — ขอตอนกดเปิดดูเท่านั้น
+  const [pdf, setPdf] = useState<{ key: string; url?: string; size?: number; error?: string } | null>(null)
+  useEffect(() => () => { if (pdf?.url) URL.revokeObjectURL(pdf.url) }, [pdf?.url])
 
   useEffect(() => {
     let active = true
@@ -107,12 +110,38 @@ export function AttachmentThumb({ listName, itemId, fileName }: Props) {
   const tile = TILE[kind]
 
   // ── ชนิดที่ไม่มีอะไรให้ดูในหน้า: ลิงก์ดาวน์โหลด พร้อมเหตุผล ──
+  // ── ไฟล์ Office: เปิดดูเป็น PDF (แปลงครั้งแรก แล้วเก็บไว้) · ดาวน์โหลดได้ทั้ง PDF และต้นฉบับ ──
+  if (kind === 'office' && file) {
+    const mine = pdf?.key === key ? pdf : null
+    const openPdf = () => {
+      setOpen(true)
+      if (mine?.url) return
+      setPdf({ key })
+      spEnsurePdf(listName, itemId, fileName, file.blob)
+        .then(b => setPdf({ key, url: URL.createObjectURL(b), size: b.size }))
+        .catch(e => setPdf({ key, error: e instanceof Error ? e.message : 'แปลงเป็น PDF ไม่สำเร็จ' }))
+    }
+    return (
+      <>
+        <button type="button" onClick={openPdf} title={`${label} — ${tile.label}`}
+          className="w-20 h-20 flex flex-col items-center justify-center gap-0.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:border-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors p-1">
+          <span className="text-xl leading-none">{tile.icon}</span>
+          <span className="text-[8px] text-gray-500 dark:text-gray-400 truncate w-full text-center px-0.5">{fileName}</span>
+          <span className="text-[8px] text-primary-600 font-medium">.{extOf(fileName)} · {tile.label}</span>
+        </button>
+        {open && (
+          <FileViewer kind="pdf" url={mine?.url ?? ''} blob={null} fileName={fileName} size={mine?.size ?? 0}
+            busy={!mine?.url && !mine?.error} error={mine?.error}
+            original={{ url, fileName }} onClose={() => setOpen(false)} />
+        )}
+      </>
+    )
+  }
+
   if (kind === 'none' || kind === 'office') {
     const why = unsupportedImage || cantRender
       ? 'เบราว์เซอร์เปิดรูปชนิดนี้ไม่ได้ — ดาวน์โหลดไปเปิดในเครื่อง'
-      : kind === 'office'
-        ? `เบราว์เซอร์เปิด .${extOf(fileName)} ในหน้าไม่ได้ — ดาวน์โหลดไปเปิดใน Office`
-        : label
+      : label
     return (
       <a href={url} download={fileName} rel="noopener noreferrer" title={why}
         className="flex items-center gap-1 text-xs text-primary-600 hover:underline px-2 py-1 bg-gray-50 dark:bg-gray-800 rounded-lg">
