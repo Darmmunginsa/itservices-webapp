@@ -34,7 +34,11 @@ function noteAuthExpired() {
 /** fetch ที่คอยดู 401/403 ให้ — ที่เหลือจัดการ !res.ok เหมือนเดิมทุกจุด */
 async function spFetch(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, init)
-  if (res.status === 401 || res.status === 403) noteAuthExpired()
+  // เฉพาะ 401 = token หมดอายุ → ให้ login ใหม่
+  // 403 = login ถูกแล้วแต่ "ไม่มีสิทธิ์" ลิสต์/ไซต์นั้น — login ซ้ำกี่รอบก็ได้ 403 เหมือนเดิม
+  // (เคยนับ 403 ด้วย → คนที่ไม่มีสิทธิ์ไซต์ SalePro เปิดหน้า Asset แล้วถูกให้ login วนไม่จบ)
+  if (res.status === 401) noteAuthExpired()
+  else if (res.status === 403) console.warn('[SP] 403 ไม่มีสิทธิ์:', url.split('?')[0])
   return res
 }
 
