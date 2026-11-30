@@ -35,12 +35,13 @@ export default function ActivityLog() {
 
   function load() {
     setLoading(true)
-    // กรองช่วงเวลาที่ฝั่ง SharePoint เพื่อไม่ดึงทั้งลิสต์ (log โตเร็วมาก)
-    const since = new Date(Date.now() - Number(days) * 86400_000).toISOString()
-    const filter = days === 'all' ? undefined : `Created ge datetime'${since}'`
-    spGet<ActivityRow>(ACTIVITY_LIST, filter,
+    // ลิสต์นี้เกิน 5,000 แถวแล้ว — SharePoint ห้ามกรอง/เรียงด้วยคอลัมน์ที่ไม่มี index (Created) → HTTP 500
+    // ID มี index เสมอ: ดึง 4,000 แถวล่าสุดเรียงตาม ID แล้วค่อยกรองช่วงวันที่ฝั่งเบราว์เซอร์
+    const since = days === 'all' ? 0 : Date.now() - Number(days) * 86400_000
+    spGet<ActivityRow>(ACTIVITY_LIST, undefined,
       'Id,Title,UserEmail,UserName,Action,ListName,ItemID,ItemTitle,Details,PagePath,Created',
-      'Created desc', 4000)
+      'Id desc', 4000)
+      .then(r => since ? r.filter(x => new Date(x.Created ?? 0).getTime() >= since) : r)
       .then(setRows)
       .catch(() => addToast('error', `โหลดไม่ได้ — ตรวจว่าสร้างลิสต์ ${ACTIVITY_LIST} แล้วหรือยัง`))
       .finally(() => setLoading(false))
