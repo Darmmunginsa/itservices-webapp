@@ -28,6 +28,7 @@ import { TaskPlanner } from './components/common/TaskPlanner'
 
 import Login from './pages/Login'
 import Home from './pages/Home'
+import LeaveAction from './pages/LeaveAction'
 import Submit from './pages/Submit'
 import MyWork from './pages/MyWork'
 import Projects from './pages/Projects'
@@ -250,6 +251,8 @@ function AppContent() {
     <Routes>
             {/* หน้าหลัก — เข้าได้เสมอ (เป็นที่ลงจอดเมื่อไม่มีสิทธิ์หน้าอื่น) */}
             <Route path="/" element={<Home />} />
+            {/* ปุ่มอนุมัติวันลาในอีเมล — เข้าได้ทุกคนที่ล็อกอิน (หน้าเช็กเองว่าเป็นผู้อนุมัติของคำขอนั้น) */}
+            <Route path="/leave-action" element={<LeaveAction />} />
             {/* หน้ารายละเอียด — ไม่ผูกกับสิทธิ์หน้า (มีการคุมสิทธิ์ในตัวเอง) */}
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/tickets/:id" element={<TicketDetail />} />

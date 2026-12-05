@@ -4,7 +4,7 @@
  */
 import { spGet } from './sharepoint'
 import { sendMail } from './graph'
-import { findTemplate, templateProblem, renderTemplate, renderSubject, type MailVars } from '../utils/emailTemplate'
+import { findTemplate, templateProblem, renderTemplate, renderSubject, type MailVars, appLink } from '../utils/emailTemplate'
 import { sendAsFallbackText, mailDetailText } from '../utils/mailSender'
 import { useAppStore } from '../store/useAppStore'
 
@@ -46,6 +46,19 @@ function incidentBanner(title: string, severity: string, project: string, done: 
     <div style="font-size:15px;font-weight:700;color:${fg}">${head}</div>
     <div style="font-size:13px;color:#334155;margin-top:3px">${title}</div>
     ${project ? `<div style="font-size:12px;color:#64748b;margin-top:2px">โครงการ: ${project}</div>` : ''}
+  </div>`
+}
+
+/** ปุ่ม อนุมัติ / ไม่อนุมัติ ท้ายเมลขอลา — เปิดหน้า #/leave-action ที่ทำรายการให้ทันที */
+function leaveButtons(ids: string, note: string): string {
+  const url = (act: string) => appLink(`/leave-action?ids=${ids}&do=${act}`)
+  const btn = (act: string, label: string, bg: string) =>
+    `<a href="${url(act)}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 22px;border-radius:8px;margin:0 8px 8px 0;font-family:Segoe UI,sans-serif">${label}</a>`
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return `<div style="margin:18px 0 6px;font-family:Segoe UI,sans-serif">
+    ${note ? `<div style="font-size:13px;color:#334155;margin-bottom:12px">เหตุผล: ${esc(note)}</div>` : ''}
+    ${btn('approve', '✔ อนุมัติ', '#16a34a')}${btn('reject', '✖ ไม่อนุมัติ', '#dc2626')}
+    <div style="font-size:11px;color:#64748b;margin-top:4px">กดแล้วระบบบันทึกให้ทันที (ต้องล็อกอินด้วยบัญชีผู้อนุมัติ)</div>
   </div>`
 }
 
@@ -153,6 +166,11 @@ export async function sendTemplateEmail(
     if (TICKET_EVENTS.has(eventKey) && str(vars.ticket_title)) {
       subject = str(vars.ticket_title)
       if (str(vars.ticket_number)) body = ticketBanner(str(vars.ticket_number)) + body
+    }
+
+    // ── เมลขอลา: ต่อปุ่มอนุมัติ/ไม่อนุมัติท้ายเมล ──
+    if (eventKey === 'leave_requested' && /^\d+(,\d+)*$/.test(str(vars.leave_ids))) {
+      body += leaveButtons(str(vars.leave_ids), str(vars.leave_note))
     }
 
     // ── เมลของ Incident: หัวข้อเดียวกันทั้งสามฉบับ → รวมเป็นเธรดเดียว ──

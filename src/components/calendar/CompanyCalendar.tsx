@@ -178,9 +178,10 @@ export function CompanyCalendar() {
           ? `${format(firstDay, 'd MMM', { locale: th })} – ${format(lastDay, 'd MMM yyyy', { locale: th })}`
           : `${days.length} ${tr('cc.daysUnit')}`
       // สร้าง 1 record ต่อ 1 วัน (ปฏิทินแสดงผลรายวัน)
+      const leaveIds: number[] = []
       for (const d of days) {
         const dateStr = format(d, 'yyyy-MM-dd')
-        await spCreate('HD_LeaveRequests', {
+        const made = await spCreate('HD_LeaveRequests', {
           Title:          leaveForm.reason || `ลา ${dateStr} - ${user.displayName}`,
           LeaveDate:      dateStr,
           LeaveType:      leaveForm.leaveType,
@@ -191,6 +192,7 @@ export function CompanyCalendar() {
           Status:         selfApprove ? 'Approved' : 'Pending',
           Note:           leaveForm.reason,
         })
+        if (made?.id) leaveIds.push(made.id)
       }
       if (selfApprove) {
         addToast('success', `บันทึกการลา ${rangeLabel} (${days.length} วัน) แล้ว (ไม่ต้องขออนุมัติ)`)
@@ -206,6 +208,9 @@ export function CompanyCalendar() {
                             : `${startStr} ถึง ${endStr} (${days.length} วัน)`,
           approver_name:  approver?.Title ?? '',
           link:           appLink(),
+          // ปุ่ม อนุมัติ / ไม่อนุมัติ ท้ายเมล (emailService ต่อให้เอง ไม่ต้องแก้ template)
+          leave_ids:      leaveIds.join(','),
+          leave_note:     leaveForm.reason,
         }, [approverEmail])
         if (!approverEmail) {
           addToast('error', `บันทึกคำขอลา ${rangeLabel} แล้ว แต่ยังไม่ได้ตั้งผู้อนุมัติ — ไม่มีใครได้รับแจ้ง ให้ Admin ตั้งผู้อนุมัติที่หน้าตั้งค่า`)
