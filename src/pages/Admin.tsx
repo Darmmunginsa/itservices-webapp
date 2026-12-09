@@ -390,7 +390,23 @@ export default function Admin() {
   const [senderInput, setSenderInput] = useState('')
   const [savingSender, setSavingSender] = useState(false)
 
+  // อนุมัติวันลาผ่าน Power Automate — HD_Options Category='LeaveApproval' Title='flow' = เปิด
+  const [leaveFlowRow, setLeaveFlowRow] = useState<{ id: number; Title: string } | null>(null)
+  const [savingLeaveFlow, setSavingLeaveFlow] = useState(false)
+  async function toggleLeaveFlow(on: boolean) {
+    setSavingLeaveFlow(true)
+    try {
+      const value = on ? 'flow' : 'app'
+      if (leaveFlowRow) { await spUpdate('HD_Options', leaveFlowRow.id, { Title: value }); setLeaveFlowRow({ ...leaveFlowRow, Title: value }) }
+      else { const res = await spCreate('HD_Options', { Title: value, Category: 'LeaveApproval', SortOrder: 0 }); setLeaveFlowRow({ id: res.id, Title: value }) }
+      addToast('success', on ? 'เปิดแล้ว — คำขอลาใหม่จะส่งให้ Power Automate ขออนุมัติ' : 'ปิดแล้ว — เว็บส่งเมลขอลาเองเหมือนเดิม')
+    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    finally { setSavingLeaveFlow(false) }
+  }
+
   useEffect(() => {
+    spGet<{ id: number; Title: string }>('HD_Options', "Category eq 'LeaveApproval'", 'Id,Title,Category')
+      .then(rows => { if (rows[0]) setLeaveFlowRow(rows[0]) }).catch(() => {})
     spGet<EmailTemplate>('HD_EmailTemplates', undefined,
       'Id,Title,EventKey,Subject,Body,IsEnabled,Recipients')
       .then(setEmailTemplates).catch(() => {}).finally(() => setEmailLoading(false))
@@ -806,6 +822,18 @@ export default function Admin() {
             </div>
             <p className="text-xs text-gray-400 mt-1.5">
               {tr('admin.senderDesc')}
+            </p>
+          </div>
+          {/* อนุมัติวันลาผ่าน Power Automate */}
+          <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
+              <input type="checkbox" checked={leaveFlowRow?.Title === 'flow'} disabled={savingLeaveFlow}
+                onChange={e => toggleLeaveFlow(e.target.checked)} />
+              อนุมัติวันลาผ่าน Power Automate (กดอนุมัติใน Outlook/Teams ได้เลย ไม่ต้องล็อกอิน Helpdesk)
+            </label>
+            <p className="text-xs text-gray-400 mt-1.5">
+              เปิดแล้วเว็บจะไม่ส่งเมลขอลาเอง — flow เป็นคนส่งคำขออนุมัติ และลาหลายวันจะเป็นคำขอเดียว
+              ต้องเปิด flow และสร้างคอลัมน์ <code>LeaveGroup</code>, <code>GroupSummary</code> ใน HD_LeaveRequests ก่อน (คู่มือ: docs/Leave-Approval-Flow.md)
             </p>
           </div>
           <p className="text-xs text-gray-400 mb-3">

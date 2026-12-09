@@ -178,10 +178,24 @@ export function CompanyCalendar() {
           ? `${format(firstDay, 'd MMM', { locale: th })} – ${format(lastDay, 'd MMM yyyy', { locale: th })}`
           : `${days.length} ${tr('cc.daysUnit')}`
       // สร้าง 1 record ต่อ 1 วัน (ปฏิทินแสดงผลรายวัน)
+      // ── โหมด Power Automate (Admin เปิดที่หน้าตั้งค่า › Email) ──
+      // flow เป็นคนส่งคำขออนุมัติ (Approvals ใน Outlook/Teams — ไม่ต้องล็อกอิน Helpdesk) เว็บจึงไม่ส่งเมลขอลาซ้ำ
+      // ลาหลายวัน = คำขอเดียว: ทุกแถวมี LeaveGroup เดียวกัน · แถวแรกมี GroupSummary → flow ทำงานเฉพาะแถวนั้น
+      // แล้วอัปเดตทุกแถวในกลุ่ม (ดู docs/Leave-Approval-Flow.md)
+      let flowMode = false
+      if (!selfApprove) {
+        flowMode = await spGet<{ Title: string }>('HD_Options', "Category eq 'LeaveApproval'", 'Id,Title,Category', undefined, 1)
+          .then(r => r[0]?.Title === 'flow').catch(() => false)
+      }
+      const dmy = (d: Date) => format(d, 'dd/MM/yyyy')
+      const groupId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const groupSummary = days.length === 1 ? dmy(firstDay)
+        : contiguous ? `${dmy(firstDay)} – ${dmy(lastDay)} (${days.length} วัน)`
+        : `${days.map(dmy).join(', ')} (${days.length} วัน)`
       const leaveIds: number[] = []
       for (const d of days) {
         const dateStr = format(d, 'yyyy-MM-dd')
-        const made = await spCreate('HD_LeaveRequests', {
+        const fields = {
           Title:          leaveForm.reason || `ลา ${dateStr} - ${user.displayName}`,
           LeaveDate:      dateStr,
           LeaveType:      leaveForm.leaveType,
@@ -191,11 +205,25 @@ export function CompanyCalendar() {
           ApproverName:   selfApprove ? 'อนุมัติอัตโนมัติ' : (approver?.Title ?? ''),
           Status:         selfApprove ? 'Approved' : 'Pending',
           Note:           leaveForm.reason,
-        })
+        }
+        let made: { id: number }
+        if (flowMode) {
+          try {
+            made = await spCreate('HD_LeaveRequests', { ...fields, LeaveGroup: groupId, ...(leaveIds.length === 0 ? { GroupSummary: groupSummary } : {}) })
+          } catch {
+            // ยังไม่ได้สร้างคอลัมน์ LeaveGroup / GroupSummary — ถอยไปใช้เมลของเว็บ คำขอลาต้องไม่หาย
+            flowMode = false
+            made = await spCreate('HD_LeaveRequests', fields)
+          }
+        } else {
+          made = await spCreate('HD_LeaveRequests', fields)
+        }
         if (made?.id) leaveIds.push(made.id)
       }
       if (selfApprove) {
         addToast('success', `บันทึกการลา ${rangeLabel} (${days.length} วัน) แล้ว (ไม่ต้องขออนุมัติ)`)
+      } else if (flowMode) {
+        addToast('success', `ส่งคำขอลา ${rangeLabel} (${days.length} วัน) แล้ว — ผู้อนุมัติจะได้รับคำขอทางอีเมล/Teams`)
       } else {
         // ส่ง email แจ้งผู้อนุมัติ (ฉบับเดียว สรุปช่วงวัน)
         // เดิมยิงแล้วไม่รอผล — ถ้ายังไม่ได้ตั้งผู้อนุมัติ หรือ template หาย
