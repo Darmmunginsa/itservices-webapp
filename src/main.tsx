@@ -12,6 +12,22 @@ import { msalInstance } from './config/msal'
 }
 import App from './App.tsx'
 
+// ── ปุ่มอนุมัติวันลาในอีเมล ──
+// ลิงก์ในเมลเป็น URL ธรรมดา (…/helpdesk/?leave=48&do=approve) ไม่ใช่ #/… เพราะตัวตรวจลิงก์ของ Outlook
+// มือถือเช็กลิงก์ที่มี # ไม่ผ่าน ("Unable to verify this link")
+// จำคำสั่งไว้ใน sessionStorage ก่อน — ถ้าต้องล็อกอิน (redirect) ทั้ง query และ # จะหายระหว่างทาง
+{
+  const q = new URLSearchParams(window.location.search)
+  const h = window.location.hash.match(/^#\/leave-action\?(.*)$/)
+  const hq = h ? new URLSearchParams(h[1]) : null
+  const ids = q.get('leave') ?? hq?.get('ids') ?? ''
+  const act = q.get('do') ?? hq?.get('do') ?? ''
+  if (/^\d+(,\d+)*$/.test(ids)) {
+    try { sessionStorage.setItem('pendingLeaveAction', `ids=${ids}&do=${act === 'reject' ? 'reject' : 'approve'}`) } catch { /* ignore */ }
+    if (q.has('leave')) window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+  }
+}
+
 msalInstance.initialize().then(() => {
   // With loginRedirect flow, handle the auth redirect before rendering.
   // MsalProvider handles this internally, but calling it here ensures

@@ -1,6 +1,6 @@
 import { sendDueHolidayInvites } from './utils/holidayInvites'
 import { useEffect, useState } from 'react'
-import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Calendar } from 'lucide-react'
 import { MsalProvider, useIsAuthenticated, useMsal } from '@azure/msal-react'
 import { EventType, InteractionRequiredAuthError } from '@azure/msal-browser'
@@ -230,6 +230,15 @@ function AppContent() {
     const every = setInterval(run, 60 * 60_000)
     return () => { clearTimeout(first); clearInterval(every) }
   }, [user?.email, user?.role])
+
+  // ปุ่มอนุมัติวันลาจากอีเมล — พาไปหน้าทำรายการหลังล็อกอินเสร็จ (main.tsx จำคำสั่งไว้ให้)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!isAuthenticated || !user?.email) return
+    let pending: string | null = null
+    try { pending = sessionStorage.getItem('pendingLeaveAction'); sessionStorage.removeItem('pendingLeaveAction') } catch { /* ignore */ }
+    if (pending) navigate(`/leave-action?${pending}`, { replace: true })
+  }, [isAuthenticated, user?.email, navigate])
 
   // หน้าต่างที่ "ดึงออกไปอีกจอ" (#/...?popout=1) — ไม่มีเมนูข้าง/ticker/ปุ่มลอย เหลือแต่เนื้อหา
   const popout = isPopout(location.search)

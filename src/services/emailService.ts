@@ -51,7 +51,8 @@ function incidentBanner(title: string, severity: string, project: string, done: 
 
 /** ปุ่ม อนุมัติ / ไม่อนุมัติ ท้ายเมลขอลา — เปิดหน้า #/leave-action ที่ทำรายการให้ทันที */
 function leaveButtons(ids: string, note: string): string {
-  const url = (act: string) => appLink(`/leave-action?ids=${ids}&do=${act}`)
+  // URL ธรรมดา ไม่มี # — ตัวตรวจลิงก์ของ Outlook มือถือเช็กลิงก์ที่มี # ไม่ผ่าน (main.tsx แปลงเป็นหน้า leave-action ให้)
+  const url = (act: string) => `${appLink()}/?leave=${ids}&do=${act}`
   const btn = (act: string, label: string, bg: string) =>
     `<a href="${url(act)}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 22px;border-radius:8px;margin:0 8px 8px 0;font-family:Segoe UI,sans-serif">${label}</a>`
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
