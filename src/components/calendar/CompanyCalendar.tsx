@@ -188,7 +188,7 @@ export function CompanyCalendar() {
           .then(r => r[0]?.Title === 'flow').catch(() => false)
       }
       const dmy = (d: Date) => format(d, 'dd/MM/yyyy')
-      const groupId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const groupId = crypto.randomUUID().replace(/-/g, '').slice(0, 12)
       const groupSummary = days.length === 1 ? dmy(firstDay)
         : contiguous ? `${dmy(firstDay)} – ${dmy(lastDay)} (${days.length} วัน)`
         : `${days.map(dmy).join(', ')} (${days.length} วัน)`
