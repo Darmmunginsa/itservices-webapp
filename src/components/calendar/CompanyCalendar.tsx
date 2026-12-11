@@ -192,6 +192,16 @@ export function CompanyCalendar() {
       const groupSummary = days.length === 1 ? dmy(firstDay)
         : contiguous ? `${dmy(firstDay)} – ${dmy(lastDay)} (${days.length} วัน)`
         : `${days.map(dmy).join(', ')} (${days.length} วัน)`
+      // ตารางวันลาคงเหลือ (นับคำขอนี้แล้ว) เป็น Markdown ให้ flow แปะในคำขออนุมัติ
+      const balanceText = balance.length === 0 ? '' : [
+        '| ประเภท | โควต้า | ใช้ไป | รอ | คงเหลือ |',
+        '|---|---|---|---|---|',
+        ...balance.map(b => {
+          const add = b.type === leaveForm.leaveType ? days.length : 0
+          return `| ${add ? `**${b.type}**` : b.type} | ${b.quota} | ${b.used} | ${b.pending + add} | ${add ? `**${b.remaining - add}**` : b.remaining} |`
+        }),
+      ].join('\n')
+      let balanceCol = !!balanceText
       const leaveIds: number[] = []
       for (const d of days) {
         const dateStr = format(d, 'yyyy-MM-dd')
@@ -208,8 +218,16 @@ export function CompanyCalendar() {
         }
         let made: { id: number }
         if (flowMode) {
+          const grouped = { ...fields, LeaveGroup: groupId, ...(leaveIds.length === 0 ? { GroupSummary: groupSummary } : {}) }
           try {
-            made = await spCreate('HD_LeaveRequests', { ...fields, LeaveGroup: groupId, ...(leaveIds.length === 0 ? { GroupSummary: groupSummary } : {}) })
+            try {
+              made = await spCreate('HD_LeaveRequests', leaveIds.length === 0 && balanceCol ? { ...grouped, LeaveBalance: balanceText } : grouped)
+            } catch (e) {
+              if (!(leaveIds.length === 0 && balanceCol)) throw e
+              // ยังไม่มีคอลัมน์ LeaveBalance — ส่งคำขอโดยไม่มีตารางวันลาคงเหลือ
+              balanceCol = false
+              made = await spCreate('HD_LeaveRequests', grouped)
+            }
           } catch {
             // ยังไม่ได้สร้างคอลัมน์ LeaveGroup / GroupSummary — ถอยไปใช้เมลของเว็บ คำขอลาต้องไม่หาย
             flowMode = false
