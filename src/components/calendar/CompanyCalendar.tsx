@@ -192,15 +192,13 @@ export function CompanyCalendar() {
       const groupSummary = days.length === 1 ? dmy(firstDay)
         : contiguous ? `${dmy(firstDay)} – ${dmy(lastDay)} (${days.length} วัน)`
         : `${days.map(dmy).join(', ')} (${days.length} วัน)`
-      // ตารางวันลาคงเหลือ (นับคำขอนี้แล้ว) เป็น Markdown ให้ flow แปะในคำขออนุมัติ
-      const balanceText = balance.length === 0 ? '' : [
-        '| ประเภท | โควต้า | ใช้ไป | รอ | คงเหลือ |',
-        '|---|---|---|---|---|',
-        ...balance.map(b => {
-          const add = b.type === leaveForm.leaveType ? days.length : 0
-          return `| ${add ? `**${b.type}**` : b.type} | ${b.quota} | ${b.used} | ${b.pending + add} | ${add ? `**${b.remaining - add}**` : b.remaining} |`
-        }),
-      ].join('\n')
+      // วันลาคงเหลือ (นับคำขอนี้แล้ว) ให้ flow แปะในคำขออนุมัติ — เป็นรายการ ไม่ใช่ตาราง
+      // เพราะการ์ด Approvals ใน Teams ไม่แสดงตาราง Markdown และไม่รับ HTML
+      const balanceText = balance.map(b => {
+        const add = b.type === leaveForm.leaveType ? days.length : 0
+        const line = `${b.type}: เหลือ ${b.remaining - add} จาก ${b.quota} วัน (ใช้ไป ${b.used} · รออนุมัติ ${b.pending + add})`
+        return add ? `- **${line}**` : `- ${line}`
+      }).join('\n')
       let balanceCol = !!balanceText
       const leaveIds: number[] = []
       for (const d of days) {
