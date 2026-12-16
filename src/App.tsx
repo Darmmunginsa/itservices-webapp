@@ -32,6 +32,7 @@ import LeaveAction from './pages/LeaveAction'
 import Submit from './pages/Submit'
 import MyWork from './pages/MyWork'
 import Projects from './pages/Projects'
+import ProjectHud from './pages/ProjectHud'
 import ProjectDetail from './pages/ProjectDetail'
 import TicketDetail from './pages/TicketDetail'
 import IncidentDetail from './pages/IncidentDetail'
@@ -64,6 +65,7 @@ const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   tracking: <Tracking />,
   'team-status': <TeamStatus />,
   projects: <Projects />,
+  'project-hud': <ProjectHud />,
   dashboard: <AgentDashboard />,
   reports: <Reports />,
   assets: <Assets />,
