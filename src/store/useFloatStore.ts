@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { spUpdate } from '../services/sharepoint'
 
 // หน้าต่างงานลอย (Ticket / Incident / Task) — เปิดค้างไว้ทำคู่กับหน้าอื่น จำไว้ข้ามการรีเฟรช
 export type FloatKind = 'ticket' | 'incident' | 'task'
@@ -14,7 +15,16 @@ export interface FloatWin {
 
 const KEY = 'floatWins'
 const load = (): FloatWin[] => { try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch { return [] } }
-const save = (w: FloatWin[]) => localStorage.setItem(KEY, JSON.stringify(w))
+// เก็บในเครื่อง + ขึ้น SharePoint (HD_AgentProfiles.FloatJSON) แบบหน่วงเวลา — Logout / เปลี่ยนเครื่องแล้วยังอยู่ เหมือนงานที่ปักหมุด
+let profileId: number | undefined
+let timer: ReturnType<typeof setTimeout> | null = null
+const save = (w: FloatWin[]) => {
+  localStorage.setItem(KEY, JSON.stringify(w))
+  if (!profileId) return
+  if (timer) clearTimeout(timer)
+  const id = profileId
+  timer = setTimeout(() => { spUpdate('HD_AgentProfiles', id, { FloatJSON: JSON.stringify(w) }).catch(() => { /* ยังไม่มีคอลัมน์ → ใช้ในเครื่องอย่างเดียว */ }) }, 1200)
+}
 
 interface S {
   wins: FloatWin[]
@@ -22,10 +32,20 @@ interface S {
   close: (key: string) => void
   patch: (key: string, p: Partial<FloatWin>) => void
   front: (key: string) => void
+  /** ตอนล็อกอิน: ผูกกับโปรไฟล์ และดึงชุดหน้าต่างที่เก็บไว้บน SharePoint (ถ้ามี) */
+  hydrate: (id: number | undefined, json: string | undefined) => void
 }
 
 export const useFloatStore = create<S>((set, get) => ({
   wins: load(),
+  hydrate: (id, json) => {
+    profileId = id
+    if (json === undefined) return          // ไม่มีคอลัมน์ → คงของในเครื่องไว้
+    try {
+      const w = JSON.parse(json || '[]') as FloatWin[]
+      if (Array.isArray(w)) { localStorage.setItem(KEY, JSON.stringify(w)); set({ wins: w }) }
+    } catch { /* ignore */ }
+  },
   open: ({ kind, id, title, projectId }) => {
     const key = `${kind}-${id}`
     const wins = get().wins

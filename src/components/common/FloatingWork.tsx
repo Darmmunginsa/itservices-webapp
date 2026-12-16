@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2 } from 'lucide-react'
 import { useFloatStore, type FloatWin, type FloatKind } from '../../store/useFloatStore'
 import { useInFloat } from '../../utils/floatContext'
+import { useAppStore } from '../../store/useAppStore'
 import { popoutUrl } from '../../utils/popout'
 
 const ICON: Record<FloatKind, typeof Ticket> = { ticket: Ticket, incident: AlertTriangle, task: ListChecks }
@@ -100,6 +101,10 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
 /** ชั้นหน้าต่างลอยทั้งหมด — วางไว้ครั้งเดียวใน layout หลัก */
 export function FloatingWork() {
   const wins = useFloatStore(s => s.wins)
+  const hydrate = useFloatStore(s => s.hydrate)
+  const prof = useAppStore(s => s.user?.agentProfile)
+  // ล็อกอินแล้ว → โหลดหน้าต่างที่เก็บไว้ของผู้ใช้คนนี้ (ครั้งเดียวต่อโปรไฟล์)
+  useEffect(() => { hydrate(prof?.id, prof?.FloatJSON) }, [prof?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!wins.length) return null
   return (
     <div className="no-print fixed inset-0 z-[160] pointer-events-none">

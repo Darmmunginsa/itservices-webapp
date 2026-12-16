@@ -18,6 +18,7 @@ export interface AgentProfile {
   SpecialtyCategory?: string
   MaxTicketLoad?: number
   IsAvailable: boolean
+  FloatJSON?: string         // หน้าต่างงานลอยที่เปิดค้างไว้ (JSON) — อยู่ข้าม Logout / ข้ามเครื่อง
   ThemeJSON?: string         // การตั้งค่าธีมส่วนตัว (JSON) — sync ข้ามเครื่อง
   ApproverEmail?: string     // ผู้อนุมัติการลา (Admin กำหนด)
   /** แสดงในหน้า "สถานะทีม" หรือไม่ — undefined/ไม่มีคอลัมน์ = แสดง (ค่าเริ่มต้น) */
