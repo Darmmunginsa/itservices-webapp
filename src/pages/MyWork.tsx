@@ -11,6 +11,7 @@ import { ViewToggle, useViewMode } from '../components/common/ViewToggle'
 import { spGet, spCreate, spUpdate } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
 import { AckInbox } from '../components/common/AckInbox'
+import { DoneRail } from '../components/common/DoneRail'
 import { buildAckInbox, type AckRow } from '../utils/ackInbox'
 import type { Ticket, TicketMember } from '../types/ticket'
 import type { Task, ProjectIncident } from '../types/project'
@@ -38,9 +39,6 @@ export default function MyWork() {
   const [statusFilter, setStatusFilter] = useState('')
 
   // Show-all toggles (default: hide done items)
-  const [showAllTickets, setShowAllTickets] = useState(false)
-  const [showAllTasks, setShowAllTasks] = useState(false)
-  const [showAllIncidents, setShowAllIncidents] = useState(false)
   const [focusItems, setFocusItems] = useState<FocusItem[]>([])
 
   useEffect(() => {
@@ -135,7 +133,7 @@ export default function MyWork() {
   const filteredTickets = tickets
     .filter(t =>
       mine('Ticket', t.id) &&
-      (showAllTickets || !DONE_TICKET_STATUSES.has(t.Status)) &&
+      !DONE_TICKET_STATUSES.has(t.Status) &&
       (!search || t.Title.toLowerCase().includes(search.toLowerCase()) || t.TicketNumber?.includes(search)) &&
       (!statusFilter || t.Status === statusFilter)
     )
@@ -148,7 +146,7 @@ export default function MyWork() {
   const filteredTasks = tasks
     .filter(t =>
       mine('Task', t.id) &&
-      (showAllTasks || !t.IsCompleted) &&
+      !t.IsCompleted &&
       (!search || t.Title.toLowerCase().includes(search.toLowerCase()))
     )
     .sort((a, b) => {
@@ -159,10 +157,21 @@ export default function MyWork() {
 
   const filteredIncidents = incidents.filter(inc =>
     mine('Incident', inc.id) &&
-    (showAllIncidents || inc.Status !== 'Resolved') &&
+    inc.Status !== 'Resolved' &&
     (!search || inc.Title.toLowerCase().includes(search.toLowerCase())) &&
     (!statusFilter || inc.Status === statusFilter)
   )
+
+  // งานที่เสร็จแล้ว — ย่อไว้คอลัมน์ขวา (กรองตามคำค้นด้วย) ใหม่สุดอยู่บน
+  const q = search.toLowerCase()
+  const doneItems = tab === 'tickets'
+    ? tickets.filter(t => mine('Ticket', t.id) && DONE_TICKET_STATUSES.has(t.Status) && (!q || t.Title.toLowerCase().includes(q) || t.TicketNumber?.includes(search)))
+        .sort((a, b) => b.id - a.id).map(t => ({ key: t.id, to: `/tickets/${t.id}`, state: { from: '/my-work' }, code: t.TicketNumber, title: t.Title }))
+    : tab === 'tasks'
+    ? tasks.filter(t => mine('Task', t.id) && t.IsCompleted && (!q || t.Title.toLowerCase().includes(q)))
+        .sort((a, b) => b.id - a.id).map(t => ({ key: t.id, to: t.ProjectID ? `/projects/${t.ProjectID}` : undefined, title: t.Title, date: t.DueDate ? formatDate(t.DueDate) : undefined }))
+    : incidents.filter(i => mine('Incident', i.id) && i.Status === 'Resolved' && (!q || i.Title.toLowerCase().includes(q)))
+        .sort((a, b) => b.id - a.id).map(i => ({ key: i.id, to: `/incidents/${i.id}`, state: { from: '/my-work' }, title: i.Title }))
 
   const tabCounts = {
     // ไม่รวมงานที่ยังไม่รับ — เลขบนแท็บต้องตรงกับจำนวนที่เห็นในรายการ
@@ -393,28 +402,11 @@ export default function MyWork() {
             </select>
           )}
 
-          {/* Show-all toggle */}
-          {tab === 'tickets' && (
-            <button onClick={() => setShowAllTickets(s => !s)}
-              className="text-xs text-primary-600 underline ml-1">
-              {showAllTickets ? 'ซ่อนที่เสร็จแล้ว' : `ดูทั้งหมด (${tickets.length})`}
-            </button>
-          )}
-          {tab === 'tasks' && (
-            <button onClick={() => setShowAllTasks(s => !s)}
-              className="text-xs text-primary-600 underline ml-1">
-              {showAllTasks ? 'ซ่อนที่เสร็จแล้ว' : `ดูทั้งหมด (${tasks.length})`}
-            </button>
-          )}
-          {tab === 'incidents' && (
-            <button onClick={() => setShowAllIncidents(s => !s)}
-              className="text-xs text-primary-600 underline ml-1">
-              {showAllIncidents ? 'ซ่อนที่เสร็จแล้ว' : `ดูทั้งหมด (${incidents.length})`}
-            </button>
-          )}
           <div className="ml-auto"><ViewToggle mode={view} onChange={setView} /></div>
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4 items-start">
+        <div className="min-w-0">
         {/* Tickets */}
         {tab === 'tickets' && (
           loading
@@ -425,7 +417,7 @@ export default function MyWork() {
                 ? <DataTable rows={filteredTickets} columns={ticketTableCols} rowKey={t => t.id}
                     onRowClick={t => navigate(`/tickets/${t.id}`, { state: { from: '/my-work' } })} emptyText={tr('mywork.noTickets')}
                     rowClass={t => getDueDateRowClass(getDueDateColor(t.DueDate, t.Status === 'Closed'))} />
-                : <Columns cols={TICKET_COLS.filter(c => showAllTickets || !DONE_TICKET_STATUSES.has(c.key))} items={filteredTickets} keyOf={t => t.Status} render={t => ticketCard(t)} />
+                : <Columns cols={TICKET_COLS.filter(c => !DONE_TICKET_STATUSES.has(c.key))} items={filteredTickets} keyOf={t => t.Status} render={t => ticketCard(t)} />
         )}
 
         {/* Tasks */}
@@ -438,7 +430,7 @@ export default function MyWork() {
                 ? <DataTable rows={filteredTasks} columns={taskTableCols} rowKey={t => t.id}
                     onRowClick={t => t.ProjectID && navigate(`/projects/${t.ProjectID}`)} emptyText={tr('mywork.noTasks')}
                     rowClass={t => getDueDateRowClass(getDueDateColor(t.DueDate, t.IsCompleted))} />
-                : <Columns cols={TASK_COLS} items={filteredTasks} keyOf={t => t.IsCompleted ? 'done' : 'open'} render={t => taskCard(t)} />
+                : <Columns cols={TASK_COLS.filter(c => c.key !== 'done')} items={filteredTasks} keyOf={t => t.IsCompleted ? 'done' : 'open'} render={t => taskCard(t)} />
         )}
 
         {/* Incidents */}
@@ -450,8 +442,11 @@ export default function MyWork() {
               : view === 'table'
                 ? <DataTable rows={filteredIncidents} columns={incidentTableCols} rowKey={i => i.id}
                     onRowClick={i => navigate(`/incidents/${i.id}`, { state: { from: '/my-work' } })} emptyText={tr('mywork.noIncidents')} />
-                : <Columns cols={INCIDENT_COLS.filter(c => showAllIncidents || c.key !== 'Resolved')} items={filteredIncidents} keyOf={i => i.Status} render={i => incidentCard(i)} />
+                : <Columns cols={INCIDENT_COLS.filter(c => c.key !== 'Resolved')} items={filteredIncidents} keyOf={i => i.Status} render={i => incidentCard(i)} />
         )}
+        </div>
+        {!loading && <DoneRail items={doneItems} />}
+        </div>
         </div>
       </div>
     </div>
