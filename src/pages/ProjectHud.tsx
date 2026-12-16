@@ -224,6 +224,28 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
     strip.current?.querySelector<HTMLElement>(`[data-pid="${sel?.p.id}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
   }, [sel?.p.id])
 
+  // ลากแถบการ์ดด้วยเมาส์ (มือจับ) — ลากเกิน 5px ถือว่าลาก ไม่นับเป็นคลิกเลือกการ์ด
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  function dragStart(e: React.PointerEvent) {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !strip.current) return
+    drag.current = { x: e.clientX, left: strip.current.scrollLeft, moved: false }
+  }
+  function dragMove(e: React.PointerEvent) {
+    const d = drag.current
+    if (!d || !strip.current) return
+    const dx = e.clientX - d.x
+    if (!d.moved && Math.abs(dx) > 5) { d.moved = true; setDragging(true); strip.current.setPointerCapture(e.pointerId) }
+    if (d.moved) strip.current.scrollLeft = d.left - dx
+  }
+  function dragEnd() {
+    const moved = drag.current?.moved
+    drag.current = null
+    setDragging(false)
+    // กันคลิกที่ตามหลังการลากไม่ให้ไปเลือกการ์ด
+    if (moved) window.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault() }, { capture: true, once: true })
+  }
+
   const slide = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' })
 
   return (
@@ -238,6 +260,10 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
         .hud-spin{animation:hudspin 18s linear infinite}@keyframes hudspin{to{transform:rotate(360deg)}}
         .hud-blink{animation:hudblink 1.4s steps(2) infinite}@keyframes hudblink{50%{opacity:.25}}
         .hud-strip{scroll-snap-type:x mandatory}
+        .hud-dragging{scroll-snap-type:none}
+        .hud-spin-r{animation:hudspin 9s linear infinite reverse}
+        .hud-pulse{animation:hudpulse 2.2s ease-in-out infinite}
+        @keyframes hudpulse{50%{box-shadow:0 0 26px var(--hud-c),inset 3px 0 0 var(--hud-c)}}
         /* scrollbar กลืนกับพื้น HUD — เส้นบางสีฟ้าจาง เข้มขึ้นตอนชี้ */
         .hud,.hud *,.hud-modal,.hud-modal *{scrollbar-width:thin;scrollbar-color:rgba(34,211,238,.22) transparent}
         .hud ::-webkit-scrollbar,.hud-modal ::-webkit-scrollbar{width:6px;height:6px}
@@ -332,17 +358,26 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
         </label>
         <button type="button" onClick={() => slide(-1)} aria-label="เลื่อนซ้าย"
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-16 rounded-r-md bg-slate-950/80 border border-cyan-400/30 text-cyan-300 hover:text-white flex items-center justify-center"><ChevronLeft size={18} /></button>
-        <div ref={strip} className="hud-strip flex gap-3 overflow-x-auto pl-[17.5rem] pr-10 pb-2">
+        <div ref={strip} onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}
+          className={`hud-strip flex gap-3 overflow-x-auto pl-[17.5rem] pr-10 pt-3 pb-2 select-none ${dragging ? 'cursor-grabbing hud-dragging' : 'cursor-grab'}`}>
           {shown.length === 0 && <p className="self-center text-xs text-cyan-400/60 px-4">ไม่พบโครงการที่ตรงกับ “{q}”</p>}
           {shown.map(r => {
             const on = r.p.id === sel?.p.id
             const c = COLOR[r.health]
             return (
               <button key={r.p.id} data-pid={r.p.id} type="button" onClick={() => { setPeek(null); pick({ p: String(r.p.id) }); setCounts({}) }}
-                className={`shrink-0 w-64 text-left rounded-md border p-2.5 transition ${on ? 'bg-cyan-950/60 -translate-y-1' : 'bg-slate-950/60 hover:bg-cyan-950/30 opacity-80 hover:opacity-100'}`}
-                style={{ borderColor: on ? c : `${c}44`, boxShadow: on ? `0 0 16px ${c}66, inset 3px 0 0 ${c}` : `inset 3px 0 0 ${c}` }}>
+                className={`relative shrink-0 w-64 text-left rounded-md border p-2.5 transition cursor-[inherit] ${on ? 'bg-cyan-950/60 -translate-y-1 hud-pulse' : 'bg-slate-950/60 hover:bg-cyan-950/30 opacity-70 hover:opacity-100'}`}
+                style={{ borderColor: on ? c : `${c}44`, boxShadow: on ? `0 0 16px ${c}66, inset 3px 0 0 ${c}` : `inset 3px 0 0 ${c}`, ['--hud-c' as string]: c }}>
+                {/* การ์ดที่เลือก: ป้าย "กำลังดู" + วงแหวนหมุนรอบเปอร์เซ็นต์ แบบเดียวกับมุมซ้ายบน */}
+                {on && <span className="absolute -top-2.5 left-3 px-1.5 rounded text-[9px] font-bold tracking-[.2em] text-slate-950" style={{ background: c, boxShadow: `0 0 8px ${c}` }}>◉ VIEWING</span>}
                 <div className="flex items-center gap-2.5">
-                  <Ring value={r.progress} size={44} stroke={4} color={c}><span className="text-[10px] font-bold" style={{ color: c }}>{r.progress}%</span></Ring>
+                  <div className="relative shrink-0 w-11 h-11 flex items-center justify-center">
+                    {on && <>
+                      <svg viewBox="0 0 100 100" className="absolute -inset-1.5 hud-spin" style={{ width: 'calc(100% + 12px)', height: 'calc(100% + 12px)' }}><circle cx="50" cy="50" r="47" fill="none" stroke={c} strokeOpacity=".7" strokeDasharray="10 6 2 6" /></svg>
+                      <svg viewBox="0 0 100 100" className="absolute -inset-3 hud-spin-r" style={{ width: 'calc(100% + 24px)', height: 'calc(100% + 24px)' }}><circle cx="50" cy="50" r="48" fill="none" stroke={c} strokeOpacity=".3" strokeDasharray="1 5" /></svg>
+                    </>}
+                    <Ring value={r.progress} size={44} stroke={4} color={c}><span className="text-[10px] font-bold" style={{ color: c }}>{r.progress}%</span></Ring>
+                  </div>
                   <div className="min-w-0 flex-1 hud-work">
                     <p className="truncate text-sm font-semibold text-cyan-50 flex items-center gap-1.5"><ProjectIcon project={r.p} size={18} /><span className="truncate">{r.p.Title}</span></p>
                     <p className="truncate text-[10px] text-cyan-300/60">{r.p.Company || '—'}</p>
