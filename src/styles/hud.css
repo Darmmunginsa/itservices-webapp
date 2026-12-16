@@ -34,10 +34,11 @@
 .hud-home-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
 @media (min-width:1024px){
 .hud-home-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr) minmax(0,.85fr);grid-template-areas:"search search search" "kpi kpi kpi" "due cal focus" "due cal proj";align-items:start}
-.hud-a-search{grid-area:search}.hud-a-kpi{grid-area:kpi}.hud-a-due{grid-area:due}.hud-a-cal{grid-area:cal}.hud-a-focus{grid-area:focus}.hud-a-proj{grid-area:proj}
+/* ผูกกับ .hud-home-grid เท่านั้น — ถ้าหลุดไปใช้ในกริดของมุมมองเดิม grid-area ที่ไม่มีชื่อจะทำ layout เพี้ยน */
+.hud-home-grid .hud-a-search{grid-area:search}.hud-home-grid .hud-a-kpi{grid-area:kpi}.hud-home-grid .hud-a-due{grid-area:due}.hud-home-grid .hud-a-cal{grid-area:cal}.hud-home-grid .hud-a-focus{grid-area:focus}.hud-home-grid .hud-a-proj{grid-area:proj}
 .hud-home-grid .hud-a-due>*{max-height:calc(100vh - 19rem);overflow-y:auto}
 }
-.hud-a-wide,.hud-a-alert{grid-column:1/-1}
+.hud-home-grid .hud-a-wide,.hud-home-grid .hud-a-alert{grid-column:1/-1}
 /* สีอ่อนของธีมปกติ (ชิป/แถวเตือน/ปฏิทิน) ให้เป็นสีเข้มโปร่งบนพื้น HUD */
 .hud-work [class*="bg-primary-50"],.hud-work [class*="bg-blue-50"]{background-color:rgba(34,211,238,.08)!important}
 .hud-work [class*="bg-red-50"]{background-color:rgba(244,63,94,.12)!important}
