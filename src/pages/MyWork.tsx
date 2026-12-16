@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useHudNavigate } from '../utils/hudNav'
 import { Search, Pin, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { useT } from '../i18n/useT'
@@ -24,7 +25,7 @@ const DONE_TICKET_STATUSES = new Set(['Resolved', 'Closed'])
 export default function MyWork() {
   const { user, addToast } = useAppStore()
   const tr = useT()
-  const navigate = useNavigate()
+  const navigate = useHudNavigate()
   const [view, setView] = useViewMode('mywork')
   const [tab, setTab] = useState<TabType>('tickets')
   const [tickets, setTickets] = useState<Ticket[]>([])

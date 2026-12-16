@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
-  LayoutDashboard, MessageSquare, ListChecks, Ticket, StickyNote, AlertTriangle, Link2, BookOpen,
+  LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, AlertTriangle, Link2, BookOpen,
   Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Maximize2, Minimize2, Expand, Search, type LucideIcon,
 } from 'lucide-react'
 import { spGet } from '../services/sharepoint'
@@ -11,6 +11,11 @@ import ProjectDetail, { type HudTab, type HudCounts } from './ProjectDetail'
 import TicketDetail from './TicketDetail'
 import IncidentDetail from './IncidentDetail'
 import Submit from './Submit'
+import MyWork from './MyWork'
+import { HudOpenContext } from '../utils/hudNav'
+
+// 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
+type Tool = HudTab | 'mywork'
 import References from './References'
 
 // ลิงก์ภายในที่เปิดซ้อนในพื้นที่ทำงานได้ — ที่เหลือ (เช่นกลับหน้าโครงการ) แค่ปิดแผงซ้อน ไม่ออกจาก HUD
@@ -30,7 +35,8 @@ const ACTIVE = ['Planning', 'Active', 'On Hold']
 const COLOR: Record<Health, string> = { ok: '#22d3ee', warn: '#fbbf24', crit: '#f43f5e' }
 const LABEL: Record<Health, string> = { ok: 'NOMINAL', warn: 'AT RISK', crit: 'CRITICAL' }
 
-const LEFT: { key: HudTab; label: string; icon: LucideIcon }[] = [
+const LEFT: { key: Tool; label: string; icon: LucideIcon }[] = [
+  { key: 'mywork', label: 'งานของฉัน', icon: ClipboardList },
   { key: 'overview', label: 'ภาพรวม', icon: LayoutDashboard },
   { key: 'tasks', label: 'Tasks', icon: ListChecks },
   { key: 'tickets', label: 'Tickets', icon: Ticket },
@@ -38,7 +44,7 @@ const LEFT: { key: HudTab; label: string; icon: LucideIcon }[] = [
   { key: 'notes', label: 'Notes', icon: StickyNote },
   { key: 'links', label: 'Links', icon: Link2 },
 ]
-const RIGHT: { key: HudTab; label: string; icon: LucideIcon }[] = [
+const RIGHT: { key: Tool; label: string; icon: LucideIcon }[] = [
   { key: 'comments', label: 'Comment', icon: MessageSquare },
   { key: 'refs', label: 'อ้างอิง', icon: BookOpen },
   { key: 'monitor', label: 'Monitor', icon: Radio },
@@ -65,19 +71,20 @@ function Ring({ value, size = 64, stroke = 5, color = '#22d3ee', children }: { v
   )
 }
 
-function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; active: HudTab; counts: HudCounts; onPick: (k: HudTab) => void; side: 'l' | 'r' }) {
+function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; active: Tool; counts: HudCounts; onPick: (k: Tool) => void; side: 'l' | 'r' }) {
   return (
     <nav className="shrink-0 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto lg:overflow-x-visible py-1.5 px-1.5 -mx-1.5">
       {items.map(({ key, label, icon: Icon }) => {
         const on = active === key
-        const n = counts[key]
+        const n = key === 'mywork' ? 0 : counts[key]
         return (
           <button key={key} type="button" onClick={() => onPick(key)} title={label}
             className={`hud-tool group relative flex lg:flex-col items-center gap-2 lg:gap-1 shrink-0 rounded-md border px-3 py-2 lg:w-[84px] lg:py-3 transition
               ${on ? 'border-cyan-300 bg-cyan-400/15 text-cyan-100' : 'border-cyan-400/20 bg-slate-900/60 text-cyan-300/70 hover:text-cyan-100 hover:border-cyan-400/50'}`}
             style={on ? { boxShadow: '0 0 14px rgba(34,211,238,.45), inset 0 0 12px rgba(34,211,238,.2)' } : undefined}>
             {on && <span className={`hidden lg:block absolute top-2 bottom-2 w-0.5 bg-cyan-300 ${side === 'l' ? '-right-[9px]' : '-left-[9px]'}`} style={{ boxShadow: '0 0 8px #22d3ee' }} />}
-            <Icon size={18} />
+            {key === 'mywork' && <span className="hidden lg:block absolute -bottom-[5px] left-1 right-1 h-px bg-cyan-400/30" />}
+            <Icon size={18} className={key === 'mywork' ? 'text-amber-300' : ''} />
             <span className="text-[10px] tracking-wider whitespace-nowrap">{label}</span>
             {!!n && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">{n}</span>}
           </button>
@@ -134,7 +141,12 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
     const href = a?.getAttribute('href') ?? ''
     if (!href.startsWith('#/') || a?.target === '_blank' || e.ctrlKey || e.metaKey) return
     e.preventDefault(); e.stopPropagation()
-    const path = href.slice(1)
+    openPath(href.slice(1))
+  }
+  // ปลายทางภายใน: Ticket/Incident/ฟอร์ม → แผงซ้อน · โครงการ → เลือกการ์ดนั้นแล้วเปิด Tasks · อื่น ๆ → แค่ปิดแผงซ้อน
+  function openPath(path: string) {
+    const proj = path.match(/^\/projects\/(\d+)/)
+    if (proj) { setPeek(null); setCounts({}); pick({ p: proj[1], tool: 'tasks' }); return }
     setPeek(PEEK.some(r => r.test(path)) ? { path, key: location.key } : null)
   }
   const peekLoc = peekOpen ? {
@@ -142,7 +154,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
     hash: '', state: { from: here, fromLabel: 'Project HUD' }, key: 'hud-peek',
   } : null
 
-  const tool = (params.get('tool') as HudTab) || 'overview'
+  const tool = (params.get('tool') as Tool) || 'overview'
   const pick = (patch: Record<string, string>) => setParams(p => { const n = new URLSearchParams(p); for (const [k, v] of Object.entries(patch)) n.set(k, v); return n }, { replace: true })
 
   const load = useCallback(async () => {
@@ -299,7 +311,9 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             </div>
           )}
           <div className="h-full overflow-y-auto p-4">
-          {sel
+          {tool === 'mywork'
+            ? <HudOpenContext.Provider value={openPath}><MyWork /></HudOpenContext.Provider>
+            : sel
             ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool} onCounts={onCounts} />
             : <p className="text-center text-gray-400 py-20">{synced ? 'เลือกโครงการจากแถบด้านล่าง' : 'กำลังโหลด…'}</p>}
           </div>
