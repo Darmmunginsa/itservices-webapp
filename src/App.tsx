@@ -32,7 +32,6 @@ import LeaveAction from './pages/LeaveAction'
 import Submit from './pages/Submit'
 import MyWork from './pages/MyWork'
 import Projects from './pages/Projects'
-import ProjectHud from './pages/ProjectHud'
 import ProjectDetail from './pages/ProjectDetail'
 import TicketDetail from './pages/TicketDetail'
 import IncidentDetail from './pages/IncidentDetail'
@@ -65,7 +64,6 @@ const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   tracking: <Tracking />,
   'team-status': <TeamStatus />,
   projects: <Projects />,
-  'project-hud': <ProjectHud />,
   dashboard: <AgentDashboard />,
   reports: <Reports />,
   assets: <Assets />,
@@ -270,7 +268,7 @@ function AppContent() {
             {/* Incident มีพื้นที่ทำงานของตัวเองเหมือน Ticket — ลักษณะงานเหมือนกัน */}
             <Route path="/incidents/:id" element={<IncidentDetail />} />
             {/* หน้าที่คุมด้วยสิทธิ์รายคน — สร้างจาก PAGES registry */}
-            {PAGES.filter(p => !p.always).map(p => (
+            {PAGES.filter(p => !p.always && !p.feature).map(p => (
               <Route key={p.key} path={p.path}
                 element={allowedPages.has(p.key) ? PAGE_ELEMENTS[p.key] : <Navigate to="/" replace />} />
             ))}

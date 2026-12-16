@@ -18,6 +18,8 @@ export interface PageDef {
   /** หน้านี้มีช่อง "แก้ไขได้" ให้ Admin ติ๊กรายคน — ข้อความบอกว่าติ๊กแล้วทำอะไรได้เพิ่ม
    *  (ไม่มี = หน้านั้นไม่มีอะไรให้ปลดล็อก เช่น ดูอย่างเดียว หรือคุมด้วยความเป็นเจ้าของอยู่แล้ว) */
   edit?: string
+  /** สิทธิ์ใช้ฟีเจอร์ ไม่ใช่หน้า — ไม่มีเมนู ไม่มี route แต่ Admin ติ๊กรายคนได้เหมือนหน้า */
+  feature?: boolean
 }
 
 const ALL: Role[] = ['EndUser', 'Agent', 'Supervisor', 'Boss', 'Admin']
@@ -32,7 +34,8 @@ export const PAGES: PageDef[] = [
   { key: 'team-status', path: '/team-status', labelKey: 'nav.teamStatus', icon: UserCheck,  group: 'main',      defaultRoles: AGENT_UP, edit: 'จัดการผังออฟฟิศ 2D และเลือกคนที่แสดงในสถานะทีม' },
 
   { key: 'projects',  path: '/projects',  labelKey: 'nav.projects',   icon: FolderOpen,    group: 'work',      defaultRoles: ALL, edit: 'สร้างโครงการใหม่ได้' },
-  { key: 'project-hud', path: '/project-hud', labelKey: 'nav.projectHud', icon: Radar, group: 'work', defaultRoles: ALL },
+  // ปุ่มมุมมอง HUD ในหน้าโครงการ (ไม่มีเมนูของตัวเองแล้ว) — key เดิม สิทธิ์ที่เคยให้ไว้ยังใช้ได้
+  { key: 'project-hud', path: '/project-hud', labelKey: 'nav.projectHud', icon: Radar, group: 'work', defaultRoles: AGENT_UP, feature: true },
   { key: 'applications', path: '/applications', labelKey: 'nav.applications', icon: AppWindow, group: 'work', defaultRoles: AGENT_UP, edit: 'เพิ่ม / แก้ / ลบแอปพลิเคชัน และผูกโครงการ · Asset · Ticket · Incident · Portal' },
   { key: 'dashboard', path: '/dashboard', labelKey: 'nav.dashboard',  icon: BarChart2,     group: 'work',      defaultRoles: AGENT_UP, edit: 'มอบหมาย / รับงานแทนทีมได้' },
   { key: 'reports',   path: '/reports',   labelKey: 'nav.reports',    icon: PieChart,      group: 'work',      defaultRoles: AGENT_UP },

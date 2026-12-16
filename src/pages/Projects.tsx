@@ -41,7 +41,9 @@ const STATUS_COLUMNS: { status: ProjectStatus; color: string; dot: string }[] = 
 ]
 
 export default function Projects() {
-  const { user, addToast } = useAppStore()
+  const { user, addToast, allowedPages } = useAppStore()
+  // ปุ่มมุมมอง HUD — เห็นเฉพาะคนที่ Admin ให้สิทธิ์ "ปุ่มมุมมอง HUD" (key project-hud)
+  const canHud = allowedPages?.has('project-hud') ?? false
   const tr = useT()
   const navigate = useNavigate()
   const [view, setView] = useViewMode('projects')
@@ -194,7 +196,7 @@ export default function Projects() {
   const totalDone = baseFiltered.filter(p => !ACTIVE_STATUSES.includes(p.Status)).length
 
   // มุมมอง HUD — ฝังหน้า Project HUD ทั้งหน้า ปุ่มสลับมุมมองย้ายไปอยู่ในแถบ HUD
-  if (view === 'hud') return <ProjectHud toolbar={<ViewToggle mode={view} onChange={setView} withHud dark />} />
+  if (view === 'hud' && canHud) return <ProjectHud toolbar={<ViewToggle mode={view} onChange={setView} withHud dark />} />
 
   return (
     <div>
@@ -219,7 +221,7 @@ export default function Projects() {
           >
             {showCompleted ? `ซ่อน Completed/Cancelled` : `ดูทั้งหมด (+${totalDone} รายการ)`}
           </button>
-          <ViewToggle mode={view} onChange={setView} withHud />
+          <ViewToggle mode={view === 'hud' ? 'card' : view} onChange={setView} withHud={canHud} />
           {canCreate && (
             <Button onClick={() => setShowCreate(true)} size="sm">
               <Plus size={14} /> สร้างโครงการ

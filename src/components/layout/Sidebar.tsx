@@ -13,7 +13,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   // เมนูสร้างจาก PAGES registry + กรองด้วยสิทธิ์รายคน (Admin กำหนดใน HD_PagePermissions)
   const navGroups = (['main', 'work', 'resources', 'system'] as const).map(g => ({
     titleKey: GROUP_TITLE[g],
-    items: PAGES.filter(p => p.group === g && (allowedPages?.has(p.key) ?? false)),
+    items: PAGES.filter(p => p.group === g && !p.feature && (allowedPages?.has(p.key) ?? false)),
   })).filter(g => g.items.length > 0)
 
   // กลุ่มที่ย่อ (เก็บใน localStorage)
