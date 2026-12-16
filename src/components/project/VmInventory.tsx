@@ -42,6 +42,9 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
   const [logMissing, setLogMissing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
+  // ตัวกรอง — ค่าว่าง = ทั้งหมด
+  const [f, setF] = useState({ cat: '', owner: '', os: '', status: '', age: '' })
+  const setFilter = (k: keyof typeof f, v: string) => setF(x => ({ ...x, [k]: v }))
   const [scope, setScope] = useState<'project' | 'all'>(projectAssetIds.size ? 'project' : 'all')
   const [selId, setSelId] = useState<number | null>(null)
   const [now] = useState(() => Date.now())
@@ -75,7 +78,21 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
   const ql = q.trim().toLowerCase()
   const rows = assets
     .filter(a => scope === 'all' || projectAssetIds.has(a.id))
-    .filter(a => !ql || `${a.Title} ${a.AssetCode ?? ''} ${a.IPAddress ?? ''} ${a.OS ?? ''}`.toLowerCase().includes(ql))
+    .filter(a => !ql || `${a.Title} ${a.AssetCode ?? ''} ${a.IPAddress ?? ''} ${a.OS ?? ''} ${a.AssignedTo ?? ''}`.toLowerCase().includes(ql))
+    .filter(a => (!f.cat || a.Category === f.cat) && (!f.owner || (a.AssignedTo || '—') === f.owner)
+      && (!f.os || (a.OS || '—') === f.os) && (!f.status || a.Status === f.status))
+    .filter(a => {
+      if (!f.age) return true
+      const l = byAsset.get(a.id)?.[0]?.DoneDate
+      if (f.age === 'never') return !l
+      if (!l) return false
+      const d = (now - new Date(l).getTime()) / DAY
+      return f.age === 'ok' ? d <= 30 : f.age === 'warn' ? d > 30 && d <= 90 : d > 90
+    })
+  // ตัวเลือกของ dropdown มาจากข้อมูลจริง (ตามขอบเขตที่เลือก)
+  const pool = assets.filter(a => scope === 'all' || projectAssetIds.has(a.id))
+  const opts = (get: (a: Asset) => string) => [...new Set(pool.map(get))].sort((x, y) => x.localeCompare(y))
+  const activeFilters = Object.values(f).filter(Boolean).length
   const sel = assets.find(a => a.id === selId) ?? null
   const selLogs = sel ? byAsset.get(sel.id) ?? [] : []
   const stale = rows.filter(a => { const l = byAsset.get(a.id)?.[0]?.DoneDate; return !l || now - new Date(l).getTime() > 30 * DAY }).length
@@ -117,9 +134,38 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
           </div>
           <label className="relative">
             <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="ชื่อ / IP / OS" className={`${input} !w-48 pl-7 !py-1 text-xs`} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="ชื่อ / IP / OS / ผู้ดูแล" className={`${input} !w-48 pl-7 !py-1 text-xs`} />
           </label>
         </div>
+      </div>
+
+      {/* ตัวกรอง */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {([
+          ['cat', 'ประเภท', opts(a => a.Category)],
+          ['owner', 'ผู้ดูแล', opts(a => a.AssignedTo || '—')],
+          ['os', 'OS', opts(a => a.OS || '—')],
+          ['status', 'สถานะ', opts(a => a.Status)],
+        ] as const).map(([k, label, list]) => (
+          <select key={k} value={f[k]} onChange={e => setFilter(k, e.target.value)}
+            className={`px-2 py-1 rounded-md border bg-white dark:bg-gray-900 max-w-[12rem] ${f[k] ? 'border-cyan-400 text-cyan-300' : 'border-gray-200 dark:border-gray-700'}`}>
+            <option value="">{label}: ทั้งหมด</option>
+            {list.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+        ))}
+        <select value={f.age} onChange={e => setFilter('age', e.target.value)}
+          className={`px-2 py-1 rounded-md border bg-white dark:bg-gray-900 ${f.age ? 'border-cyan-400 text-cyan-300' : 'border-gray-200 dark:border-gray-700'}`}>
+          <option value="">Patch ล่าสุด: ทั้งหมด</option>
+          <option value="ok">ภายใน 30 วัน</option>
+          <option value="warn">30–90 วัน</option>
+          <option value="old">เกิน 90 วัน</option>
+          <option value="never">ยังไม่เคยบันทึก</option>
+        </select>
+        {activeFilters > 0 && (
+          <button type="button" onClick={() => setF({ cat: '', owner: '', os: '', status: '', age: '' })} className="inline-flex items-center gap-1 text-gray-400 hover:text-cyan-300">
+            <X size={12} /> ล้างตัวกรอง ({activeFilters})
+          </button>
+        )}
       </div>
 
       {logMissing && (
@@ -134,7 +180,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
         <div className="rounded-lg border border-gray-200 dark:border-gray-800 overflow-auto max-h-[calc(100vh-20rem)]">
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-gray-50 dark:bg-gray-900 text-gray-400 text-left">
-              <tr>{['เครื่อง', 'IP', 'OS', 'สถานะ', 'Patch ล่าสุด', 'บันทึก'].map(h => <th key={h} className="px-2.5 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr>
+              <tr>{['เครื่อง', 'ผู้ดูแล', 'OS', 'สถานะ', 'Patch ล่าสุด', 'บันทึก'].map(h => <th key={h} className="px-2.5 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">กำลังโหลด…</td></tr>
@@ -146,8 +192,8 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                     <tr key={a.id} onClick={() => { setSelId(a.id); setForm(blank) }}
                       className={`cursor-pointer ${on ? 'bg-cyan-500/15' : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'}`}
                       style={on ? { boxShadow: 'inset 3px 0 0 #22d3ee' } : undefined}>
-                      <td className="px-2.5 py-1.5"><p className="font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{a.Title}</p><p className="text-[10px] text-gray-400">{a.Category}{a.AssetCode ? ` · ${a.AssetCode}` : ''}</p></td>
-                      <td className="px-2.5 py-1.5 font-mono whitespace-nowrap">{a.IPAddress || '—'}</td>
+                      <td className="px-2.5 py-1.5"><p className="font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{a.Title}</p><p className="text-[10px] text-gray-400">{a.Category}{a.IPAddress ? ` · ${a.IPAddress}` : a.AssetCode ? ` · ${a.AssetCode}` : ''}</p></td>
+                      <td className="px-2.5 py-1.5 max-w-[9rem] truncate" title={a.AssignedTo}>{a.AssignedTo || '—'}</td>
                       <td className="px-2.5 py-1.5 max-w-[11rem] truncate" title={a.OS}>{a.OS || '—'}</td>
                       <td className="px-2.5 py-1.5"><span className={a.Status === 'Active' ? 'text-emerald-400' : a.Status === 'Maintenance' ? 'text-amber-300' : 'text-gray-400'}>● {a.Status}</span></td>
                       <td className={`px-2.5 py-1.5 whitespace-nowrap ${ageColor(now, last)}`}>{last ? formatDate(last) : 'ยังไม่เคย'}</td>
