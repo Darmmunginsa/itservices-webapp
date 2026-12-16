@@ -23,7 +23,8 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
   // Use portal so CSS transforms on parent components (e.g. CalendarDrawer's
   // translate-y animation) don't create a new containing block for this fixed element.
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    // เปิดจาก Project HUD (body มีคลาส hud-on) → ป๊อปอัปใช้ธีมมืดแบบ HUD
+    <div className={cn('fixed inset-0 z-[200] flex items-center justify-center p-4', document.body.classList.contains('hud-on') && 'dark hud-work hud-modal')}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className={cn(
         'relative bg-white dark:bg-gray-900 rounded-2xl shadow-xl w-full border border-gray-200 dark:border-gray-700 flex flex-col max-h-[calc(100vh-2rem)]',

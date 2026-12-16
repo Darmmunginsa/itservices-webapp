@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { spGet } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
+import { ProjectIcon } from '../components/common/ProjectIcon'
 import ProjectDetail, { type HudTab, type HudCounts } from './ProjectDetail'
 import TicketDetail from './TicketDetail'
 import IncidentDetail from './IncidentDetail'
@@ -98,6 +99,8 @@ export default function ProjectHud() {
   const [counts, setCounts] = useState<HudCounts>({})
   const strip = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
+  // ป๊อปอัป (Modal) ลอยนอกพื้นที่ทำงาน — ติดธงที่ body ให้มันใช้ธีม HUD ระหว่างอยู่หน้านี้
+  useEffect(() => { document.body.classList.add('hud-on'); return () => document.body.classList.remove('hud-on') }, [])
   const [q, setQ] = useState('')
   // สูงพอดีจอจริง: วัดจากขอบบนของ HUD (แถบประกาศด้านบนมีบ้างไม่มีบ้าง) ถึงล่างสุดของหน้าต่าง
   const [fitH, setFitH] = useState<number | null>(null)
@@ -215,6 +218,7 @@ export default function ProjectHud() {
         .hud-strip>*{scroll-snap-align:center}
         .hud-work{font-family:ui-sans-serif,system-ui,sans-serif}
         /* เครื่องมือทุกตัวในพื้นที่ทำงานใช้พื้นเดียวกับ HUD — กล่อง/การ์ดภายในเป็นกระจกโปร่งขอบฟ้า */
+        .hud-modal>div:last-child{background:rgba(4,14,26,.96)!important;border-color:rgba(34,211,238,.45)!important;box-shadow:0 0 30px rgba(34,211,238,.25)!important;color:#e0f2fe}
         .hud-work [class*="bg-white"],.hud-work [class*="dark:bg-gray-9"],.hud-work [class*="dark:bg-slate-9"]{background-color:rgba(10,25,42,.55)!important}
         .hud-work [class*="dark:bg-gray-8"],.hud-work [class*="bg-gray-50"],.hud-work [class*="bg-gray-100"]{background-color:rgba(34,211,238,.06)!important}
         .hud-work [class*="border-gray"],.hud-work [class*="divide-gray"]>*{border-color:rgba(34,211,238,.16)!important}
@@ -232,7 +236,7 @@ export default function ProjectHud() {
           <p className="text-[10px] tracking-[.4em] text-cyan-400/70">PROJECT HUD · <span style={{ color: COLOR[sys] }}>SYSTEM {LABEL[sys]}</span></p>
           {sel ? (
             <h1 className="truncate text-xl md:text-2xl font-bold tracking-wide text-cyan-100 hud-work" style={{ textShadow: '0 0 12px rgba(34,211,238,.5)' }}>
-              {sel.p.Icon ? `${sel.p.Icon} ` : ''}{sel.p.Title}
+              <ProjectIcon project={sel.p} size={28} className="inline-flex align-middle mr-2" />{sel.p.Title}
               <span className="ml-3 align-middle text-[11px] font-mono tracking-widest" style={{ color: COLOR[sel.health] }}>● {LABEL[sel.health]}</span>
             </h1>
           ) : <h1 className="text-xl font-bold text-cyan-200">{synced ? 'ไม่มีโครงการที่กำลังดำเนินการ' : 'INITIALIZING…'}</h1>}
@@ -303,7 +307,7 @@ export default function ProjectHud() {
                 <div className="flex items-center gap-2.5">
                   <Ring value={r.progress} size={44} stroke={4} color={c}><span className="text-[10px] font-bold" style={{ color: c }}>{r.progress}%</span></Ring>
                   <div className="min-w-0 flex-1 hud-work">
-                    <p className="truncate text-sm font-semibold text-cyan-50">{r.p.Icon ? `${r.p.Icon} ` : ''}{r.p.Title}</p>
+                    <p className="truncate text-sm font-semibold text-cyan-50 flex items-center gap-1.5"><ProjectIcon project={r.p} size={18} /><span className="truncate">{r.p.Title}</span></p>
                     <p className="truncate text-[10px] text-cyan-300/60">{r.p.Company || '—'}</p>
                   </div>
                 </div>
