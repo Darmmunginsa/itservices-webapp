@@ -55,6 +55,7 @@ import References from './pages/References'
 import PmReport from './pages/PmReport'
 import Knowledge from './pages/Knowledge'
 import './index.css'
+import './styles/hud.css'
 import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
 
@@ -278,8 +279,10 @@ function AppContent() {
   )
 
   if (popout) {
+    const floatHud = window.self !== window.top && window.location.hash.includes('theme=hud')
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-950" style={{ background: 'var(--app-bg)' }}>
+      <div className={floatHud ? 'hud hud-work dark relative min-h-screen overflow-x-hidden text-gray-100' : 'min-h-screen bg-gray-50 dark:bg-gray-950'}
+        style={floatHud ? undefined : { background: 'var(--app-bg)' }}>
         <main className="min-h-screen">{routes}</main>
         <div className="no-print">
           <ToastContainer />

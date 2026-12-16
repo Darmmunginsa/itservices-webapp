@@ -28,6 +28,12 @@ import App from './App.tsx'
   }
 }
 
+// หน้าต่างงานลอยที่เปิดจากหน้า HUD → ใช้ธีม HUD ทั้งกรอบ (รวมป๊อปอัป) ให้เข้าพวกกับพื้นหลัง
+if (window.self !== window.top && window.location.hash.includes('theme=hud')) {
+  document.documentElement.classList.add('dark')
+  document.body.classList.add('hud-on')
+}
+
 msalInstance.initialize().then(() => {
   // With loginRedirect flow, handle the auth redirect before rendering.
   // MsalProvider handles this internally, but calling it here ensures

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2 } from 'lucide-react'
 import { useFloatStore, type FloatWin, type FloatKind } from '../../store/useFloatStore'
@@ -19,6 +19,17 @@ export function PopOutButton({ kind, id, title, projectId, size = 14, className 
       <PictureInPicture2 size={size} />
     </button>
   )
+}
+
+// ตอนนี้อยู่ในหน้าธีม HUD ไหม (Project HUD ตั้ง body.hud-on ไว้) — เปลี่ยนเมื่อเข้า/ออกหน้า HUD
+function useHudOn() {
+  const [on, setOn] = useState(() => document.body.classList.contains('hud-on'))
+  useEffect(() => {
+    const ob = new MutationObserver(() => setOn(document.body.classList.contains('hud-on')))
+    ob.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+    return () => ob.disconnect()
+  }, [])
+  return on
 }
 
 function Win({ w, top }: { w: FloatWin; top: boolean }) {
@@ -56,14 +67,19 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
   }
 
   // หน้าจริงของแอปในโหมดหน้าต่างเล็ก (ไม่มีเมนู) — หน้าจัดคอลัมน์ตามความกว้างของหน้าต่างเอง เหมือนเปิดบนมือถือ
-  const src = `${popoutUrl(path)}&float=1`
+  const hud = useHudOn()
+  const src = `${popoutUrl(path)}&float=1${hud ? '&theme=hud' : ''}`
 
   return (
     <div ref={box} onPointerDown={() => front(w.key)}
-      className={`fixed flex flex-col rounded-xl border bg-white dark:bg-gray-900 shadow-2xl overflow-hidden ${top ? 'border-primary-500/60' : 'border-gray-200 dark:border-gray-700'}`}
+      className={`fixed flex flex-col rounded-xl border shadow-2xl overflow-hidden ${hud
+        ? `bg-slate-950 ${top ? 'border-cyan-400/70 shadow-[0_0_24px_rgba(34,211,238,.35)]' : 'border-cyan-400/25'}`
+        : `bg-white dark:bg-gray-900 ${top ? 'border-primary-500/60' : 'border-gray-200 dark:border-gray-700'}`}`}
       style={{ left: w.x, top: w.y, width: w.min ? 260 : w.w, height: w.min ? 'auto' : w.h }}>
       <div onPointerDown={e => drag(e, 'move')}
-        className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 cursor-move select-none text-xs ${top ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
+        className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 cursor-move select-none text-xs ${hud
+          ? `bg-slate-900 font-mono tracking-wide border-b border-cyan-400/30 ${top ? 'text-cyan-100' : 'text-cyan-400/60'}`
+          : top ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
         <Icon size={13} className="shrink-0" />
         <span className="opacity-80 shrink-0">{LABEL[w.kind]}</span>
         <span className="truncate font-medium flex-1" title={w.title}>{w.title}</span>
@@ -72,7 +88,7 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
         <button type="button" title="ปิด" onClick={() => close(w.key)} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
       </div>
       {!w.min && <>
-        <iframe src={src} title={w.title} className="flex-1 w-full border-0 bg-white dark:bg-gray-950" />
+        <iframe src={src} title={w.title} className={`flex-1 w-full border-0 ${hud ? 'bg-slate-950' : 'bg-white dark:bg-gray-950'}`} />
         <div onPointerDown={e => drag(e, 'size')} title="ลากเพื่อย่อ/ขยาย"
           className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize"
           style={{ background: 'linear-gradient(135deg, transparent 50%, rgba(148,163,184,.7) 50%)' }} />
