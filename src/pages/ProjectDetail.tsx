@@ -95,8 +95,14 @@ const norm = (e?: string): string => (e ?? '').trim().toLowerCase()
 const ackFieldsFor = (assigneeEmail: string, actorEmail?: string): Record<string, unknown> =>
   assignFields(assigneeEmail, '', actorEmail, 'AssignedTo').ack
 
-export default function ProjectDetail() {
-  const { id } = useParams()
+export type HudTab = 'overview' | 'comments' | 'tasks' | 'tickets' | 'notes' | 'incidents' | 'links' | 'refs' | 'monitor' | 'assets' | 'files' | 'customers' | 'roles'
+export type HudCounts = Partial<Record<HudTab, number>>
+
+// embedId = ฝังในหน้า Project HUD: ไม่มี Header / แถบแท็บ — HUD เป็นคนเลือกเครื่องมือผ่าน hudTab
+export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }: { embedId?: number; hudTab?: HudTab; onCounts?: (c: HudCounts) => void } = {}) {
+  const params = useParams()
+  const hud = embedId != null
+  const id = hud ? String(embedId) : params.id
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user, addToast, celebrate } = useAppStore()
@@ -117,6 +123,7 @@ export default function ProjectDetail() {
   const [tab, setTab] = useState<'tasks' | 'tickets' | 'notes' | 'incidents' | 'links' | 'refs' | 'monitor' | 'assets' | 'files' | 'customers' | 'roles'>('tasks')
   // Ticket ที่ผูกกับโครงการนี้ — คำขอให้ทำบางอย่าง (ไม่ใช่ปัญหา จึงไม่มี SLA)
   const [tickets, setTickets] = useState<Ticket[]>([])
+  const tabNow = hud && hudTab !== 'overview' && hudTab !== 'comments' ? hudTab : tab
   // จำนวนแหล่งอ้างอิง — ให้ panel รายงานกลับมาโชว์บนแท็บ (โหลดแยกจาก load() หลัก)
   const [refCount, setRefCount] = useState(0)
   // กล่องงานค้างเหนือแท็บ — พับเก็บได้ และจำไว้ต่อเครื่อง
@@ -126,6 +133,11 @@ export default function ProjectDetail() {
 
   // Linked assets (PM_ProjectAssets) + asset picker
   const [linkedAssets, setLinkedAssets] = useState<ProjectAsset[]>([])
+  useEffect(() => {
+    onCounts?.({ tasks: tasks.filter(t => !t.IsCompleted).length, tickets: tickets.length, notes: notes.length,
+      incidents: incidents.filter(i => i.Status !== 'Resolved').length, links: links.filter(l => l.LinkType !== 'Dashboard').length,
+      refs: refCount, monitor: links.filter(l => l.LinkType === 'Dashboard').length, assets: linkedAssets.length, roles: members.length })
+  }, [onCounts, tasks, tickets, notes, incidents, links, refCount, linkedAssets, members])
   const [allAssets, setAllAssets] = useState<Asset[]>([])
   const [showAssetPicker, setShowAssetPicker] = useState(false)
   const [assetSearch, setAssetSearch] = useState('')
@@ -1094,7 +1106,7 @@ export default function ProjectDetail() {
   if (!canView) {
     return (
       <div>
-        <Header title={project.Title} backTo="/projects" backLabel={tr('pd.backLabel')} />
+        {!hud && <Header title={project.Title} backTo="/projects" backLabel={tr('pd.backLabel')} />}
         <div className="p-6 flex justify-center">
           <Card className="max-w-md w-full text-center py-10">
             <Lock size={36} className="mx-auto text-gray-300 dark:text-gray-600 mb-4" />
@@ -1114,8 +1126,9 @@ export default function ProjectDetail() {
 
   return (
     <div>
-      <Header title={project.Title} backTo="/projects" backLabel={tr('pd.backLabel')} />
-      <div className="p-4 md:p-6 space-y-5">
+      {!hud && <Header title={project.Title} backTo="/projects" backLabel={tr('pd.backLabel')} />}
+      <div className={hud ? 'space-y-4' : 'p-4 md:p-6 space-y-5'}>
+        {(!hud || hudTab === 'overview') && <>
 
         {/* Info Card */}
         <Card>
@@ -1382,23 +1395,25 @@ export default function ProjectDetail() {
           </Card>
         )}
 
+        </>}
+
         {/* งานอยู่ซ้าย คอมเมนต์อยู่ขวาแบ่งครึ่ง — คุยกันไปพร้อมกับดูงานได้ ไม่ต้องสลับแท็บ
             จอแคบกว่า lg ให้เรียงลงล่างแทน ไม่งั้นสองคอลัมน์แคบจนอ่านไม่ได้ทั้งคู่ */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          <div className="space-y-4 min-w-0">
+        <div className={hud ? '' : 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-start'}>
+          <div className={`space-y-4 min-w-0 ${hud && (hudTab === 'overview' || hudTab === 'comments') ? 'hidden' : ''}`}>
 
         {/* Tabs */}
-        <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 w-fit flex-wrap">
+        {!hud && <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 w-fit flex-wrap">
           {(['tasks', 'tickets', 'notes', 'incidents', 'links', 'refs', 'monitor', 'assets', 'files', 'customers', 'roles'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${tab === t ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
               {t === 'tasks' ? `Tasks (${tasks.length})` : t === 'tickets' ? `🎫 Tickets (${tickets.length})` : t === 'notes' ? `Notes (${notes.length})` : t === 'incidents' ? `Incidents (${incidents.length})` : t === 'links' ? `Links (${links.filter(l => l.LinkType !== 'Dashboard').length})` : t === 'refs' ? `📚 อ้างอิง (${refCount})` : t === 'monitor' ? `📡 Monitor (${links.filter(l => l.LinkType === 'Dashboard').length})` : t === 'assets' ? `${tr('pd.devices')} (${linkedAssets.length})` : t === 'customers' ? '👥 ลูกค้า' : t === 'roles' ? `🎭 บทบาท (${members.length})` : tr('ticket.attachments')}
             </button>
           ))}
-        </div>
+        </div>}
 
         {/* ── Tasks ── */}
-        {tab === 'tasks' && (
+        {tabNow === 'tasks' && (
           <div className="space-y-3">
             {isAgent && (
               <Button size="sm" onClick={openAddTask}><Plus size={14} /> {tr('pd.addTask')}</Button>
@@ -1411,7 +1426,7 @@ export default function ProjectDetail() {
         )}
 
         {/* ── Notes ── */}
-        {tab === 'notes' && (
+        {tabNow === 'notes' && (
           <div className="space-y-3">
             <Button size="sm" onClick={openAddNote}><Plus size={14} /> {tr('pd.addNote')}</Button>
             {notes.length === 0
@@ -1438,7 +1453,7 @@ export default function ProjectDetail() {
         )}
 
         {/* ── Incidents ── */}
-        {tab === 'incidents' && (
+        {tabNow === 'incidents' && (
           <div className="space-y-3">
             <Button size="sm" variant="outline" onClick={openAddIncident}><Plus size={14} /> {tr('pd.reportIncident')}</Button>
             {incidents.length === 0
@@ -1449,7 +1464,7 @@ export default function ProjectDetail() {
         )}
 
         {/* ── Links ── */}
-        {tab === 'links' && (
+        {tabNow === 'links' && (
           <div className="space-y-3">
             <Button size="sm" onClick={openAddLink}><Plus size={14} /> {tr('pd.addLink')}</Button>
             {links.filter(l => l.LinkType !== 'Dashboard').length === 0
@@ -1489,7 +1504,7 @@ export default function ProjectDetail() {
         {/* ── Ticket ของโครงการนี้ ── */}
         {/* Ticket = "ขอให้ทำบางอย่าง" ต่างจาก Incident ที่เป็นปัญหาต้องแก้เร่งด่วน
             จึงไม่มี SLA ที่นี่ — SLA วัดที่ Incident อย่างเดียว */}
-        {tab === 'tickets' && (
+        {tabNow === 'tickets' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Link to={`/submit?project=${id}`}>
@@ -1534,7 +1549,7 @@ export default function ProjectDetail() {
         )}
 
         {/* ── แหล่งอ้างอิงความรู้ (PM_References) ── */}
-        {tab === 'refs' && (
+        {tabNow === 'refs' && (
           <ReferencesPanel
             projectId={Number(id)}
             canEdit={isAgent}
@@ -1543,7 +1558,7 @@ export default function ProjectDetail() {
         )}
 
         {/* ── Monitor (dashboard ที่ผูกกับโปรเจกต์ — PM_Links LinkType='Dashboard') ── */}
-        {tab === 'monitor' && (() => {
+        {tabNow === 'monitor' && (() => {
           const dashes = links.filter(l => l.LinkType === 'Dashboard')
           return (
             <div className="space-y-3">
@@ -1571,7 +1586,7 @@ export default function ProjectDetail() {
         {/* ── Assets (linked IT_Assets) ── */}
         {/* ── Files (project-level attachments) ── */}
         {/* บทบาทของทีม — ใช้คนที่ถูก invite อยู่แล้ว กำหนดว่าใครทำหน้าที่อะไร */}
-        {tab === 'roles' && (
+        {tabNow === 'roles' && (
           <RolePanel projectId={project.id} members={members} canEdit={canManageTeam}
             ownerEmail={project.CreatedByEmail || project.Author?.EMail}
             ownerName={project.Author?.Title || project.CreatedByEmail}
@@ -1579,17 +1594,17 @@ export default function ProjectDetail() {
         )}
 
         {/* กลุ่มลูกค้า — ตั้งที่นี่ แล้วเลือกทั้งชุดได้ตอนสร้าง Ticket/Task */}
-        {tab === 'customers' && (
+        {tabNow === 'customers' && (
           <CustomerPanel projectId={project.id} projectTitle={project.Title} canEdit={isAgent} />
         )}
 
-        {tab === 'files' && (
+        {tabNow === 'files' && (
           <Card>
             <AttachmentSection listName="PM_Projects" itemId={project.id} />
           </Card>
         )}
 
-        {tab === 'assets' && (
+        {tabNow === 'assets' && (
           <div className="space-y-3">
             {isAgent && (
               <Button size="sm" onClick={() => { setAssetSearch(''); setShowAssetPicker(true) }}><Plus size={14} /> {tr('pd.addDevice')}</Button>
@@ -1625,7 +1640,7 @@ export default function ProjectDetail() {
           </div>
 
           {/* คอมเมนต์ — ติดหนึบไว้ด้านบนตอนเลื่อนดูงานยาว ๆ */}
-          <div id="project-comments" className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+          <div id="project-comments" className={hud ? (hudTab === 'comments' ? 'min-w-0' : 'hidden') : 'min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto'}>
             {project && (
               <CommentSection
                 listName="PM_Comments"
