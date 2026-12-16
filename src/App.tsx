@@ -283,7 +283,8 @@ function AppContent() {
         <main className="min-h-screen">{routes}</main>
         <div className="no-print">
           <ToastContainer />
-          <SessionGuard active={!!user} expired={sessionExpired}
+          {/* หน้าต่างงานลอย (iframe) ไม่ตัด session เอง — ผู้ใช้อาจทำงานแค่หน้าหลัก กรอบนี้จะนึกว่าไม่ได้ใช้งานแล้วสั่งออกจากระบบทั้งแอป */}
+          <SessionGuard active={!!user && !(window.self !== window.top && window.location.hash.includes('float=1'))} expired={sessionExpired}
             onExpire={() => { try { sessionStorage.setItem('hdLogoutReason', 'idle') } catch { /* ignore */ }; void instance.logoutRedirect({ postLogoutRedirectUri: REDIRECT_URI }) }} />
         </div>
       </div>

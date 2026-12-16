@@ -1,12 +1,9 @@
 import { useRef } from 'react'
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2 } from 'lucide-react'
 import { useFloatStore, type FloatWin, type FloatKind } from '../../store/useFloatStore'
-import TicketDetail from '../../pages/TicketDetail'
-import IncidentDetail from '../../pages/IncidentDetail'
-import ProjectDetail from '../../pages/ProjectDetail'
-
-import { FloatContext, useInFloat } from '../../utils/floatContext'
+import { useInFloat } from '../../utils/floatContext'
+import { popoutUrl } from '../../utils/popout'
 
 const ICON: Record<FloatKind, typeof Ticket> = { ticket: Ticket, incident: AlertTriangle, task: ListChecks }
 const LABEL: Record<FloatKind, string> = { ticket: 'Ticket', incident: 'Incident', task: 'Task' }
@@ -27,39 +24,45 @@ export function PopOutButton({ kind, id, title, projectId, size = 14, className 
 function Win({ w, top }: { w: FloatWin; top: boolean }) {
   const { close, patch, front } = useFloatStore()
   const navigate = useNavigate()
-  const location = useLocation()
   const box = useRef<HTMLDivElement>(null)
   const Icon = ICON[w.kind]
   const path = w.kind === 'ticket' ? `/tickets/${w.id}` : w.kind === 'incident' ? `/incidents/${w.id}` : `/projects/${w.projectId}`
 
-  // ลากด้วยแถบหัว
-  function dragStart(e: React.PointerEvent) {
-    if ((e.target as HTMLElement).closest('button')) return
+  // ลากย้าย (แถบหัว) / ลากย่อขยาย (มุมขวาล่าง) — ระหว่างลาก ปิดการรับเมาส์ของ iframe ไม่งั้นเมาส์หลุดเข้าไปในหน้าต่าง
+  function drag(e: React.PointerEvent, mode: 'move' | 'size') {
+    if (mode === 'move' && (e.target as HTMLElement).closest('button')) return
+    e.preventDefault()
     front(w.key)
-    const sx = e.clientX - w.x, sy = e.clientY - w.y
+    const el = box.current
+    if (!el) return
+    document.body.classList.add('float-dragging')
+    const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop, ow = el.offsetWidth, oh = el.offsetHeight
     const move = (ev: PointerEvent) => {
-      const el = box.current
-      if (!el) return
-      el.style.left = `${Math.min(Math.max(0, ev.clientX - sx), window.innerWidth - 120)}px`
-      el.style.top = `${Math.min(Math.max(0, ev.clientY - sy), window.innerHeight - 40)}px`
+      const dx = ev.clientX - sx, dy = ev.clientY - sy
+      if (mode === 'move') {
+        el.style.left = `${Math.min(Math.max(0, ox + dx), window.innerWidth - 120)}px`
+        el.style.top = `${Math.min(Math.max(0, oy + dy), window.innerHeight - 40)}px`
+      } else {
+        el.style.width = `${Math.max(300, ow + dx)}px`
+        el.style.height = `${Math.max(220, oh + dy)}px`
+      }
     }
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up)
-      const el = box.current
-      if (el) patch(w.key, { x: el.offsetLeft, y: el.offsetTop })
+      document.body.classList.remove('float-dragging')
+      patch(w.key, mode === 'move' ? { x: el.offsetLeft, y: el.offsetTop } : { w: el.offsetWidth, h: el.offsetHeight })
     }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
   }
-  // ย่อ/ขยายด้วยมุมขวาล่าง (CSS resize) — จำขนาดตอนปล่อยเมาส์
-  const saveSize = () => { const el = box.current; if (el && !w.min) patch(w.key, { w: el.offsetWidth, h: el.offsetHeight }) }
 
-  const loc = { pathname: path, search: '', hash: '', state: { from: location.pathname + location.search }, key: `float-${w.key}` }
+  // หน้าจริงของแอปในโหมดหน้าต่างเล็ก (ไม่มีเมนู) — หน้าจัดคอลัมน์ตามความกว้างของหน้าต่างเอง เหมือนเปิดบนมือถือ
+  const src = `${popoutUrl(path)}&float=1`
 
   return (
-    <div ref={box} onPointerDown={() => front(w.key)} onPointerUp={saveSize}
+    <div ref={box} onPointerDown={() => front(w.key)}
       className={`fixed flex flex-col rounded-xl border bg-white dark:bg-gray-900 shadow-2xl overflow-hidden ${top ? 'border-primary-500/60' : 'border-gray-200 dark:border-gray-700'}`}
-      style={{ left: w.x, top: w.y, width: w.min ? 260 : w.w, height: w.min ? 'auto' : w.h, resize: w.min ? 'none' : 'both', minWidth: 260, minHeight: w.min ? 0 : 200 }}>
-      <div onPointerDown={dragStart}
+      style={{ left: w.x, top: w.y, width: w.min ? 260 : w.w, height: w.min ? 'auto' : w.h }}>
+      <div onPointerDown={e => drag(e, 'move')}
         className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 cursor-move select-none text-xs ${top ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
         <Icon size={13} className="shrink-0" />
         <span className="opacity-80 shrink-0">{LABEL[w.kind]}</span>
@@ -68,18 +71,12 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
         <button type="button" title="เปิดเต็มหน้า" onClick={() => { navigate(path); close(w.key) }} className="p-0.5 rounded hover:bg-black/15"><ExternalLink size={13} /></button>
         <button type="button" title="ปิด" onClick={() => close(w.key)} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
       </div>
-      {!w.min && (
-        // เนื้อหาย่อ 85% ให้กระชับ เห็นข้อมูลมากขึ้นในหน้าต่างเล็ก
-        <div className="flex-1 min-h-0 overflow-y-auto" style={{ zoom: 0.85 }}>
-          <FloatContext.Provider value={true}>
-            <Routes location={loc}>
-              <Route path="/tickets/:id" element={<TicketDetail />} />
-              <Route path="/incidents/:id" element={<IncidentDetail />} />
-              <Route path="/projects/:id" element={<div className="p-3"><ProjectDetail embedId={w.projectId} hudTab="tasks" /></div>} />
-            </Routes>
-          </FloatContext.Provider>
-        </div>
-      )}
+      {!w.min && <>
+        <iframe src={src} title={w.title} className="flex-1 w-full border-0 bg-white dark:bg-gray-950" />
+        <div onPointerDown={e => drag(e, 'size')} title="ลากเพื่อย่อ/ขยาย"
+          className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize"
+          style={{ background: 'linear-gradient(135deg, transparent 50%, rgba(148,163,184,.7) 50%)' }} />
+      </>}
     </div>
   )
 }
@@ -90,6 +87,7 @@ export function FloatingWork() {
   if (!wins.length) return null
   return (
     <div className="no-print fixed inset-0 z-[160] pointer-events-none">
+      <style>{'.float-dragging iframe{pointer-events:none}.float-dragging{user-select:none}'}</style>
       {wins.map((w, i) => (
         <div key={w.key} className="pointer-events-auto"><Win w={w} top={i === wins.length - 1} /></div>
       ))}
