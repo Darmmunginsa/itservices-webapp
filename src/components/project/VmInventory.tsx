@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, X, Server, Cpu, ShieldCheck, History, Plus, ArrowLeft } from 'lucide-react'
+import { Search, X, Server, Cpu, ShieldCheck, History, Plus, ArrowLeft, Globe, ExternalLink, Copy, ChevronDown } from 'lucide-react'
 import { spGet, spCreate, spUpdate } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import type { Asset } from '../../types/asset'
+import type { Portal } from '../../types/portal'
 import { formatDate } from '../../utils/dateUtils'
 
 // ── Inventory ของ VM / Server (แนว PDQ Inventory) ──
@@ -39,6 +40,8 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
   const { user, addToast } = useAppStore()
   const [assets, setAssets] = useState<Asset[]>([])
   const [logs, setLogs] = useState<PatchLog[]>([])
+  const [portals, setPortals] = useState<Portal[]>([])
+  const [portalOpen, setPortalOpen] = useState(false)
   const [logMissing, setLogMissing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
@@ -56,7 +59,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
   const load = useCallback(async () => {
     const [a, l] = await Promise.all([
       // กรองประเภทในเบราว์เซอร์ — กรองฝั่ง SharePoint ด้วยคอลัมน์ไม่มี index จะโดนเพดาน 5,000 แถว
-      spGet<Asset>('IT_Assets', undefined, 'Id,Title,AssetCode,Category,Status,OS,IPAddress,Spec,AssignedTo,Note,Vendor,Modified', 'Id desc', 5000)
+      spGet<Asset>('IT_Assets', undefined, 'Id,Title,AssetCode,Category,Status,OS,IPAddress,Spec,AssignedTo,Note,Vendor,PortalID,PortalURL,Modified', 'Id desc', 5000)
         .then(r => r.filter(x => x.Category === 'VM' || x.Category === 'Server').sort((x, y) => x.Title.localeCompare(y.Title)))
         .catch(() => [] as Asset[]),
       spGet<PatchLog>(LOG_LIST, undefined, 'Id,Title,AssetID,ChangeType,RefNo,Detail,DoneDate,DoneBy,DoneByEmail', 'Id desc', 5000)
@@ -64,6 +67,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
         .catch(() => { setLogMissing(true); return [] as PatchLog[] }),
     ])
     setAssets(a); setLogs(l); setLoading(false)
+    spGet<Portal>('IT_Portals', undefined, 'Id,Title,URL,Category,Username,Note', 'Title asc', 2000).then(setPortals).catch(() => {})
   }, [])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
@@ -189,7 +193,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                   const last = byAsset.get(a.id)?.[0]?.DoneDate
                   const on = a.id === selId
                   return (
-                    <tr key={a.id} onClick={() => { setSelId(a.id); setForm(blank) }}
+                    <tr key={a.id} onClick={() => { setSelId(a.id); setForm(blank); setPortalOpen(false) }}
                       className={`cursor-pointer ${on ? 'bg-cyan-500/15' : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'}`}
                       style={on ? { boxShadow: 'inset 3px 0 0 #22d3ee' } : undefined}>
                       <td className="px-2.5 py-1.5"><p className="font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{a.Title}</p><p className="text-[10px] text-gray-400">{a.Category}{a.IPAddress ? ` · ${a.IPAddress}` : a.AssetCode ? ` · ${a.AssetCode}` : ''}</p></td>
@@ -226,6 +230,38 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                   ['Patch ล่าสุด', selLogs[0]?.DoneDate ? `${formatDate(selLogs[0].DoneDate)} — ${selLogs[0].Title}` : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const)
                   .map(([k, v]) => <Fragment key={k}><dt className="text-gray-400">{k}</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{v || '—'}</dd></Fragment>)}
               </dl>
+
+              {/* Portal ของเครื่อง — กดแล้วกางรายละเอียด */}
+              {(() => {
+                const pt = sel.PortalID ? portals.find(x => x.id === sel.PortalID) : undefined
+                const url = pt?.URL || sel.PortalURL
+                if (!pt && !url) return <p className="mt-2 text-[11px] text-gray-400 flex items-center gap-1"><Globe size={12} /> ไม่ได้ผูก Portal</p>
+                return (
+                  <div className="mt-3 rounded-md border border-cyan-500/30 overflow-hidden">
+                    <button type="button" onClick={() => setPortalOpen(o => !o)}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 text-xs hover:bg-cyan-500/10">
+                      <Globe size={14} className="text-cyan-400 shrink-0" />
+                      <span className="text-gray-400">Portal</span>
+                      <span className="font-medium text-gray-900 dark:text-gray-100 truncate">{pt?.Title || url}</span>
+                      <ChevronDown size={14} className={`ml-auto text-gray-400 transition-transform ${portalOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    {portalOpen && (
+                      <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1 px-2.5 pb-2.5 text-xs">
+                        {url && <><dt className="text-gray-400">URL</dt><dd className="min-w-0">
+                          <a href={url.startsWith('http') ? url : `https://${url}`} target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-cyan-400 hover:underline break-all">{url} <ExternalLink size={11} className="shrink-0" /></a></dd></>}
+                        {pt?.Category && <><dt className="text-gray-400">หมวด</dt><dd>{pt.Category}</dd></>}
+                        {pt?.Username && <><dt className="text-gray-400">ชื่อผู้ใช้</dt><dd className="flex items-center gap-1.5">
+                          <span className="font-mono">{pt.Username}</span>
+                          <button type="button" title="คัดลอก" onClick={() => { navigator.clipboard?.writeText(pt.Username ?? ''); addToast('success', 'คัดลอกชื่อผู้ใช้แล้ว') }}
+                            className="text-gray-400 hover:text-cyan-300"><Copy size={12} /></button></dd></>}
+                        {pt?.Note && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="whitespace-pre-wrap break-words">{pt.Note}</dd></>}
+                        {!pt && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="text-gray-400">มีแค่ลิงก์ ยังไม่ได้ผูกกับรายการในหน้า Portal</dd></>}
+                      </dl>
+                    )}
+                  </div>
+                )
+              })()}
             </div>
 
             <form onSubmit={save} className="rounded-lg border border-cyan-500/30 p-3 space-y-2">
