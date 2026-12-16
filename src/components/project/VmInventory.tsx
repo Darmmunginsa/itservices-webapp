@@ -1,0 +1,230 @@
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Search, X, Server, Cpu, ShieldCheck, History, Plus, ArrowLeft } from 'lucide-react'
+import { spGet, spCreate, spUpdate } from '../../services/sharepoint'
+import { useAppStore } from '../../store/useAppStore'
+import type { Asset } from '../../types/asset'
+import { formatDate } from '../../utils/dateUtils'
+
+// ── Inventory ของ VM / Server (แนว PDQ Inventory) ──
+// ซ้าย = ตารางเครื่อง · ขวา = รายละเอียด + ประวัติการ Patch/Upgrade ที่บันทึกต่อเนื่องได้
+// ประวัติเก็บในลิสต์ IT_AssetPatchLog (ต้องสร้างก่อน — ถ้ายังไม่มี จะบอกวิธีสร้างแทนการพัง)
+
+export interface PatchLog {
+  id: number
+  Title: string          // ทำอะไร เช่น "ติดตั้ง KB5034441", "Upgrade OpenSSL 3.0.13"
+  AssetID: number
+  ChangeType?: string    // Patch / Upgrade / Config / Scan / Other
+  RefNo?: string         // KB / CVE / เลข Ticket
+  Detail?: string
+  DoneDate?: string
+  DoneBy?: string
+  DoneByEmail?: string
+}
+
+const LOG_LIST = 'IT_AssetPatchLog'
+const TYPES = ['Patch', 'Upgrade', 'Config', 'Scan', 'Other'] as const
+const TYPE_COLOR: Record<string, string> = {
+  Patch: 'bg-emerald-500/15 text-emerald-400', Upgrade: 'bg-cyan-500/15 text-cyan-300',
+  Config: 'bg-violet-500/15 text-violet-300', Scan: 'bg-amber-500/15 text-amber-300', Other: 'bg-gray-500/15 text-gray-300',
+}
+const DAY = 86_400_000
+
+function ageColor(now: number, last?: string) {
+  if (!last) return 'text-rose-400'
+  const d = (now - new Date(last).getTime()) / DAY
+  return d > 90 ? 'text-rose-400' : d > 30 ? 'text-amber-300' : 'text-emerald-400'
+}
+
+export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set<number>; onClose: () => void }) {
+  const { user, addToast } = useAppStore()
+  const [assets, setAssets] = useState<Asset[]>([])
+  const [logs, setLogs] = useState<PatchLog[]>([])
+  const [logMissing, setLogMissing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [q, setQ] = useState('')
+  const [scope, setScope] = useState<'project' | 'all'>(projectAssetIds.size ? 'project' : 'all')
+  const [selId, setSelId] = useState<number | null>(null)
+  const [now] = useState(() => Date.now())
+  const today = new Date(now).toISOString().slice(0, 10)
+  const blank = { type: 'Patch', title: '', ref: '', detail: '', date: today, newOS: '' }
+  const [form, setForm] = useState(blank)
+  const [saving, setSaving] = useState(false)
+
+  const load = useCallback(async () => {
+    const [a, l] = await Promise.all([
+      // กรองประเภทในเบราว์เซอร์ — กรองฝั่ง SharePoint ด้วยคอลัมน์ไม่มี index จะโดนเพดาน 5,000 แถว
+      spGet<Asset>('IT_Assets', undefined, 'Id,Title,AssetCode,Category,Status,OS,IPAddress,Spec,AssignedTo,Note,Vendor,Modified', 'Id desc', 5000)
+        .then(r => r.filter(x => x.Category === 'VM' || x.Category === 'Server').sort((x, y) => x.Title.localeCompare(y.Title)))
+        .catch(() => [] as Asset[]),
+      spGet<PatchLog>(LOG_LIST, undefined, 'Id,Title,AssetID,ChangeType,RefNo,Detail,DoneDate,DoneBy,DoneByEmail', 'Id desc', 5000)
+        .then(r => { setLogMissing(false); return r })
+        .catch(() => { setLogMissing(true); return [] as PatchLog[] }),
+    ])
+    setAssets(a); setLogs(l); setLoading(false)
+  }, [])
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { load() }, [load])
+
+  const byAsset = useMemo(() => {
+    const m = new Map<number, PatchLog[]>()
+    for (const l of logs) { const arr = m.get(l.AssetID) ?? []; arr.push(l); m.set(l.AssetID, arr) }
+    for (const arr of m.values()) arr.sort((x, y) => (y.DoneDate ?? '').localeCompare(x.DoneDate ?? '') || y.id - x.id)
+    return m
+  }, [logs])
+
+  const ql = q.trim().toLowerCase()
+  const rows = assets
+    .filter(a => scope === 'all' || projectAssetIds.has(a.id))
+    .filter(a => !ql || `${a.Title} ${a.AssetCode ?? ''} ${a.IPAddress ?? ''} ${a.OS ?? ''}`.toLowerCase().includes(ql))
+  const sel = assets.find(a => a.id === selId) ?? null
+  const selLogs = sel ? byAsset.get(sel.id) ?? [] : []
+  const stale = rows.filter(a => { const l = byAsset.get(a.id)?.[0]?.DoneDate; return !l || now - new Date(l).getTime() > 30 * DAY }).length
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    if (!sel || !form.title.trim()) return
+    setSaving(true)
+    try {
+      await spCreate(LOG_LIST, {
+        Title: form.title.trim(), AssetID: sel.id, ChangeType: form.type, RefNo: form.ref.trim(),
+        Detail: form.detail.trim(), DoneDate: form.date, DoneBy: user?.displayName ?? '', DoneByEmail: user?.email ?? '',
+      })
+      // อัปเกรด OS → แก้ค่า OS ของเครื่องด้วย ให้ Inventory ตรงความจริงเสมอ
+      if (form.newOS.trim()) await spUpdate('IT_Assets', sel.id, { OS: form.newOS.trim() })
+      addToast('success', `บันทึก "${form.title.trim()}" แล้ว`)
+      setForm({ ...blank, type: form.type })
+      load()
+    } catch {
+      addToast('error', logMissing ? `ยังไม่มีลิสต์ ${LOG_LIST} — ดูวิธีสร้างด้านบน` : 'บันทึกไม่สำเร็จ')
+    } finally { setSaving(false) }
+  }
+
+  const input = 'w-full px-2.5 py-1.5 text-sm rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'
+
+  return (
+    <div className="space-y-3">
+      {/* แถบควบคุม */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-cyan-300"><ArrowLeft size={14} /> กลับไปอุปกรณ์</button>
+        <h3 className="text-sm font-semibold flex items-center gap-1.5 ml-2"><Server size={15} className="text-cyan-400" /> VM / Server Inventory</h3>
+        <span className="text-[11px] text-gray-400">{rows.length} เครื่อง{stale ? <> · <b className="text-amber-300">{stale}</b> เครื่องไม่ได้ Patch เกิน 30 วัน</> : ''}</span>
+        <div className="ml-auto flex items-center gap-2">
+          <div className="flex rounded-md border border-gray-200 dark:border-gray-700 p-0.5 text-[11px]">
+            {(['project', 'all'] as const).map(s => (
+              <button key={s} type="button" onClick={() => setScope(s)}
+                className={`px-2 py-1 rounded ${scope === s ? 'bg-cyan-500/20 text-cyan-200' : 'text-gray-400'}`}>{s === 'project' ? `โครงการนี้ (${projectAssetIds.size})` : 'ทั้งหมด'}</button>
+            ))}
+          </div>
+          <label className="relative">
+            <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="ชื่อ / IP / OS" className={`${input} !w-48 pl-7 !py-1 text-xs`} />
+          </label>
+        </div>
+      </div>
+
+      {logMissing && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-900/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+          ยังบันทึกประวัติไม่ได้ เพราะยังไม่มีลิสต์ <b>{LOG_LIST}</b> ใน SharePoint ไซต์ Helpdesk — สร้างลิสต์ชื่อนี้ แล้วเพิ่มคอลัมน์:
+          <b> AssetID</b> (Number) · <b>ChangeType</b>, <b>RefNo</b>, <b>DoneBy</b>, <b>DoneByEmail</b> (Single line of text) · <b>Detail</b> (Multiple lines, ข้อความธรรมดา) · <b>DoneDate</b> (Date)
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4 items-start">
+        {/* ตารางเครื่อง */}
+        <div className="rounded-lg border border-gray-200 dark:border-gray-800 overflow-auto max-h-[calc(100vh-20rem)]">
+          <table className="w-full text-xs">
+            <thead className="sticky top-0 bg-gray-50 dark:bg-gray-900 text-gray-400 text-left">
+              <tr>{['เครื่อง', 'IP', 'OS', 'สถานะ', 'Patch ล่าสุด', 'บันทึก'].map(h => <th key={h} className="px-2.5 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              {loading ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">กำลังโหลด…</td></tr>
+                : rows.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">{scope === 'project' ? 'ไม่มี VM / Server ที่ผูกกับโครงการนี้ — ลองเลือก "ทั้งหมด"' : 'ไม่พบเครื่อง'}</td></tr>
+                : rows.map(a => {
+                  const last = byAsset.get(a.id)?.[0]?.DoneDate
+                  const on = a.id === selId
+                  return (
+                    <tr key={a.id} onClick={() => { setSelId(a.id); setForm(blank) }}
+                      className={`cursor-pointer ${on ? 'bg-cyan-500/15' : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'}`}
+                      style={on ? { boxShadow: 'inset 3px 0 0 #22d3ee' } : undefined}>
+                      <td className="px-2.5 py-1.5"><p className="font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{a.Title}</p><p className="text-[10px] text-gray-400">{a.Category}{a.AssetCode ? ` · ${a.AssetCode}` : ''}</p></td>
+                      <td className="px-2.5 py-1.5 font-mono whitespace-nowrap">{a.IPAddress || '—'}</td>
+                      <td className="px-2.5 py-1.5 max-w-[11rem] truncate" title={a.OS}>{a.OS || '—'}</td>
+                      <td className="px-2.5 py-1.5"><span className={a.Status === 'Active' ? 'text-emerald-400' : a.Status === 'Maintenance' ? 'text-amber-300' : 'text-gray-400'}>● {a.Status}</span></td>
+                      <td className={`px-2.5 py-1.5 whitespace-nowrap ${ageColor(now, last)}`}>{last ? formatDate(last) : 'ยังไม่เคย'}</td>
+                      <td className="px-2.5 py-1.5 text-center text-gray-400">{byAsset.get(a.id)?.length ?? 0}</td>
+                    </tr>
+                  )
+                })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* รายละเอียด + ประวัติ */}
+        {!sel ? (
+          <div className="rounded-lg border border-dashed border-gray-200 dark:border-gray-800 py-16 text-center text-sm text-gray-400">
+            <Cpu size={28} className="mx-auto mb-2 opacity-40" /> เลือกเครื่องจากตารางเพื่อดูรายละเอียดและบันทึกการ Patch
+          </div>
+        ) : (
+          <div className="space-y-3 xl:max-h-[calc(100vh-20rem)] xl:overflow-y-auto pr-0.5">
+            <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3">
+              <div className="flex items-start gap-2">
+                <Server size={18} className="text-cyan-400 mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-gray-900 dark:text-gray-100">{sel.Title}</p>
+                  <p className="text-[11px] text-gray-400">{sel.Category}{sel.AssetCode ? ` · ${sel.AssetCode}` : ''}{sel.Vendor ? ` · ${sel.Vendor}` : ''}</p>
+                </div>
+                <button type="button" onClick={() => setSelId(null)} className="text-gray-400 hover:text-white"><X size={15} /></button>
+              </div>
+              <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1 mt-3 text-xs">
+                {([['IP', sel.IPAddress], ['OS', sel.OS], ['Spec', sel.Spec], ['สถานะ', sel.Status], ['ผู้ดูแล', sel.AssignedTo],
+                  ['Patch ล่าสุด', selLogs[0]?.DoneDate ? `${formatDate(selLogs[0].DoneDate)} — ${selLogs[0].Title}` : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const)
+                  .map(([k, v]) => <Fragment key={k}><dt className="text-gray-400">{k}</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{v || '—'}</dd></Fragment>)}
+              </dl>
+            </div>
+
+            <form onSubmit={save} className="rounded-lg border border-cyan-500/30 p-3 space-y-2">
+              <p className="text-xs font-semibold flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-400" /> บันทึกการ Patch / Upgrade</p>
+              <div className="grid grid-cols-[7rem_1fr] gap-2">
+                <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))} className={input}>{TYPES.map(t => <option key={t}>{t}</option>)}</select>
+                <input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="ทำอะไร เช่น ติดตั้ง Cumulative Update 2026-12" className={input} />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input value={form.ref} onChange={e => setForm(f => ({ ...f, ref: e.target.value }))} placeholder="KB / CVE / เลข Ticket" className={input} />
+                <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className={input} />
+              </div>
+              <textarea value={form.detail} onChange={e => setForm(f => ({ ...f, detail: e.target.value }))} rows={2} placeholder="รายละเอียด / ผลลัพธ์ / rollback plan (ไม่บังคับ)" className={input} />
+              {form.type === 'Upgrade' && (
+                <input value={form.newOS} onChange={e => setForm(f => ({ ...f, newOS: e.target.value }))} placeholder={`อัปเดตค่า OS ของเครื่องเป็น… (ตอนนี้: ${sel.OS || '—'}) — เว้นว่างถ้าไม่เปลี่ยน`} className={input} />
+              )}
+              <div className="flex justify-end">
+                <button type="submit" disabled={saving || !form.title.trim()} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary-600 text-white text-xs font-medium hover:bg-primary-700 disabled:opacity-50">
+                  <Plus size={13} /> {saving ? 'กำลังบันทึก…' : 'บันทึก'}
+                </button>
+              </div>
+            </form>
+
+            <div>
+              <p className="text-xs font-semibold flex items-center gap-1.5 mb-2"><History size={14} className="text-cyan-400" /> ประวัติ ({selLogs.length})</p>
+              {selLogs.length === 0 ? <p className="text-xs text-gray-400">ยังไม่มีประวัติ</p> : (
+                <ol className="relative border-l border-cyan-500/30 ml-1.5 space-y-2.5">
+                  {selLogs.map(l => (
+                    <li key={l.id} className="pl-3.5 relative">
+                      <span className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-cyan-400" style={{ boxShadow: '0 0 6px #22d3ee' }} />
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className={`px-1.5 rounded text-[10px] font-semibold ${TYPE_COLOR[l.ChangeType ?? 'Other'] ?? TYPE_COLOR.Other}`}>{l.ChangeType || 'Other'}</span>
+                        <span className="font-medium text-gray-900 dark:text-gray-100">{l.Title}</span>
+                        {l.RefNo && <span className="font-mono text-[10px] text-gray-400">{l.RefNo}</span>}
+                      </div>
+                      <p className="text-[10px] text-gray-400">{l.DoneDate ? formatDate(l.DoneDate) : '—'}{l.DoneBy ? ` · ${l.DoneBy}` : ''}</p>
+                      {l.Detail && <p className="text-[11px] text-gray-500 dark:text-gray-300 whitespace-pre-wrap mt-0.5">{l.Detail}</p>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

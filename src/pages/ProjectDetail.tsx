@@ -14,6 +14,7 @@ import { CloseReply } from '../components/common/CloseReply'
 import { CustomerPanel } from '../components/project/CustomerPanel'
 import { RolePanel } from '../components/project/RolePanel'
 import { DoneRail } from '../components/common/DoneRail'
+import { VmInventory } from '../components/project/VmInventory'
 import { markSeen, readSeen, SEEN_KEY } from '../utils/projectActivity'
 import { ReferencesPanel } from '../components/project/ReferencesPanel'
 import { SearchSelect, SearchMultiSelect } from '../components/common/SearchSelect'
@@ -134,6 +135,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
 
   // Linked assets (PM_ProjectAssets) + asset picker
   const [linkedAssets, setLinkedAssets] = useState<ProjectAsset[]>([])
+  // HUD: เปิด Inventory ของ VM/Server ในแท็บอุปกรณ์
+  const [showInv, setShowInv] = useState(false)
   useEffect(() => {
     onCounts?.({ tasks: tasks.filter(t => !t.IsCompleted).length, tickets: tickets.length, notes: notes.length,
       incidents: incidents.filter(i => i.Status !== 'Resolved').length, links: links.filter(l => l.LinkType !== 'Dashboard').length,
@@ -1620,11 +1623,19 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           </Card>
         )}
 
-        {tabNow === 'assets' && (
+        {tabNow === 'assets' && hud && showInv && (
+          <VmInventory projectAssetIds={new Set(linkedAssets.map(la => la.AssetID))} onClose={() => setShowInv(false)} />
+        )}
+        {tabNow === 'assets' && !(hud && showInv) && (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
             {isAgent && (
               <Button size="sm" onClick={() => { setAssetSearch(''); setShowAssetPicker(true) }}><Plus size={14} /> {tr('pd.addDevice')}</Button>
             )}
+            {hud && (
+              <Button size="sm" variant="outline" onClick={() => setShowInv(true)}><Monitor size={14} /> เปิดดู Inventory ที่นี่</Button>
+            )}
+            </div>
             {linkedAssets.length === 0
               ? <p className="text-center text-sm text-gray-400 py-10">{tr('pd.noLinkedDevice')}</p>
               : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
