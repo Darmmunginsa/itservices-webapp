@@ -30,3 +30,18 @@
 .hud-work .hud-peek{background:rgba(3,10,20,.97)!important}
 /* หน้าหลัก: การ์ดเรืองแสงขอบฟ้า */
 .hud-home [class*="rounded-xl"][class*="border"],.hud-home [class*="rounded-2xl"][class*="border"]{box-shadow:0 0 0 1px rgba(34,211,238,.05),inset 0 0 24px rgba(34,211,238,.05),0 0 18px rgba(34,211,238,.06)}
+/* หน้าหลัก HUD: กริดศูนย์บัญชาการ — ค้นหา/เตือน/KPI เต็มแถว · ล่าง 3 คอลัมน์: งานถึงกำหนด | ปฏิทิน | Focus + โครงการ */
+.hud-home-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1024px){
+.hud-home-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr) minmax(0,.85fr);grid-template-areas:"search search search" "kpi kpi kpi" "due cal focus" "due cal proj";align-items:start}
+.hud-a-search{grid-area:search}.hud-a-kpi{grid-area:kpi}.hud-a-due{grid-area:due}.hud-a-cal{grid-area:cal}.hud-a-focus{grid-area:focus}.hud-a-proj{grid-area:proj}
+.hud-home-grid .hud-a-due>*{max-height:calc(100vh - 19rem);overflow-y:auto}
+}
+.hud-a-wide,.hud-a-alert{grid-column:1/-1}
+/* สีอ่อนของธีมปกติ (ชิป/แถวเตือน/ปฏิทิน) ให้เป็นสีเข้มโปร่งบนพื้น HUD */
+.hud-work [class*="bg-primary-50"],.hud-work [class*="bg-blue-50"]{background-color:rgba(34,211,238,.08)!important}
+.hud-work [class*="bg-red-50"]{background-color:rgba(244,63,94,.12)!important}
+.hud-work [class*="bg-orange-50"],.hud-work [class*="bg-amber-50"],.hud-work [class*="bg-yellow-50"]{background-color:rgba(251,191,36,.08)!important}
+.hud-work [class*="bg-green-50"],.hud-work [class*="bg-emerald-50"]{background-color:rgba(52,211,153,.08)!important}
+.hud-work [class*="bg-gradient"]{background-image:none!important}
+.hud-work [class*="dark:bg-gray-7"]{background-color:rgba(34,211,238,.05)!important}

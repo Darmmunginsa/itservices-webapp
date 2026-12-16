@@ -383,11 +383,12 @@ export default function Home() {
             right={viewBtn} />
         : <Header title={`${t('home.greeting')}, ${user?.displayName ?? '...'}`} />}
 
-      <div className="relative p-4 md:p-6 space-y-6">
+      {/* มุมมอง HUD: กล่องย่อยทั้งหมดถูกยกขึ้นมาอยู่ในกริดเดียว (wrapper เป็น display:contents) แล้วจัดตำแหน่งด้วย grid-area ใน hud.css */}
+      <div className={hud ? 'relative p-4 md:p-6 hud-home-grid' : 'relative p-4 md:p-6 space-y-6'}>
         {!hud && <div className="flex justify-end -mb-3">{viewBtn}</div>}
         {/* ยังไม่ถูกกำหนดสิทธิ์เข้าถึงหน้า — แจ้งให้ติดต่อ Admin (กันงงว่าทำไมเมนูว่าง) */}
         {permSource === 'none' && (
-          <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-4">
+          <div className="hud-a-wide flex items-start gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-4">
             <AlertTriangle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
             <div className="text-sm text-amber-800 dark:text-amber-300">
               <p className="font-medium">บัญชีของคุณยังไม่ได้รับสิทธิ์เข้าถึงเมนูใดๆ</p>
@@ -397,15 +398,15 @@ export default function Home() {
         )}
 
         {/* ── แถวบน: สรุปภาพรวม (ซ้าย) + งานที่ถึงกำหนด (ขวา) — ฝั่งละ 1/4 ของหน้า ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div className={hud ? 'contents' : 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-start'}>
 
           {/* ซ้ายบน — ค้นหา + เตือนประกัน + ตัวเลขรวม + โปรเจกต์ที่ร่วมทีม */}
-          <div className="space-y-3">
-            <GlobalSearch />
+          <div className={hud ? 'contents' : 'space-y-3'}>
+            <div className="hud-a-search"><GlobalSearch /></div>
 
             {/* Warranty Alert */}
             {warningAssets.length > 0 && (
-              <div className="flex items-center gap-2.5 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl px-3 py-2">
+              <div className="hud-a-alert flex items-center gap-2.5 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl px-3 py-2">
                 <AlertTriangle size={15} className="text-orange-600 flex-shrink-0" />
                 <p className="text-xs text-orange-700 dark:text-orange-400">
                   {warningAssets.length} {t('home.warranty')}
@@ -415,6 +416,27 @@ export default function Home() {
             )}
 
             {/* Stats — 2×2 ในครึ่งซ้าย (เดิมเรียง 4 ใบเต็มความกว้าง) */}
+            {hud ? (
+              // KPI แบบวงแหวนเรืองแสง
+              <div className="hud-a-kpi grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {statCards.map((s, i) => {
+                  const c = ['#22d3ee', '#34d399', '#fb923c', '#c084fc'][i] ?? '#22d3ee'
+                  return (
+                    <Link key={s.label} to={s.link} className="group flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-slate-950/40 p-3 hover:border-cyan-300/60 transition">
+                      <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                        <svg viewBox="0 0 100 100" className="absolute inset-0 hud-spin" style={{ animationDuration: `${14 + i * 4}s` }}><circle cx="50" cy="50" r="46" fill="none" stroke={c} strokeOpacity=".55" strokeWidth="3" strokeDasharray="30 10 4 10" /></svg>
+                        <svg viewBox="0 0 100 100" className="absolute inset-0"><circle cx="50" cy="50" r="36" fill="none" stroke={c} strokeOpacity=".15" strokeWidth="6" /></svg>
+                        <span className="text-xl font-bold font-mono tabular-nums" style={{ color: c, textShadow: `0 0 10px ${c}` }}>{loading ? '…' : s.value}</span>
+                      </div>
+                      <div className="min-w-0">
+                        <s.icon size={15} style={{ color: c }} />
+                        <p className="text-xs text-cyan-100/80 mt-1 leading-tight">{s.label}</p>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            ) : (
             <div className="grid grid-cols-2 gap-3">
               {loading
                 ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
@@ -433,10 +455,11 @@ export default function Home() {
                 ))
               }
             </div>
+            )}
 
             {/* โปรเจกต์ที่ฉันร่วมทีม (ถูก Invite) */}
             {invitedProjects.length > 0 && (
-              <Card className="!p-3">
+              <Card className="hud-a-proj !p-3">
                 <h3 className="text-xs font-semibold mb-2 flex items-center gap-1.5">
                   <Users size={14} className="text-primary-600" /> {t('home.invitedProjects')}
                   {/* ตัวเลขบนหัวข้อ — เห็นได้แม้ชิปจะถูกเลื่อนพ้นสายตา */}
@@ -481,12 +504,12 @@ export default function Home() {
             )}
           </div>
 
-          {DUE_PANEL}
+          <div className="hud-a-due min-w-0">{DUE_PANEL}</div>
         </div>
 
         {/* Leave Approval — Boss/Admin only */}
         {pendingLeaves.length > 0 && (
-          <Card>
+          <Card className="hud-a-wide">
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle size={16} className="text-purple-600" />
               <h3 className="text-sm font-semibold">คำขอลาที่รออนุมัติ ({pendingLeaves.length})</h3>
@@ -518,7 +541,7 @@ export default function Home() {
 
         {/* My Tickets — End User only */}
         {user?.role === 'EndUser' && (
-          <Card>
+          <Card className="hud-a-wide">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <TicketIcon size={16} className="text-primary-600" />
@@ -557,8 +580,8 @@ export default function Home() {
 
 
         {/* Focus Items (half) + Calendar (half, pinned) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <Card>
+        <div className={hud ? 'contents' : 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-start'}>
+          <Card className="hud-a-focus">
             <div className="flex items-center gap-2 mb-4">
               <Pin size={16} className="text-primary-600" />
               <h3 className="text-sm font-semibold">Focus Items</h3>
@@ -608,7 +631,7 @@ export default function Home() {
           </Card>
 
           {/* Pinned calendar — visible on Home */}
-          <Card>
+          <Card className="hud-a-cal">
             <div className="flex items-center gap-2 mb-3">
               <CalendarIcon size={16} className="text-primary-600" />
               <h3 className="text-sm font-semibold">{t('common.calendar')}</h3>
