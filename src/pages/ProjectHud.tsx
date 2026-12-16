@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ListChecks, Ticket, StickyNote, AlertTriangle, Link2, BookOpen,
-  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Maximize2, type LucideIcon,
+  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Maximize2, Search, type LucideIcon,
 } from 'lucide-react'
 import { spGet } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
@@ -97,6 +97,19 @@ export default function ProjectHud() {
   const [synced, setSynced] = useState<Date | null>(null)
   const [counts, setCounts] = useState<HudCounts>({})
   const strip = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const [q, setQ] = useState('')
+  // สูงพอดีจอจริง: วัดจากขอบบนของ HUD (แถบประกาศด้านบนมีบ้างไม่มีบ้าง) ถึงล่างสุดของหน้าต่าง
+  const [fitH, setFitH] = useState<number | null>(null)
+  useEffect(() => {
+    const fit = () => {
+      if (!root.current || window.innerWidth < 1024) { setFitH(null); return }
+      setFitH(Math.floor(window.innerHeight - root.current.getBoundingClientRect().top - (window.scrollY || 0)))
+    }
+    const raf = requestAnimationFrame(fit)
+    window.addEventListener('resize', fit)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit) }
+  }, [])
   const location = useLocation()
   // แผงซ้อน: จำ location.key ตอนเปิดไว้ — หน้าในแผงสั่ง navigate กลับมา (เช่นปิด Ticket) key เปลี่ยน แผงก็ปิดเอง
   const [peek, setPeek] = useState<{ path: string; key: string } | null>(null)
@@ -172,6 +185,8 @@ export default function ProjectHud() {
 
   const selId = Number(params.get('p')) || rows[0]?.p.id
   const sel = rows.find(r => r.p.id === selId) ?? rows[0]
+  const ql = q.trim().toLowerCase()
+  const shown = ql ? rows.filter(r => `${r.p.Title} ${r.p.Company ?? ''} ${r.p.ProjectGroup ?? ''}`.toLowerCase().includes(ql)) : rows
   const avg = rows.length ? Math.round(rows.reduce((s, r) => s + r.progress, 0) / rows.length) : 0
   const crit = rows.filter(r => r.health === 'crit').length
   const warn = rows.filter(r => r.health === 'warn').length
@@ -186,7 +201,7 @@ export default function ProjectHud() {
   const slide = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' })
 
   return (
-    <div className="hud -m-4 md:-m-6 min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] p-3 md:p-4 text-cyan-50 font-mono relative overflow-hidden flex flex-col gap-3">
+    <div ref={root} style={fitH ? { height: fitH } : undefined} className="hud min-h-screen lg:min-h-0 p-3 text-cyan-50 font-mono relative overflow-hidden flex flex-col gap-3">
       <style>{`
         .hud{background:radial-gradient(ellipse at 50% -10%,#0e3a52 0%,#050b16 55%,#02050b 100%)}
         .hud::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(34,211,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.05) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%)}
@@ -199,6 +214,12 @@ export default function ProjectHud() {
         .hud-strip{scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#155e75 transparent}
         .hud-strip>*{scroll-snap-align:center}
         .hud-work{font-family:ui-sans-serif,system-ui,sans-serif}
+        /* เครื่องมือทุกตัวในพื้นที่ทำงานใช้พื้นเดียวกับ HUD — กล่อง/การ์ดภายในเป็นกระจกโปร่งขอบฟ้า */
+        .hud-work [class*="bg-white"],.hud-work [class*="dark:bg-gray-9"],.hud-work [class*="dark:bg-slate-9"]{background-color:rgba(10,25,42,.55)!important}
+        .hud-work [class*="dark:bg-gray-8"],.hud-work [class*="bg-gray-50"],.hud-work [class*="bg-gray-100"]{background-color:rgba(34,211,238,.06)!important}
+        .hud-work [class*="border-gray"],.hud-work [class*="divide-gray"]>*{border-color:rgba(34,211,238,.16)!important}
+        .hud-work input,.hud-work textarea,.hud-work select{background-color:rgba(2,8,18,.6)!important;border-color:rgba(34,211,238,.25)!important;color:#e0f2fe}
+        .hud-work .hud-peek{background:rgba(3,10,20,.97)!important}
       `}</style>
 
       {/* ── แถบหัว ── */}
@@ -231,9 +252,9 @@ export default function ProjectHud() {
       {/* ── เครื่องมือซ้าย · พื้นที่ทำงาน · เครื่องมือขวา ── */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
         <Rail items={LEFT} active={tool} counts={counts} onPick={k => { setPeek(null); pick({ tool: k }) }} side="l" />
-        <main onClickCapture={catchLinks} className="hud-frame hud-work relative flex-1 min-w-0 min-h-[60vh] lg:min-h-0 rounded-lg bg-white/95 dark:bg-gray-950/90 text-gray-900 dark:text-gray-100 overflow-hidden">
+        <main onClickCapture={catchLinks} className="dark hud-frame hud-work relative flex-1 min-w-0 min-h-[60vh] lg:min-h-0 rounded-lg bg-slate-950/55 backdrop-blur text-gray-100 overflow-hidden">
           {peekLoc && (
-            <div className="absolute inset-0 z-20 flex flex-col bg-white dark:bg-gray-950">
+            <div className="hud-peek absolute inset-0 z-20 flex flex-col">
               <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-slate-950 text-cyan-200 font-mono text-[11px] tracking-wider border-b border-cyan-400/40">
                 <span className="hud-blink text-cyan-400">●</span>
                 <span className="truncate">{peekOpen}</span>
@@ -261,10 +282,18 @@ export default function ProjectHud() {
 
       {/* ── แถบการ์ดโครงการ เลื่อนซ้ายขวา ── */}
       <div className="relative shrink-0">
+        <label className="absolute left-10 top-1/2 -translate-y-1/2 z-10 w-60 flex items-center gap-2 rounded-md border border-cyan-400/40 bg-slate-950/90 px-2.5 py-2 focus-within:border-cyan-300 focus-within:shadow-[0_0_12px_rgba(34,211,238,.4)]">
+          <Search size={14} className="text-cyan-400 shrink-0" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="ค้นหาโครงการ / บริษัท"
+            className="w-full bg-transparent text-xs text-cyan-50 placeholder:text-cyan-400/50 outline-none font-sans" />
+          {q && <button type="button" onClick={() => setQ('')} aria-label="ล้าง" className="text-cyan-400 hover:text-white"><X size={13} /></button>}
+          <span className="text-[10px] text-cyan-400/60 tabular-nums">{shown.length}</span>
+        </label>
         <button type="button" onClick={() => slide(-1)} aria-label="เลื่อนซ้าย"
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-16 rounded-r-md bg-slate-950/80 border border-cyan-400/30 text-cyan-300 hover:text-white flex items-center justify-center"><ChevronLeft size={18} /></button>
-        <div ref={strip} className="hud-strip flex gap-3 overflow-x-auto px-10 pb-2">
-          {rows.map(r => {
+        <div ref={strip} className="hud-strip flex gap-3 overflow-x-auto pl-[17.5rem] pr-10 pb-2">
+          {shown.length === 0 && <p className="self-center text-xs text-cyan-400/60 px-4">ไม่พบโครงการที่ตรงกับ “{q}”</p>}
+          {shown.map(r => {
             const on = r.p.id === sel?.p.id
             const c = COLOR[r.health]
             return (
