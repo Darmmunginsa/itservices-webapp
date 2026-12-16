@@ -53,6 +53,30 @@ const PROJECT_STATUSES = ['Planning', 'Active', 'On Hold', 'Completed', 'Cancell
 
 // สถานะ monitor (Uptime Kuma bridge ผ่าน HD_MonitorStatus)
 interface MonitorStatusRow { id: number; MonitorId: number; Status: string; LastCheck?: string; Uptime24?: number }
+// รายการที่ปิดแล้ว — แยกไว้คอลัมน์ขวา ย่อเหลือบรรทัดเดียว ไม่ปนกับงานที่ยังต้องทำ แต่ยังกดเปิดดูได้
+function DoneRail({ items }: { items: { key: number; to: string; state?: unknown; code?: string; title: string; status: string; date?: string }[] }) {
+  return (
+    <aside className="min-w-0 lg:border-l lg:pl-3 border-gray-200 dark:border-gray-800">
+      <p className="text-[11px] font-semibold text-gray-400 mb-1.5">✓ เสร็จแล้ว ({items.length})</p>
+      {items.length === 0
+        ? <p className="text-[11px] text-gray-400">—</p>
+        : <ul className="space-y-1">
+            {items.map(i => (
+              <li key={i.key}>
+                <Link to={i.to} state={i.state} title={i.title}
+                  className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-gray-500 opacity-70 hover:opacity-100 hover:bg-gray-100 dark:hover:bg-gray-800">
+                  <span className="text-green-500">✓</span>
+                  {i.code && <span className="shrink-0 text-gray-400">{i.code}</span>}
+                  <span className="truncate flex-1">{i.title}</span>
+                  {i.date && <span className="shrink-0 text-gray-400">{i.date}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>}
+    </aside>
+  )
+}
+
 function monitorIdFromUrl(url?: string): number | null {
   if (!url) return null
   const m = url.match(/\/dashboard\/(\d+)/)
@@ -1458,7 +1482,12 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             <Button size="sm" variant="outline" onClick={openAddIncident}><Plus size={14} /> {tr('pd.reportIncident')}</Button>
             {incidents.length === 0
               ? <p className="text-center text-sm text-gray-400 py-10">{tr('pd.noIncident')}</p>
-              : <PdColumns cols={PD_INCIDENT_COLS} items={incidents} keyOf={i => i.Severity} render={i => renderIncidentCard(i)} />
+              : <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4 items-start">
+                  <PdColumns cols={PD_INCIDENT_COLS} items={incidents.filter(i => i.Status !== 'Resolved')} keyOf={i => i.Severity} render={i => renderIncidentCard(i)} />
+                  <DoneRail items={incidents.filter(i => i.Status === 'Resolved').map(i => ({
+                    key: i.id, to: `/incidents/${i.id}`, state: { from: `/projects/${id}`, fromLabel: project.Title },
+                    title: i.Title, status: i.Status, date: i.ResolvedDate ? formatDate(i.ResolvedDate) : undefined }))} />
+                </div>
             }
           </div>
         )}
@@ -1517,8 +1546,11 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             {tickets.length === 0 ? (
               <p className="text-center text-sm text-gray-400 py-10">{tr('pd.noTicket')}</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {tickets.map(t => {
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4 items-start">
+              {tickets.every(t => ['Resolved', 'Closed'].includes(t.Status))
+                ? <p className="text-center text-sm text-gray-400 py-10">ไม่มี Ticket ค้าง 🎉</p>
+                : <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                {tickets.filter(t => !['Resolved', 'Closed'].includes(t.Status)).map(t => {
                   const color = getDueDateColor(t.DueDate, ['Resolved', 'Closed'].includes(t.Status))
                   return (
                     <Link key={t.id} to={`/tickets/${t.id}`}
@@ -1543,6 +1575,10 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                     </Link>
                   )
                 })}
+              </div>}
+                <DoneRail items={tickets.filter(t => ['Resolved', 'Closed'].includes(t.Status)).map(t => ({
+                  key: t.id, to: `/tickets/${t.id}`, state: { from: `/projects/${id}`, fromLabel: project.Title },
+                  code: t.TicketNumber, title: t.Title, status: t.Status }))} />
               </div>
             )}
           </div>
