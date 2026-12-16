@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { useHudNavigate } from '../utils/hudNav'
+import { useHudNavigate, HudOpenContext } from '../utils/hudNav'
 import { Search, Pin, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { useT } from '../i18n/useT'
@@ -26,6 +26,8 @@ export default function MyWork() {
   const { user, addToast } = useAppStore()
   const tr = useT()
   const navigate = useHudNavigate()
+  // อยู่ใน Project HUD → จัดแบบกะทัดรัด: ไม่มีแถบหัว · รอรับงานเป็นแถบบาง · รายการงานกว้างเต็มพื้นที่
+  const inHud = useContext(HudOpenContext) != null
   const [view, setView] = useViewMode('mywork')
   const [tab, setTab] = useState<TabType>('tickets')
   const [tickets, setTickets] = useState<Ticket[]>([])
@@ -338,11 +340,11 @@ export default function MyWork() {
 
   return (
     <div>
-      <Header title={tr('mywork.header')} />
+      {!inHud && <Header title={tr('mywork.header')} />}
       {/* กล่องรอรับงานอยู่ซ้ายครึ่งจอ — เห็นทันทีที่เข้าหน้านี้ว่ามีอะไรรอเราอยู่
           จอแคบกว่า lg เรียงลงล่าง โดยให้กล่องอยู่บน เพราะเป็นของที่ต้องตอบก่อน */}
-      <div className="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <AckInbox rows={ackRows} loading={loading} onAcked={markAcked} />
+      <div className={inHud ? 'space-y-3' : 'p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start'}>
+        <AckInbox rows={ackRows} loading={loading} onAcked={markAcked} compact={inHud} />
         <div className="min-w-0">
 
         {/* Tabs */}

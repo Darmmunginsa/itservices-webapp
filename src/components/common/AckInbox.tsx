@@ -30,7 +30,7 @@ const ICON = {
  * เพราะ "ถูกมอบหมาย" กับ "รู้แล้วและกำลังทำ" ไม่ใช่เรื่องเดียวกัน
  * และคนที่มอบหมายมาก็ควรได้รู้ว่าปลายทางเห็นแล้ว
  */
-export function AckInbox({ rows, loading, onAcked }: Props) {
+export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?: boolean }) {
   const { user, addToast } = useAppStore()
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -54,6 +54,37 @@ export function AckInbox({ rows, loading, onAcked }: Props) {
     } catch {
       addToast('error', 'รับงานไม่สำเร็จ')
     } finally { setBusy(null) }
+  }
+
+  // แบบแถบ (ใช้ใน Project HUD): ว่าง = บรรทัดเดียว · มีงาน = การ์ดเล็กเรียงแนวนอน เลื่อนซ้ายขวาได้
+  if (compact) {
+    if (loading) return null
+    if (rows.length === 0) return (
+      <p className="flex items-center gap-1.5 text-xs text-gray-400"><Inbox size={13} /> รอรับงาน · <Check size={13} className="text-green-500" /> ไม่มีงานรอรับ</p>
+    )
+    return (
+      <div className="rounded-xl border border-primary-500/40 p-2">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-100 mb-1.5 px-1">
+          <Inbox size={13} className="text-primary-500" /> รอรับงาน
+          <span className="text-[10px] px-1.5 rounded-full bg-primary-600 text-white">{rows.length}</span>
+        </p>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {rows.map(r => (
+            <div key={r.key} className="shrink-0 w-72 flex items-center gap-2 p-2 rounded-lg border border-gray-800 bg-gray-900">
+              <span className="shrink-0">{ICON[r.kind]}</span>
+              <div className="min-w-0 flex-1">
+                <Link to={r.link} state={{ from: '/my-work' }} className="block truncate text-xs font-medium text-gray-100 hover:text-primary-500" title={r.title}>{r.title}</Link>
+                <p className="truncate text-[10px] text-gray-400">{r.from ? `จาก ${r.from}` : r.kind}{r.due ? ` · กำหนด ${formatDate(r.due)}` : ''}</p>
+              </div>
+              <button type="button" onClick={() => accept(r)} disabled={busy === r.key}
+                className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary-600 text-white text-[11px] font-medium hover:bg-primary-700 disabled:opacity-50">
+                <Check size={12} /> {busy === r.key ? '...' : 'รับ'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
   }
 
   return (
