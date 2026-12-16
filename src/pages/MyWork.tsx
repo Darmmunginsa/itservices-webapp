@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useHudNavigate, HudOpenContext } from '../utils/hudNav'
 import { Search, Pin, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { Header } from '../components/layout/Header'
+import { PopOutButton } from '../components/common/FloatingWork'
 import { useT } from '../i18n/useT'
 import { Badge } from '../components/common/Badge'
 import { SkeletonRow } from '../components/common/Skeleton'
@@ -188,6 +189,7 @@ export default function MyWork() {
         <div className="flex items-start gap-2">
           <span className="text-base flex-shrink-0">{getDueDateEmoji(color)}</span>
           <Link to={`/tickets/${t.id}`} state={{ from: '/my-work' }} className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{t.Title}</Link>
+          <PopOutButton kind="ticket" id={t.id} title={`${t.TicketNumber ?? ''} ${t.Title}`.trim()} />
           <button onClick={() => pinFocus('Ticket', t)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Ticket|${t.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>
         </div>
         <span className="text-xs text-gray-400">{t.TicketNumber}</span>
@@ -211,6 +213,7 @@ export default function MyWork() {
           {task.ProjectID
             ? <Link to={`/projects/${task.ProjectID}`} className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{task.Title}</Link>
             : <p className="text-sm font-medium text-gray-900 dark:text-gray-100 flex-1 leading-snug">{task.Title}</p>}
+          {task.ProjectID ? <PopOutButton kind="task" id={task.id} projectId={task.ProjectID} title={task.Title} /> : null}
           <button onClick={() => pinFocus('Task', task)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Task|${task.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>
         </div>
         {task.TaskNote && <p className="text-xs text-gray-500 italic line-clamp-2">{task.TaskNote}</p>}
@@ -236,6 +239,7 @@ export default function MyWork() {
           <AlertTriangle size={15} className="flex-shrink-0 text-orange-500 mt-0.5" />
           <Link to={`/incidents/${inc.id}`} state={{ from: '/my-work' }}
             className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{inc.Title}</Link>
+          <PopOutButton kind="incident" id={inc.id} title={inc.Title} />
           <button onClick={() => pinFocus('Incident', inc)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Incident|${inc.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>
         </div>
         {inc.Description && <p className="text-xs text-gray-500 line-clamp-2">{inc.Description}</p>}

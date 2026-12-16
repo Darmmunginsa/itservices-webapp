@@ -13,6 +13,7 @@ import IncidentDetail from './IncidentDetail'
 import Submit from './Submit'
 import MyWork from './MyWork'
 import { HudOpenContext } from '../utils/hudNav'
+import { PopOutButton } from '../components/common/FloatingWork'
 import '../styles/hud.css'
 
 // 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
@@ -292,8 +293,13 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             <div className="hud-peek absolute inset-0 z-20 flex flex-col">
               <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-slate-950 text-cyan-200 font-mono text-[11px] tracking-wider border-b border-cyan-400/40">
                 <span className="hud-blink text-cyan-400">●</span>
-                <span className="truncate">{peekOpen}</span>
-                <a href={`#${peekOpen}`} onClick={e => { e.stopPropagation(); setPeek(null) }} title="เปิดเต็มหน้า" className="ml-auto p-1 hover:text-white"><Maximize2 size={14} /></a>
+                <span className="truncate flex-1">{peekOpen}</span>
+                {(() => {
+                  // Ticket / Incident ในแผงซ้อน → ลอยออกเป็นหน้าต่างได้ แล้วกลับไปทำงานในโครงการต่อ
+                  const m = peekOpen?.match(/^\/(tickets|incidents)\/(\d+)/)
+                  return m ? <span onClickCapture={() => setPeek(null)}><PopOutButton kind={m[1] === 'tickets' ? 'ticket' : 'incident'} id={Number(m[2])} title={m[1] === 'tickets' ? `Ticket #${m[2]}` : `Incident #${m[2]}`} className="!text-cyan-300 hover:!text-white hover:!bg-transparent" /></span> : null
+                })()}
+                <a href={`#${peekOpen}`} onClick={e => { e.stopPropagation(); setPeek(null) }} title="เปิดเต็มหน้า" className="p-1 hover:text-white"><Maximize2 size={14} /></a>
                 <button type="button" onClick={() => setPeek(null)} title="ปิด (กลับไปที่โครงการ)" className="p-1 hover:text-white"><X size={16} /></button>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto">

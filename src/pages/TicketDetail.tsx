@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Send, UserCheck, UserPlus, X, ChevronDown, ThumbsUp, MessageSquare, ImagePlus } from 'lucide-react'
 import { Header } from '../components/layout/Header'
+import { PopOutButton } from '../components/common/FloatingWork'
 import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
 import { Card } from '../components/common/Card'
@@ -677,7 +678,8 @@ export default function TicketDetail() {
     <div>
       <Header title={ticket.TicketNumber ?? 'Ticket'}
         backTo={from?.from ?? '/my-work'}
-        backLabel={from?.fromLabel ?? tr('ticket.myWork')} />
+        backLabel={from?.fromLabel ?? tr('ticket.myWork')}
+        actions={<PopOutButton kind="ticket" id={ticket.id} title={`${ticket.TicketNumber ?? ''} ${ticket.Title}`.trim()} size={17} />} />
       {/* โครงเดียวกับหน้า Incident — งานอยู่ซ้าย บทสนทนาอยู่ขวา
           และเครื่องมือจัดการอยู่ในหน้าเลย ไม่ต้องกดปุ่มลอยเปิดลิ้นชักก่อน
           จอแคบกว่า lg เรียงลงล่าง เพราะสองคอลัมน์ครึ่งจอบนโน้ตบุ๊กอ่านไม่ได้ทั้งคู่ */}

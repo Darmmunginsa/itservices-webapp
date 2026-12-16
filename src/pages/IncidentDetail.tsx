@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Edit2, FolderOpen, Pin, Trash2, UserCheck, X } from 'lucide-react'
 import { Header } from '../components/layout/Header'
+import { PopOutButton } from '../components/common/FloatingWork'
 import { Badge } from '../components/common/Badge'
 import { Button } from '../components/common/Button'
 import { Card } from '../components/common/Card'
@@ -305,7 +306,8 @@ export default function IncidentDetail() {
     <div>
       <Header title={inc.Title}
         backTo={from?.from ?? (inc.ProjectID ? `/projects/${inc.ProjectID}` : '/my-work')}
-        backLabel={from?.fromLabel ?? (project?.Title ?? tr('ticket.myWork'))} />
+        backLabel={from?.fromLabel ?? (project?.Title ?? tr('ticket.myWork'))}
+        actions={<PopOutButton kind="incident" id={inc.id} title={inc.Title} size={17} />} />
 
       <div className="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         <div className="space-y-4 min-w-0">

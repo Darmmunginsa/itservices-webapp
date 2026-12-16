@@ -56,6 +56,7 @@ import PmReport from './pages/PmReport'
 import Knowledge from './pages/Knowledge'
 import './index.css'
 import { isPopout } from './utils/popout'
+import { FloatingWork } from './components/common/FloatingWork'
 
 // map รหัสหน้า → component (คู่กับ PAGES ใน config/pages.ts)
 const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
@@ -299,6 +300,7 @@ function AppContent() {
           {routes}
         </main>
         <BottomNav />
+        <FloatingWork />
         <div className="no-print">
           <ToastContainer />
       <Celebration />

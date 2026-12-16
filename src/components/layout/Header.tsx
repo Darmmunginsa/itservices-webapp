@@ -4,16 +4,21 @@ import { useAppStore } from '../../store/useAppStore'
 import { ProfileMenu } from './ProfileMenu'
 import { NotificationBell } from './NotificationBell'
 import { useT } from '../../i18n/useT'
+import { useInFloat } from '../../utils/floatContext'
+import type { ReactNode } from 'react'
 
 interface HeaderProps {
   title: string
   backTo?: string      // route to go back to
   backLabel?: string   // breadcrumb parent label
+  actions?: ReactNode  // ปุ่มเพิ่มเติมข้างกระดิ่ง เช่น เปิดเป็นหน้าต่างลอย
 }
 
-export function Header({ title, backTo, backLabel }: HeaderProps) {
+export function Header({ title, backTo, backLabel, actions }: HeaderProps) {
   const { setMobileNavOpen } = useAppStore()
   const tr = useT()
+  // ในหน้าต่างลอย ชื่ออยู่บนแถบหน้าต่างแล้ว — ไม่ต้องมีแถบหัวซ้ำ
+  if (useInFloat()) return null
 
   return (
     <header className="no-print sticky top-0 z-[29] bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b border-gray-200 dark:border-gray-800 px-4 md:px-6 py-3 flex items-center gap-3">
@@ -36,6 +41,7 @@ export function Header({ title, backTo, backLabel }: HeaderProps) {
         <h1 className="text-base font-semibold text-gray-900 dark:text-gray-100 truncate leading-tight">{title}</h1>
       </div>
       <div className="flex items-center gap-2">
+        {actions}
         <NotificationBell />
         <ProfileMenu />
       </div>
