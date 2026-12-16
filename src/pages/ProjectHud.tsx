@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ListChecks, Ticket, StickyNote, AlertTriangle, Link2, BookOpen,
-  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, type LucideIcon,
+  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Maximize2, type LucideIcon,
 } from 'lucide-react'
 import { spGet } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
 import ProjectDetail, { type HudTab, type HudCounts } from './ProjectDetail'
+import TicketDetail from './TicketDetail'
+import IncidentDetail from './IncidentDetail'
+import Submit from './Submit'
+import References from './References'
+
+// ลิงก์ภายในที่เปิดซ้อนในพื้นที่ทำงานได้ — ที่เหลือ (เช่นกลับหน้าโครงการ) แค่ปิดแผงซ้อน ไม่ออกจาก HUD
+const PEEK = [/^\/tickets\/\d+/, /^\/incidents\/\d+/, /^\/submit(\?|$)/, /^\/references(\?|$)/]
 import type { Project, Task, ProjectIncident } from '../types/project'
 
 // ── Project HUD — พื้นที่ทำงานโครงการสไตล์ Jarvis ──
@@ -59,7 +66,7 @@ function Ring({ value, size = 64, stroke = 5, color = '#22d3ee', children }: { v
 
 function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; active: HudTab; counts: HudCounts; onPick: (k: HudTab) => void; side: 'l' | 'r' }) {
   return (
-    <nav className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible">
+    <nav className="shrink-0 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto lg:overflow-x-visible py-1.5 px-1.5 -mx-1.5">
       {items.map(({ key, label, icon: Icon }) => {
         const on = active === key
         const n = counts[key]
@@ -90,6 +97,23 @@ export default function ProjectHud() {
   const [synced, setSynced] = useState<Date | null>(null)
   const [counts, setCounts] = useState<HudCounts>({})
   const strip = useRef<HTMLDivElement>(null)
+  const location = useLocation()
+  // แผงซ้อน: จำ location.key ตอนเปิดไว้ — หน้าในแผงสั่ง navigate กลับมา (เช่นปิด Ticket) key เปลี่ยน แผงก็ปิดเอง
+  const [peek, setPeek] = useState<{ path: string; key: string } | null>(null)
+  const peekOpen = peek && peek.key === location.key ? peek.path : null
+  const here = location.pathname + location.search
+  function catchLinks(e: React.MouseEvent) {
+    const a = (e.target as HTMLElement).closest('a')
+    const href = a?.getAttribute('href') ?? ''
+    if (!href.startsWith('#/') || a?.target === '_blank' || e.ctrlKey || e.metaKey) return
+    e.preventDefault(); e.stopPropagation()
+    const path = href.slice(1)
+    setPeek(PEEK.some(r => r.test(path)) ? { path, key: location.key } : null)
+  }
+  const peekLoc = peekOpen ? {
+    pathname: location.pathname.replace(/\/$/, '') + peekOpen.split('?')[0], search: peekOpen.includes('?') ? `?${peekOpen.split('?')[1]}` : '',
+    hash: '', state: { from: here, fromLabel: 'Project HUD' }, key: 'hud-peek',
+  } : null
 
   const tool = (params.get('tool') as HudTab) || 'overview'
   const pick = (patch: Record<string, string>) => setParams(p => { const n = new URLSearchParams(p); for (const [k, v] of Object.entries(patch)) n.set(k, v); return n }, { replace: true })
@@ -162,7 +186,7 @@ export default function ProjectHud() {
   const slide = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' })
 
   return (
-    <div className="hud -m-4 md:-m-6 min-h-[calc(100vh-4rem)] p-3 md:p-4 text-cyan-50 font-mono relative overflow-hidden flex flex-col gap-3">
+    <div className="hud -m-4 md:-m-6 min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] p-3 md:p-4 text-cyan-50 font-mono relative overflow-hidden flex flex-col gap-3">
       <style>{`
         .hud{background:radial-gradient(ellipse at 50% -10%,#0e3a52 0%,#050b16 55%,#02050b 100%)}
         .hud::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(34,211,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.05) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%)}
@@ -178,7 +202,7 @@ export default function ProjectHud() {
       `}</style>
 
       {/* ── แถบหัว ── */}
-      <header className="relative flex flex-wrap items-center gap-4">
+      <header className="relative shrink-0 flex flex-wrap items-center gap-4">
         <div className="relative w-14 h-14 flex items-center justify-center">
           <svg viewBox="0 0 100 100" className="absolute inset-0 hud-spin"><circle cx="50" cy="50" r="47" fill="none" stroke="#22d3ee" strokeOpacity=".5" strokeDasharray="10 6 2 6" /></svg>
           <Ring value={avg} size={46} stroke={4} color={COLOR[sys]}><span className="text-[11px] font-bold" style={{ color: COLOR[sys] }}>{avg}%</span></Ring>
@@ -206,17 +230,37 @@ export default function ProjectHud() {
 
       {/* ── เครื่องมือซ้าย · พื้นที่ทำงาน · เครื่องมือขวา ── */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
-        <Rail items={LEFT} active={tool} counts={counts} onPick={k => pick({ tool: k })} side="l" />
-        <main className="hud-frame hud-work flex-1 min-w-0 rounded-lg bg-white/95 dark:bg-gray-950/90 text-gray-900 dark:text-gray-100 p-4 overflow-y-auto lg:max-h-[calc(100vh-17rem)]">
+        <Rail items={LEFT} active={tool} counts={counts} onPick={k => { setPeek(null); pick({ tool: k }) }} side="l" />
+        <main onClickCapture={catchLinks} className="hud-frame hud-work relative flex-1 min-w-0 min-h-[60vh] lg:min-h-0 rounded-lg bg-white/95 dark:bg-gray-950/90 text-gray-900 dark:text-gray-100 overflow-hidden">
+          {peekLoc && (
+            <div className="absolute inset-0 z-20 flex flex-col bg-white dark:bg-gray-950">
+              <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-slate-950 text-cyan-200 font-mono text-[11px] tracking-wider border-b border-cyan-400/40">
+                <span className="hud-blink text-cyan-400">●</span>
+                <span className="truncate">{peekOpen}</span>
+                <a href={`#${peekOpen}`} onClick={e => { e.stopPropagation(); setPeek(null) }} title="เปิดเต็มหน้า" className="ml-auto p-1 hover:text-white"><Maximize2 size={14} /></a>
+                <button type="button" onClick={() => setPeek(null)} title="ปิด (กลับไปที่โครงการ)" className="p-1 hover:text-white"><X size={16} /></button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                <Routes location={peekLoc}>
+                  <Route path="tickets/:id" element={<TicketDetail />} />
+                  <Route path="incidents/:id" element={<IncidentDetail />} />
+                  <Route path="submit" element={<Submit />} />
+                  <Route path="references" element={<References />} />
+                </Routes>
+              </div>
+            </div>
+          )}
+          <div className="h-full overflow-y-auto p-4">
           {sel
             ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool} onCounts={onCounts} />
             : <p className="text-center text-gray-400 py-20">{synced ? 'เลือกโครงการจากแถบด้านล่าง' : 'กำลังโหลด…'}</p>}
+          </div>
         </main>
-        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => pick({ tool: k })} side="r" />
+        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { setPeek(null); pick({ tool: k }) }} side="r" />
       </div>
 
       {/* ── แถบการ์ดโครงการ เลื่อนซ้ายขวา ── */}
-      <div className="relative">
+      <div className="relative shrink-0">
         <button type="button" onClick={() => slide(-1)} aria-label="เลื่อนซ้าย"
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-16 rounded-r-md bg-slate-950/80 border border-cyan-400/30 text-cyan-300 hover:text-white flex items-center justify-center"><ChevronLeft size={18} /></button>
         <div ref={strip} className="hud-strip flex gap-3 overflow-x-auto px-10 pb-2">
@@ -224,7 +268,7 @@ export default function ProjectHud() {
             const on = r.p.id === sel?.p.id
             const c = COLOR[r.health]
             return (
-              <button key={r.p.id} data-pid={r.p.id} type="button" onClick={() => { pick({ p: String(r.p.id) }); setCounts({}) }}
+              <button key={r.p.id} data-pid={r.p.id} type="button" onClick={() => { setPeek(null); pick({ p: String(r.p.id) }); setCounts({}) }}
                 className={`shrink-0 w-64 text-left rounded-md border p-2.5 transition ${on ? 'bg-cyan-950/60 -translate-y-1' : 'bg-slate-950/60 hover:bg-cyan-950/30 opacity-80 hover:opacity-100'}`}
                 style={{ borderColor: on ? c : `${c}44`, boxShadow: on ? `0 0 16px ${c}66, inset 3px 0 0 ${c}` : `inset 3px 0 0 ${c}` }}>
                 <div className="flex items-center gap-2.5">
