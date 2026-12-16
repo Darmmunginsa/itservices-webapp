@@ -13,6 +13,7 @@ import { countProjectChildren, deleteProjectCascade } from '../services/projectS
 import { useAppStore } from '../store/useAppStore'
 import { useCanEdit } from '../hooks/useCanEdit'
 import type { Project, ProjectStatus } from '../types/project'
+import ProjectHud from './ProjectHud'
 import { formatDate } from '../utils/dateUtils'
 import { ProjectIcon } from '../components/common/ProjectIcon'
 import { DataTable } from '../components/common/DataTable'
@@ -192,6 +193,9 @@ export default function Projects() {
   const totalActive = baseFiltered.filter(p => ACTIVE_STATUSES.includes(p.Status)).length
   const totalDone = baseFiltered.filter(p => !ACTIVE_STATUSES.includes(p.Status)).length
 
+  // มุมมอง HUD — ฝังหน้า Project HUD ทั้งหน้า ปุ่มสลับมุมมองย้ายไปอยู่ในแถบ HUD
+  if (view === 'hud') return <ProjectHud toolbar={<ViewToggle mode={view} onChange={setView} withHud dark />} />
+
   return (
     <div>
       <Header title={tr('projects.header')} />
@@ -215,7 +219,7 @@ export default function Projects() {
           >
             {showCompleted ? `ซ่อน Completed/Cancelled` : `ดูทั้งหมด (+${totalDone} รายการ)`}
           </button>
-          <ViewToggle mode={view} onChange={setView} />
+          <ViewToggle mode={view} onChange={setView} withHud />
           {canCreate && (
             <Button onClick={() => setShowCreate(true)} size="sm">
               <Plus size={14} /> สร้างโครงการ

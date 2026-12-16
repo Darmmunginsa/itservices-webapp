@@ -87,7 +87,7 @@ function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; act
   )
 }
 
-export default function ProjectHud() {
+export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = {}) {
   const { user } = useAppStore()
   const [params, setParams] = useSearchParams()
   const [projects, setProjects] = useState<Project[]>([])
@@ -214,7 +214,14 @@ export default function ProjectHud() {
         .hud-frame::after{right:-1px;bottom:-1px;border-right:2px solid;border-bottom:2px solid}
         .hud-spin{animation:hudspin 18s linear infinite}@keyframes hudspin{to{transform:rotate(360deg)}}
         .hud-blink{animation:hudblink 1.4s steps(2) infinite}@keyframes hudblink{50%{opacity:.25}}
-        .hud-strip{scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#155e75 transparent}
+        .hud-strip{scroll-snap-type:x mandatory}
+        /* scrollbar กลืนกับพื้น HUD — เส้นบางสีฟ้าจาง เข้มขึ้นตอนชี้ */
+        .hud,.hud *,.hud-modal,.hud-modal *{scrollbar-width:thin;scrollbar-color:rgba(34,211,238,.22) transparent}
+        .hud ::-webkit-scrollbar,.hud-modal ::-webkit-scrollbar{width:6px;height:6px}
+        .hud ::-webkit-scrollbar-track,.hud-modal ::-webkit-scrollbar-track{background:transparent}
+        .hud ::-webkit-scrollbar-thumb,.hud-modal ::-webkit-scrollbar-thumb{background:rgba(34,211,238,.22);border-radius:9999px}
+        .hud ::-webkit-scrollbar-thumb:hover,.hud-modal ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.5)}
+        .hud ::-webkit-scrollbar-corner{background:transparent}
         .hud-strip>*{scroll-snap-align:center}
         .hud-work{font-family:ui-sans-serif,system-ui,sans-serif}
         /* เครื่องมือทุกตัวในพื้นที่ทำงานใช้พื้นเดียวกับ HUD — กล่อง/การ์ดภายในเป็นกระจกโปร่งขอบฟ้า */
@@ -247,6 +254,7 @@ export default function ProjectHud() {
             <div key={s.k}><p className="text-xl font-bold tabular-nums" style={{ color: s.c, textShadow: `0 0 8px ${s.c}` }}>{s.v}</p><p className="text-[9px] tracking-[.25em] text-cyan-400/60">{s.k}</p></div>
           ))}
         </div>
+        {toolbar}
         <div className="text-right">
           <p className="text-2xl tabular-nums text-cyan-100" style={{ textShadow: '0 0 10px rgba(34,211,238,.5)' }}>{now.toLocaleTimeString('th-TH', { hour12: false })}</p>
           <p className="text-[10px] text-cyan-400/70"><span className="hud-blink" style={{ color: COLOR[sys] }}>●</span> {synced ? `SYNC ${synced.toLocaleTimeString('th-TH', { hour12: false })}` : 'CONNECTING…'}</p>
