@@ -6,7 +6,6 @@ import { FloatingVideo } from '../components/common/FloatingVideo'
 import { youtubeEmbed } from '../utils/youtube'
 
 import { Header } from '../components/layout/Header'
-import { HudHeader } from '../components/common/HudHeader'
 import '../styles/hud.css'
 import { Card } from '../components/common/Card'
 import { Badge } from '../components/common/Badge'
@@ -349,13 +348,10 @@ export default function Home() {
     </Card>
   )
 
-  // มุมมอง HUD ของหน้าหลัก — จำไว้ในเครื่อง · ระหว่างเปิด ป๊อปอัปใช้ธีม HUD ด้วย (body.hud-on)
+  // มุมมอง HUD ของหน้าหลัก (จัดวางแบบศูนย์บัญชาการ บนสีพื้นเดิมของระบบ) — จำไว้ในเครื่อง
   const [hud, setHud] = useState(() => localStorage.getItem('home_view') === 'hud')
   useEffect(() => {
     localStorage.setItem('home_view', hud ? 'hud' : 'normal')
-    if (!hud) return
-    document.body.classList.add('hud-on')
-    return () => document.body.classList.remove('hud-on')
   }, [hud])
 
   const statCards = [
@@ -366,26 +362,19 @@ export default function Home() {
   ]
 
   const viewBtn = (
-    <button type="button" onClick={() => setHud(h => !h)} title={hud ? 'กลับเป็นมุมมองปกติ' : 'มุมมอง HUD'}
-      className={hud
-        ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-cyan-400/30 bg-slate-900/80 text-xs text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]'
-        : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-500 hover:text-primary-600'}>
-      {hud ? <><LayoutGrid size={13} /> ปกติ</> : <><Radar size={13} /> มุมมอง HUD</>}
+    <button type="button" onClick={() => setHud(h => !h)} title={hud ? 'กลับเป็นมุมมองเดิม' : 'มุมมองศูนย์บัญชาการ (HUD)'}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-500 hover:text-primary-600">
+      {hud ? <><LayoutGrid size={13} /> มุมมองเดิม</> : <><Radar size={13} /> มุมมอง HUD</>}
     </button>
   )
 
   return (
-    <div className={hud ? 'hud hud-home hud-work dark relative min-h-screen text-gray-100' : ''}>
-      {hud
-        ? <HudHeader kicker="iT SERVICES · COMMAND CENTER" title={`${t('home.greeting')}, ${user?.displayName ?? '...'}`}
-            sub={`Ticket ค้าง ${stats.openTickets} · Incident ${stats.openIncidents} · โครงการ ${stats.activeProjects}`}
-            ring={<span className="text-sm font-bold font-mono text-cyan-200" style={{ textShadow: '0 0 8px #22d3ee' }}>{stats.openTickets}</span>}
-            right={viewBtn} />
-        : <Header title={`${t('home.greeting')}, ${user?.displayName ?? '...'}`} />}
+    <div>
+      <Header title={`${t('home.greeting')}, ${user?.displayName ?? '...'}`} />
 
       {/* มุมมอง HUD: กล่องย่อยทั้งหมดถูกยกขึ้นมาอยู่ในกริดเดียว (wrapper เป็น display:contents) แล้วจัดตำแหน่งด้วย grid-area ใน hud.css */}
       <div className={hud ? 'relative p-4 md:p-6 hud-home-grid' : 'relative p-4 md:p-6 space-y-6'}>
-        {!hud && <div className="flex justify-end -mb-3">{viewBtn}</div>}
+        <div className={hud ? 'hud-a-wide flex justify-end -mb-2' : 'flex justify-end -mb-3'}>{viewBtn}</div>
         {/* ยังไม่ถูกกำหนดสิทธิ์เข้าถึงหน้า — แจ้งให้ติดต่อ Admin (กันงงว่าทำไมเมนูว่าง) */}
         {permSource === 'none' && (
           <div className="hud-a-wide flex items-start gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-4">
@@ -422,7 +411,7 @@ export default function Home() {
                 {statCards.map((s, i) => {
                   const c = ['#22d3ee', '#34d399', '#fb923c', '#c084fc'][i] ?? '#22d3ee'
                   return (
-                    <Link key={s.label} to={s.link} className="group flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-slate-950/40 p-3 hover:border-cyan-300/60 transition">
+                    <Link key={s.label} to={s.link} className="group flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 hover:shadow-md transition">
                       <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
                         <svg viewBox="0 0 100 100" className="absolute inset-0 hud-spin" style={{ animationDuration: `${14 + i * 4}s` }}><circle cx="50" cy="50" r="46" fill="none" stroke={c} strokeOpacity=".55" strokeWidth="3" strokeDasharray="30 10 4 10" /></svg>
                         <svg viewBox="0 0 100 100" className="absolute inset-0"><circle cx="50" cy="50" r="36" fill="none" stroke={c} strokeOpacity=".15" strokeWidth="6" /></svg>
@@ -430,7 +419,7 @@ export default function Home() {
                       </div>
                       <div className="min-w-0">
                         <s.icon size={15} style={{ color: c }} />
-                        <p className="text-xs text-cyan-100/80 mt-1 leading-tight">{s.label}</p>
+                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 leading-tight">{s.label}</p>
                       </div>
                     </Link>
                   )
