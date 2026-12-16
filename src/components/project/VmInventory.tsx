@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, X, Server, Cpu, ShieldCheck, History, Plus, ArrowLeft, Globe, ExternalLink, Copy, ChevronDown } from 'lucide-react'
+import { ArrowUp, ArrowDown, ChevronsUpDown, Search, X, Server, Cpu, ShieldCheck, History, Plus, ArrowLeft, Globe, ExternalLink, Copy, ChevronDown } from 'lucide-react'
 import { spGet, spCreate, spUpdate } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import type { Asset } from '../../types/asset'
@@ -36,9 +36,14 @@ function ageColor(now: number, last?: string) {
   return d > 90 ? 'text-rose-400' : d > 30 ? 'text-amber-300' : 'text-emerald-400'
 }
 
+type SortKey = 'name' | 'owner' | 'os' | 'status' | 'patch' | 'logs'
+const COLS: [SortKey, string][] = [['name', 'เครื่อง'], ['owner', 'ผู้ดูแล'], ['os', 'OS'], ['status', 'สถานะ'], ['patch', 'Patch ล่าสุด'], ['logs', 'บันทึก']]
+
 export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set<number>; onClose: () => void }) {
   const { user, addToast } = useAppStore()
   const [assets, setAssets] = useState<Asset[]>([])
+  // เรียงตาราง — กดหัวคอลัมน์ซ้ำเพื่อสลับ น้อย→มาก / มาก→น้อย
+  const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: 'name', dir: 1 })
   const [logs, setLogs] = useState<PatchLog[]>([])
   const [portals, setPortals] = useState<Portal[]>([])
   const [portalOpen, setPortalOpen] = useState(false)
@@ -92,6 +97,22 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
       if (!l) return false
       const d = (now - new Date(l).getTime()) / DAY
       return f.age === 'ok' ? d <= 30 : f.age === 'warn' ? d > 30 && d <= 90 : d > 90
+    })
+    .sort((x, y) => {
+      const lx = byAsset.get(x.id), ly = byAsset.get(y.id)
+      const v = (a: Asset, l?: PatchLog[]): string | number => {
+        switch (sort.k) {
+          case 'owner': return (a.AssignedTo || '').toLowerCase()
+          case 'os': return (a.OS || '').toLowerCase()
+          case 'status': return a.Status || ''
+          case 'patch': return l?.[0]?.DoneDate ? new Date(l[0].DoneDate).getTime() : 0   // ยังไม่เคย = เก่าสุด
+          case 'logs': return l?.length ?? 0
+          default: return a.Title.toLowerCase()
+        }
+      }
+      const a = v(x, lx), b = v(y, ly)
+      const c = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'th')
+      return (c || x.Title.localeCompare(y.Title)) * sort.dir
     })
   // ตัวเลือกของ dropdown มาจากข้อมูลจริง (ตามขอบเขตที่เลือก)
   const pool = assets.filter(a => scope === 'all' || projectAssetIds.has(a.id))
@@ -184,7 +205,17 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
         <div className="rounded-lg border border-gray-200 dark:border-gray-800 overflow-auto max-h-[calc(100vh-20rem)]">
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-gray-50 dark:bg-gray-900 text-gray-400 text-left">
-              <tr>{['เครื่อง', 'ผู้ดูแล', 'OS', 'สถานะ', 'Patch ล่าสุด', 'บันทึก'].map(h => <th key={h} className="px-2.5 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr>
+              <tr>{COLS.map(([k, h]) => {
+                const on = sort.k === k
+                return (
+                  <th key={k} className="px-2.5 py-2 font-medium whitespace-nowrap">
+                    <button type="button" onClick={() => setSort(s => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : 1 }))}
+                      className={`inline-flex items-center gap-1 hover:text-cyan-400 ${on ? 'text-cyan-400' : ''}`}>
+                      {h}{on ? (sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />) : <ChevronsUpDown size={11} className="opacity-40" />}
+                    </button>
+                  </th>
+                )
+              })}</tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">กำลังโหลด…</td></tr>

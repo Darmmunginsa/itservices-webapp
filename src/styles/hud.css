@@ -46,3 +46,13 @@
 .hud-work [class*="bg-green-50"],.hud-work [class*="bg-emerald-50"]{background-color:rgba(52,211,153,.08)!important}
 .hud-work [class*="bg-gradient"]{background-image:none!important}
 .hud-work [class*="dark:bg-gray-7"]{background-color:rgba(34,211,238,.05)!important}
+
+/* แถบเลื่อนของหน้าต่างลอย (iframe) — เลื่อนที่ตัวเอกสาร จึงต้องตั้งที่ html */
+html.float-frame,html.float-frame *{scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.45) transparent}
+html.float-frame ::-webkit-scrollbar{width:6px;height:6px}
+html.float-frame ::-webkit-scrollbar-track,html.float-frame ::-webkit-scrollbar-corner{background:transparent}
+html.float-frame ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.45);border-radius:9999px}
+html.hud-frame{background:#020617}
+html.hud-frame,html.hud-frame *{scrollbar-color:rgba(34,211,238,.25) transparent}
+html.hud-frame ::-webkit-scrollbar-thumb{background:rgba(34,211,238,.25)}
+html.hud-frame ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.55)}

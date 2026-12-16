@@ -29,7 +29,10 @@ import App from './App.tsx'
 }
 
 // หน้าต่างงานลอยที่เปิดจากหน้า HUD → ใช้ธีม HUD ทั้งกรอบ (รวมป๊อปอัป) ให้เข้าพวกกับพื้นหลัง
+// หน้าต่างลอยทุกบาน: แถบเลื่อนบาง (ธีม HUD = สีฟ้าจางกลืนพื้น)
+if (window.self !== window.top && window.location.hash.includes('float=1')) document.documentElement.classList.add('float-frame')
 if (window.self !== window.top && window.location.hash.includes('theme=hud')) {
+  document.documentElement.classList.add('hud-frame')
   document.documentElement.classList.add('dark')
   document.body.classList.add('hud-on')
 }
