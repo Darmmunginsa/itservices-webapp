@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ListChecks, Ticket, StickyNote, AlertTriangle, Link2, BookOpen,
-  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Maximize2, Search, type LucideIcon,
+  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Maximize2, Minimize2, Expand, Search, type LucideIcon,
 } from 'lucide-react'
 import { spGet } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
@@ -99,6 +99,17 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   const [counts, setCounts] = useState<HudCounts>({})
   const strip = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
+  // เต็มจอ 100%: ขยายทับเมนูข้าง + ขอ Fullscreen ของเบราว์เซอร์ (กด Esc หรือปุ่มเดิมเพื่อออก)
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const sync = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else document.documentElement.requestFullscreen().then(() => setFull(true)).catch(() => setFull(f => !f))
+  }
   // ป๊อปอัป (Modal) ลอยนอกพื้นที่ทำงาน — ติดธงที่ body ให้มันใช้ธีม HUD ระหว่างอยู่หน้านี้
   useEffect(() => { document.body.classList.add('hud-on'); return () => document.body.classList.remove('hud-on') }, [])
   const [q, setQ] = useState('')
@@ -204,7 +215,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   const slide = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' })
 
   return (
-    <div ref={root} style={fitH ? { height: fitH } : undefined} className="hud min-h-screen lg:min-h-0 p-3 text-cyan-50 font-mono relative overflow-hidden flex flex-col gap-3">
+    <div ref={root} style={full ? undefined : fitH ? { height: fitH } : undefined} className={`${full ? 'fixed inset-0 z-[150] h-screen' : ''} hud min-h-screen lg:min-h-0 p-3 text-cyan-50 font-mono overflow-hidden flex flex-col gap-3 ${full ? '' : 'relative'}`}>
       <style>{`
         .hud{background:radial-gradient(ellipse at 50% -10%,#0e3a52 0%,#050b16 55%,#02050b 100%)}
         .hud::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(34,211,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.05) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%)}
@@ -255,6 +266,10 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
           ))}
         </div>
         {toolbar}
+        <button type="button" onClick={toggleFull} title={full ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ'}
+          className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]">
+          {full ? <Minimize2 size={16} /> : <Expand size={16} />}
+        </button>
         <div className="text-right">
           <p className="text-2xl tabular-nums text-cyan-100" style={{ textShadow: '0 0 10px rgba(34,211,238,.5)' }}>{now.toLocaleTimeString('th-TH', { hour12: false })}</p>
           <p className="text-[10px] text-cyan-400/70"><span className="hud-blink" style={{ color: COLOR[sys] }}>●</span> {synced ? `SYNC ${synced.toLocaleTimeString('th-TH', { hour12: false })}` : 'CONNECTING…'}</p>
