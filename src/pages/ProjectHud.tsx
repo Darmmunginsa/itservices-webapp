@@ -13,6 +13,7 @@ import IncidentDetail from './IncidentDetail'
 import Submit from './Submit'
 import MyWork from './MyWork'
 import { HudOpenContext } from '../utils/hudNav'
+import '../styles/hud.css'
 
 // 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
 type Tool = HudTab | 'mywork'
@@ -250,37 +251,6 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
 
   return (
     <div ref={root} style={full ? undefined : fitH ? { height: fitH } : undefined} className={`${full ? 'fixed inset-0 z-[150] h-screen' : ''} hud min-h-screen lg:min-h-0 p-3 text-cyan-50 font-mono overflow-hidden flex flex-col gap-3 ${full ? '' : 'relative'}`}>
-      <style>{`
-        .hud{background:radial-gradient(ellipse at 50% -10%,#0e3a52 0%,#050b16 55%,#02050b 100%)}
-        .hud::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(34,211,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.05) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%)}
-        .hud-frame{position:relative;border:1px solid rgba(34,211,238,.3);box-shadow:0 0 0 1px rgba(34,211,238,.05),0 0 30px rgba(34,211,238,.08)}
-        .hud-frame::before,.hud-frame::after{content:'';position:absolute;width:18px;height:18px;border-color:#22d3ee;pointer-events:none}
-        .hud-frame::before{left:-1px;top:-1px;border-left:2px solid;border-top:2px solid}
-        .hud-frame::after{right:-1px;bottom:-1px;border-right:2px solid;border-bottom:2px solid}
-        .hud-spin{animation:hudspin 18s linear infinite}@keyframes hudspin{to{transform:rotate(360deg)}}
-        .hud-blink{animation:hudblink 1.4s steps(2) infinite}@keyframes hudblink{50%{opacity:.25}}
-        .hud-strip{scroll-snap-type:x mandatory}
-        .hud-dragging{scroll-snap-type:none}
-        .hud-spin-r{animation:hudspin 9s linear infinite reverse}
-        .hud-pulse{animation:hudpulse 2.2s ease-in-out infinite}
-        @keyframes hudpulse{50%{box-shadow:0 0 26px var(--hud-c),inset 3px 0 0 var(--hud-c)}}
-        /* scrollbar กลืนกับพื้น HUD — เส้นบางสีฟ้าจาง เข้มขึ้นตอนชี้ */
-        .hud,.hud *,.hud-modal,.hud-modal *{scrollbar-width:thin;scrollbar-color:rgba(34,211,238,.22) transparent}
-        .hud ::-webkit-scrollbar,.hud-modal ::-webkit-scrollbar{width:6px;height:6px}
-        .hud ::-webkit-scrollbar-track,.hud-modal ::-webkit-scrollbar-track{background:transparent}
-        .hud ::-webkit-scrollbar-thumb,.hud-modal ::-webkit-scrollbar-thumb{background:rgba(34,211,238,.22);border-radius:9999px}
-        .hud ::-webkit-scrollbar-thumb:hover,.hud-modal ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.5)}
-        .hud ::-webkit-scrollbar-corner{background:transparent}
-        .hud-strip>*{scroll-snap-align:center}
-        .hud-work{font-family:ui-sans-serif,system-ui,sans-serif}
-        /* เครื่องมือทุกตัวในพื้นที่ทำงานใช้พื้นเดียวกับ HUD — กล่อง/การ์ดภายในเป็นกระจกโปร่งขอบฟ้า */
-        .hud-modal>div:last-child{background:rgba(4,14,26,.96)!important;border-color:rgba(34,211,238,.45)!important;box-shadow:0 0 30px rgba(34,211,238,.25)!important;color:#e0f2fe}
-        .hud-work [class*="bg-white"],.hud-work [class*="dark:bg-gray-9"],.hud-work [class*="dark:bg-slate-9"]{background-color:rgba(10,25,42,.55)!important}
-        .hud-work [class*="dark:bg-gray-8"],.hud-work [class*="bg-gray-50"],.hud-work [class*="bg-gray-100"]{background-color:rgba(34,211,238,.06)!important}
-        .hud-work [class*="border-gray"],.hud-work [class*="divide-gray"]>*{border-color:rgba(34,211,238,.16)!important}
-        .hud-work input,.hud-work textarea,.hud-work select{background-color:rgba(2,8,18,.6)!important;border-color:rgba(34,211,238,.25)!important;color:#e0f2fe}
-        .hud-work .hud-peek{background:rgba(3,10,20,.97)!important}
-      `}</style>
 
       {/* ── แถบหัว ── */}
       <header className="relative shrink-0 flex flex-wrap items-center gap-4">

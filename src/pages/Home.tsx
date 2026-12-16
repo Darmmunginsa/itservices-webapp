@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Ticket as TicketIcon, FolderOpen, AlertTriangle, CheckCircle, Pin, X, Calendar as CalendarIcon, CalendarClock, Users } from 'lucide-react'
+import { Radar, LayoutGrid, Ticket as TicketIcon, FolderOpen, AlertTriangle, CheckCircle, Pin, X, Calendar as CalendarIcon, CalendarClock, Users } from 'lucide-react'
 import { OutlookCalendar } from '../components/calendar/OutlookCalendar'
 import { FloatingVideo } from '../components/common/FloatingVideo'
 import { youtubeEmbed } from '../utils/youtube'
 
 import { Header } from '../components/layout/Header'
+import { HudHeader } from '../components/common/HudHeader'
+import '../styles/hud.css'
 import { Card } from '../components/common/Card'
 import { Badge } from '../components/common/Badge'
 import { SkeletonCard } from '../components/common/Skeleton'
@@ -347,6 +349,15 @@ export default function Home() {
     </Card>
   )
 
+  // มุมมอง HUD ของหน้าหลัก — จำไว้ในเครื่อง · ระหว่างเปิด ป๊อปอัปใช้ธีม HUD ด้วย (body.hud-on)
+  const [hud, setHud] = useState(() => localStorage.getItem('home_view') === 'hud')
+  useEffect(() => {
+    localStorage.setItem('home_view', hud ? 'hud' : 'normal')
+    if (!hud) return
+    document.body.classList.add('hud-on')
+    return () => document.body.classList.remove('hud-on')
+  }, [hud])
+
   const statCards = [
     { label: t('home.stat.openTickets'),  value: stats.openTickets,    icon: TicketIcon,    color: 'text-blue-600',   bg: 'bg-blue-50 dark:bg-blue-900/10',   link: '/my-work' },
     { label: t('home.stat.activeProjects'),   value: stats.activeProjects, icon: FolderOpen,    color: 'text-green-600',  bg: 'bg-green-50 dark:bg-green-900/10',  link: '/projects' },
@@ -354,11 +365,26 @@ export default function Home() {
     { label: t('home.stat.expiringAssets'),  value: warningAssets.length, icon: CheckCircle,   color: 'text-purple-600', bg: 'bg-purple-50 dark:bg-purple-900/10', link: '/assets' },
   ]
 
-  return (
-    <div>
-      <Header title={`${t('home.greeting')}, ${user?.displayName ?? '...'}`} />
+  const viewBtn = (
+    <button type="button" onClick={() => setHud(h => !h)} title={hud ? 'กลับเป็นมุมมองปกติ' : 'มุมมอง HUD'}
+      className={hud
+        ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-cyan-400/30 bg-slate-900/80 text-xs text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]'
+        : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-500 hover:text-primary-600'}>
+      {hud ? <><LayoutGrid size={13} /> ปกติ</> : <><Radar size={13} /> มุมมอง HUD</>}
+    </button>
+  )
 
-      <div className="p-4 md:p-6 space-y-6">
+  return (
+    <div className={hud ? 'hud hud-home hud-work dark relative min-h-screen text-gray-100' : ''}>
+      {hud
+        ? <HudHeader kicker="iT SERVICES · COMMAND CENTER" title={`${t('home.greeting')}, ${user?.displayName ?? '...'}`}
+            sub={`Ticket ค้าง ${stats.openTickets} · Incident ${stats.openIncidents} · โครงการ ${stats.activeProjects}`}
+            ring={<span className="text-sm font-bold font-mono text-cyan-200" style={{ textShadow: '0 0 8px #22d3ee' }}>{stats.openTickets}</span>}
+            right={viewBtn} />
+        : <Header title={`${t('home.greeting')}, ${user?.displayName ?? '...'}`} />}
+
+      <div className="relative p-4 md:p-6 space-y-6">
+        {!hud && <div className="flex justify-end -mb-3">{viewBtn}</div>}
         {/* ยังไม่ถูกกำหนดสิทธิ์เข้าถึงหน้า — แจ้งให้ติดต่อ Admin (กันงงว่าทำไมเมนูว่าง) */}
         {permSource === 'none' && (
           <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-4">
