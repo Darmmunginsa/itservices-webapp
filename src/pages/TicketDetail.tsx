@@ -723,16 +723,15 @@ export default function TicketDetail() {
           <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
             <span className="text-xs text-gray-400">{tr('ticket.project')}</span>
             {isAgent ? (
-              <select value={ticket.ProjectID ? String(ticket.ProjectID) : ''} disabled={linkingProject}
-                onChange={e => linkProject(e.target.value)}
-                className="w-full min-w-0 max-w-full truncate text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 bg-white dark:bg-gray-900 disabled:opacity-50">
-                <option value="">{tr('ticket.noProject')}</option>
-                {projects.map(p => (
-                  <option key={p.id} value={String(p.id)}>
-                    {p.Title}{p.Status !== 'Active' ? ` [${p.Status}]` : ''}{p.Company ? ` (${p.Company})` : ''}
-                  </option>
-                ))}
-              </select>
+              // ช่องค้นหาแบบกำหนดเอง — รายการกว้างเท่าช่องเสมอ (select ของเบราว์เซอร์ยืดตามชื่อที่ยาวที่สุด) และพิมพ์ค้นโครงการได้
+              <SearchSelect className="w-full min-w-0" disabled={linkingProject}
+                value={ticket.ProjectID ? String(ticket.ProjectID) : ''}
+                onChange={v => linkProject(v)}
+                placeholder={tr('ticket.noProject')}
+                options={[{ value: '', label: tr('ticket.noProject') }, ...projects.map(p => ({
+                  value: String(p.id),
+                  label: `${p.Title}${p.Status !== 'Active' ? ` [${p.Status}]` : ''}${p.Company ? ` (${p.Company})` : ''}`,
+                }))]} />
             ) : ticket.ProjectID ? (
               <Link to={`/projects/${ticket.ProjectID}`} className="text-primary-600 hover:underline font-medium">
                 {projects.find(p => p.id === ticket.ProjectID)?.Title ?? `โครงการ #${ticket.ProjectID}`}
