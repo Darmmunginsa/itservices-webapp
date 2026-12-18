@@ -1,5 +1,5 @@
 import { sendDueHolidayInvites } from './utils/holidayInvites'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Calendar } from 'lucide-react'
 import { MsalProvider, useIsAuthenticated, useMsal } from '@azure/msal-react'
@@ -55,6 +55,9 @@ import References from './pages/References'
 import PmReport from './pages/PmReport'
 import Knowledge from './pages/Knowledge'
 import './index.css'
+
+// หน้านี้ถูกเปิดอยู่ในหน้าต่างงานลอย (iframe ?float=1)
+const IN_FLOAT = window.self !== window.top && window.location.hash.includes('float=1')
 import './styles/hud.css'
 import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
@@ -260,6 +263,12 @@ function AppContent() {
 
   // หน้าต่างที่ "ดึงออกไปอีกจอ" (#/...?popout=1) — ไม่มีเมนูข้าง/ticker/ปุ่มลอย เหลือแต่เนื้อหา
   const popout = isPopout(location.search)
+  // หน้าต่างงานลอย: ถ้าหน้าในกรอบพาไปที่อื่น (เช่น ปิด Ticket แล้วระบบพาไปงานของฉัน) → บอกหน้าหลักให้ปิดหน้าต่างนี้
+  // แทนการแสดงแอปเต็ม ๆ (มีเมนูข้าง) ซ้อนอยู่ในหน้าต่างเล็ก
+  const floatStart = useRef(IN_FLOAT ? location.pathname : '')
+  useEffect(() => {
+    if (IN_FLOAT && location.pathname !== floatStart.current) window.parent.postMessage({ type: 'hd-float-leave' }, window.location.origin)
+  }, [location.pathname])
 
   if (!isAuthenticated) return <Login />
 

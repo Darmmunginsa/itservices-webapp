@@ -69,6 +69,15 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
 
   // หน้าจริงของแอปในโหมดหน้าต่างเล็ก (ไม่มีเมนู) — หน้าจัดคอลัมน์ตามความกว้างของหน้าต่างเอง เหมือนเปิดบนมือถือ
   const hud = useHudOn()
+  // หน้าในกรอบพาออกไปที่อื่น (เช่น ปิดงานแล้ว) → ปิดหน้าต่างนี้
+  const frame = useRef<HTMLIFrameElement>(null)
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.type === 'hd-float-leave' && e.source === frame.current?.contentWindow) close(w.key)
+    }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [close, w.key])
   const src = `${popoutUrl(path)}&float=1${hud ? '&theme=hud' : ''}`
 
   return (
@@ -89,7 +98,7 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
         <button type="button" title="ปิด" onClick={() => close(w.key)} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
       </div>
       {!w.min && <>
-        <iframe src={src} title={w.title} className={`flex-1 w-full border-0 ${hud ? 'bg-slate-950' : 'bg-white dark:bg-gray-950'}`} />
+        <iframe ref={frame} src={src} title={w.title} className={`flex-1 w-full border-0 ${hud ? 'bg-slate-950' : 'bg-white dark:bg-gray-950'}`} />
         <div onPointerDown={e => drag(e, 'size')} title="ลากเพื่อย่อ/ขยาย"
           className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize"
           style={{ background: 'linear-gradient(135deg, transparent 50%, rgba(148,163,184,.7) 50%)' }} />
