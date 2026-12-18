@@ -185,6 +185,22 @@ function AppContent() {
     getSpToken()
       .catch(() => null)
       .then(() => spGet<AgentProfile>('HD_AgentProfiles', `EmailText eq '${email}'`).catch(() => [] as AgentProfile[]))
+      .then(async profiles => {
+        if (profiles.length) return profiles
+        // ไม่เจอด้วยชื่อล็อกอิน (UPN) → ลองอีเมลหลัก / alias จาก Microsoft 365
+        // (บางคนล็อกอินด้วย UPN แต่ Admin ใส่อีเมลเป็น alias — ได้เมลปกติ แต่ระบบหาโปรไฟล์ไม่เจอ กลายเป็น EndUser)
+        try {
+          const tk = await getGraphToken()
+          const me = await fetch('https://graph.microsoft.com/v1.0/me?$select=mail,otherMails,proxyAddresses', { headers: { Authorization: `Bearer ${tk}` } }).then(r => r.json())
+          const alts = [...new Set([me.mail, ...(me.otherMails ?? []), ...((me.proxyAddresses ?? []) as string[]).filter(p => /^smtp:/i.test(p)).map(p => p.slice(5))]
+            .filter((x): x is string => !!x && x.toLowerCase() !== email.toLowerCase()))]
+          for (const a of alts) {
+            const r = await spGet<AgentProfile>('HD_AgentProfiles', `EmailText eq '${a.replace(/'/g, "''")}'`).catch(() => [] as AgentProfile[])
+            if (r.length) return r
+          }
+        } catch { /* ignore */ }
+        return profiles
+      })
       .then(profiles => {
         const profile = (profiles as AgentProfile[])[0]
         setUser({

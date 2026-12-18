@@ -46,18 +46,22 @@ export default function MyWork() {
     if (!user) return
     setLoading(true)
     const isAgent = ['Agent', 'Supervisor', 'Boss', 'Admin'].includes(user.role)
-    const ticketFilter = isAgent
-      ? `AssignedEmail eq '${user.email}'`
-      : `CustomerEmail eq '${user.email}'`
+    // อีเมลของผู้ใช้ทุกแบบ — ชื่อล็อกอิน (UPN) กับอีเมลในโปรไฟล์อาจไม่ตรงกัน (alias)
+    // งานที่มอบหมายเก็บอีเมลตามโปรไฟล์ ถ้าค้นด้วย UPN อย่างเดียวจะไม่เจอ ทั้งที่ได้เมลแจ้งปกติ
+    const emails = [...new Set([user.email, user.agentProfile?.EmailText].filter((x): x is string => !!x).map(x => x.trim()))]
+    const anyOf = (col: string) => emails.map(e => `${col} eq '${e.replace(/'/g, "''")}'`).join(' or ')
+    // ทุกคนเห็นงานที่ถูกมอบหมาย · คนที่ไม่ใช่ Agent เห็น Ticket ที่ตัวเองแจ้งด้วย
+    const ticketFilter = isAgent ? anyOf('AssignedEmail') : `${anyOf('AssignedEmail')} or ${anyOf('CustomerEmail')}`
+    const safe = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[])   // ลิสต์ไหนพัง อย่าให้ทั้งหน้าว่าง
 
     Promise.all([
       // ดึงผู้แจ้งมาด้วย (Author) — กล่องรอรับงานต้องรู้ว่าใครมอบหมายมา
       // เพื่อบอกบนการ์ดและส่งเมลกลับตอนกดรับ
-      spGet<Ticket>('HD_Tickets', ticketFilter, '*,Author/Title,Author/EMail', 'Modified desc', 500, 'Author'),
-      spGet<Task>('PM_Tasks', `AssignedEmail eq '${user.email}'`, '*,Author/Title,Author/EMail', 'DueDate asc', 500, 'Author'),
-      spGet<ProjectIncident>('PM_Incidents', `AssignedEmail eq '${user.email}'`, '*,Author/Title,Author/EMail', 'Created desc', 500, 'Author'),
-      spGet<FocusItem>('HD_Focus', `FocusedEmail eq '${user.email}'`),
-      spGet<TicketMember>('HD_TicketMembers', `AgentEmail eq '${user.email}'`),
+      safe(spGet<Ticket>('HD_Tickets', ticketFilter, '*,Author/Title,Author/EMail', 'Modified desc', 500, 'Author')),
+      safe(spGet<Task>('PM_Tasks', anyOf('AssignedEmail'), '*,Author/Title,Author/EMail', 'DueDate asc', 500, 'Author')),
+      safe(spGet<ProjectIncident>('PM_Incidents', anyOf('AssignedEmail'), '*,Author/Title,Author/EMail', 'Created desc', 500, 'Author')),
+      safe(spGet<FocusItem>('HD_Focus', anyOf('FocusedEmail'))),
+      safe(spGet<TicketMember>('HD_TicketMembers', anyOf('AgentEmail'))),
     ]).then(async ([assigned, tk, inc, focus, memberships]) => {
       // Load member tickets that aren't already in assigned list
       let memberTickets: Ticket[] = []
@@ -127,7 +131,7 @@ export default function MyWork() {
   // Filtered & sorted data
   // งานที่ยังไม่กดรับ อยู่ในกล่องรอรับงานเท่านั้น — ไม่นับเป็นงานของเราจนกดรับ
   // ไม่งั้นแยกไม่ออกว่าอันไหนเรารู้แล้วกำลังทำ กับอันไหนมีคนโยนมาแต่ยังไม่เห็น
-  const ackRows = buildAckInbox(tickets, tasks, incidents, user?.email)
+  const ackRows = buildAckInbox(tickets, tasks, incidents, [user?.email, user?.agentProfile?.EmailText])
   const pending = new Set(ackRows.map(r => r.key))
   const mine = (kind: 'Ticket' | 'Task' | 'Incident', id: number) => !pending.has(`${kind}-${id}`)
 

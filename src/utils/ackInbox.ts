@@ -57,16 +57,18 @@ const norm = (e?: string): string => (e ?? '').trim().toLowerCase()
  * เงื่อนไข: มอบหมายให้เรา · ยังไม่ได้กดรับ · ยังไม่ปิด
  * งานที่เราสร้างเองและมอบหมายให้ตัวเองไม่ต้องรอรับ — เรารู้อยู่แล้ว จึงถือว่ารับแล้ว
  */
-export function needsAck(item: AckLike, kind: AckKind, myEmail?: string): boolean {
-  const me = norm(myEmail)
-  if (!me || norm(item.AssignedEmail) !== me) return false
+// myEmail รับได้หลายค่า — ชื่อล็อกอิน (UPN) กับอีเมลในโปรไฟล์ (alias) ของคนเดียวกัน
+export function needsAck(item: AckLike, kind: AckKind, myEmail?: string | (string | undefined)[]): boolean {
+  const mine = (Array.isArray(myEmail) ? myEmail : [myEmail]).map(norm).filter(Boolean)
+  const me = norm(item.AssignedEmail)
+  if (!mine.length || !mine.includes(me)) return false
   if (item.IsAcknowledged) return false
   if (kind === 'Ticket' && DONE_TICKET.includes(item.Status ?? '')) return false
   if (kind === 'Incident' && DONE_INCIDENT.includes(item.Status ?? '')) return false
   if (kind === 'Task' && item.IsCompleted) return false
   // มอบหมายให้ตัวเอง = รู้อยู่แล้ว
   const submitter = norm(item.Author?.EMail || item.CreatedByEmail)
-  if (submitter && submitter === me) return false
+  if (submitter && mine.includes(submitter)) return false
   return true
 }
 
@@ -105,7 +107,7 @@ export function buildAckInbox(
   tickets: AckLike[],
   tasks: AckLike[],
   incidents: AckLike[],
-  myEmail?: string,
+  myEmail?: string | (string | undefined)[],
 ): AckRow[] {
   const rows: AckRow[] = []
   for (const t of tickets) if (needsAck(t, 'Ticket', myEmail)) rows.push(toRow(t, 'Ticket'))
