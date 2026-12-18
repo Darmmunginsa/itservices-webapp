@@ -42,8 +42,8 @@ export function Header({ title, backTo, backLabel, actions }: HeaderProps) {
       </div>
       <div className="flex items-center gap-2">
         {actions}
-        <NotificationBell />
-        <ProfileMenu />
+        {/* ใน Project HUD กระดิ่งอยู่บนแถบหัวของ HUD แล้ว และไม่ต้องมีเมนูโปรไฟล์ซ้ำ */}
+        {!document.body.classList.contains('hud-on') && <><NotificationBell /><ProfileMenu /></>}
       </div>
     </header>
   )

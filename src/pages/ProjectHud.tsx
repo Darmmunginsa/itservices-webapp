@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, AlertTriangle, Link2, BookOpen,
-  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Maximize2, Minimize2, Expand, Search, type LucideIcon,
+  Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Minimize2, Expand, Search, type LucideIcon,
 } from 'lucide-react'
 import { spGet } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
@@ -13,7 +13,7 @@ import IncidentDetail from './IncidentDetail'
 import Submit from './Submit'
 import MyWork from './MyWork'
 import { HudOpenContext } from '../utils/hudNav'
-import { PopOutButton } from '../components/common/FloatingWork'
+import { NotificationBell } from '../components/layout/NotificationBell'
 import '../styles/hud.css'
 
 // 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
@@ -275,6 +275,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
           ))}
         </div>
         {toolbar}
+        {/* กระดิ่งอยู่บนแถบหัวของ HUD — หน้าย่อยในแผงซ้อนไม่แสดงซ้ำ */}
+        <div className="rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300"><NotificationBell /></div>
         <button type="button" onClick={toggleFull} title={full ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ'}
           className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]">
           {full ? <Minimize2 size={16} /> : <Expand size={16} />}
@@ -294,12 +296,6 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
               <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-slate-950 text-cyan-200 font-mono text-[11px] tracking-wider border-b border-cyan-400/40">
                 <span className="hud-blink text-cyan-400">●</span>
                 <span className="truncate flex-1">{peekOpen}</span>
-                {(() => {
-                  // Ticket / Incident ในแผงซ้อน → ลอยออกเป็นหน้าต่างได้ แล้วกลับไปทำงานในโครงการต่อ
-                  const m = peekOpen?.match(/^\/(tickets|incidents)\/(\d+)/)
-                  return m ? <span onClickCapture={() => setPeek(null)}><PopOutButton kind={m[1] === 'tickets' ? 'ticket' : 'incident'} id={Number(m[2])} title={m[1] === 'tickets' ? `Ticket #${m[2]}` : `Incident #${m[2]}`} className="!text-cyan-300 hover:!text-white hover:!bg-transparent" /></span> : null
-                })()}
-                <a href={`#${peekOpen}`} onClick={e => { e.stopPropagation(); setPeek(null) }} title="เปิดเต็มหน้า" className="p-1 hover:text-white"><Maximize2 size={14} /></a>
                 <button type="button" onClick={() => setPeek(null)} title="ปิด (กลับไปที่โครงการ)" className="p-1 hover:text-white"><X size={16} /></button>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto">
