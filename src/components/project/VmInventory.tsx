@@ -81,7 +81,10 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
   const NO_F = { cat: '', owner: '', os: '', status: '', age: '', issuer: '', exp: '', imp: '' }
   const [f, setF] = useState(NO_F)
   const setFilter = (k: keyof typeof f, v: string) => setF(x => ({ ...x, [k]: v }))
-  const [scope, setScope] = useState<'project' | 'all'>(projectAssetIds.size ? 'project' : 'all')
+  // "ทั้งหมด" (ทุกเครื่องในระบบ) ให้เฉพาะ Admin — คนอื่นเห็นแค่ที่ผูกกับโครงการ
+  const isAdmin = user?.role === 'Admin'
+  const [scopePick, setScope] = useState<'project' | 'all'>(projectAssetIds.size ? 'project' : 'all')
+  const scope = isAdmin ? scopePick : 'project'
   const [selId, setSelId] = useState<number | null>(null)
   const [now] = useState(() => Date.now())
   const today = new Date(now).toISOString().slice(0, 10)
@@ -210,12 +213,12 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
           ? <span className="text-[11px] text-gray-400">{rows.length} ใบ{soon ? <> · <b className="text-rose-400">{soon}</b> ใบหมด/ใกล้หมด (≤30 วัน)</> : ''}{impFail ? <> · <b className="text-rose-400">{impFail}</b> ไม่ผ่าน Imperva</> : ''}</span>
           : <span className="text-[11px] text-gray-400">{rows.length} เครื่อง{stale ? <> · <b className="text-amber-300">{stale}</b> เครื่องไม่ได้ Patch เกิน 30 วัน</> : ''}</span>}
         <div className="ml-auto flex items-center gap-2">
-          <div className="flex rounded-md border border-gray-200 dark:border-gray-700 p-0.5 text-[11px]">
+          {isAdmin && <div className="flex rounded-md border border-gray-200 dark:border-gray-700 p-0.5 text-[11px]">
             {(['project', 'all'] as const).map(s => (
               <button key={s} type="button" onClick={() => setScope(s)}
                 className={`px-2 py-1 rounded ${scope === s ? 'bg-cyan-500/20 text-cyan-200' : 'text-gray-400'}`}>{s === 'project' ? `โครงการนี้ (${projectAssetIds.size})` : 'ทั้งหมด'}</button>
             ))}
-          </div>
+          </div>}
           <label className="relative">
             <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
             <input value={q} onChange={e => setQ(e.target.value)} placeholder={kind === 'cert' ? 'ชื่อ / โดเมน / ผู้ออก / ผู้ดูแล' : 'ชื่อ / IP / OS / ผู้ดูแล'} className={`${input} !w-48 pl-7 !py-1 text-xs`} />
@@ -305,7 +308,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {loading ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">กำลังโหลด…</td></tr>
-                : rows.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">{scope === 'project' ? `ไม่มี${kind === 'cert' ? ' Certificate' : ' VM / Server'} ที่ผูกกับโครงการนี้ — ลองเลือก "ทั้งหมด"` : 'ไม่พบรายการ'}</td></tr>
+                : rows.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">{scope === 'project' ? `ไม่มี${kind === 'cert' ? ' Certificate' : ' VM / Server'} ที่ผูกกับโครงการนี้ ${isAdmin ? ' — ลองเลือก "ทั้งหมด"' : ''}` : 'ไม่พบรายการ'}</td></tr>
                 : rows.map(a => {
                   const last = byAsset.get(a.id)?.[0]?.DoneDate
                   const on = a.id === selId

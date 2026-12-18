@@ -14,6 +14,7 @@ import Submit from './Submit'
 import MyWork from './MyWork'
 import { HudOpenContext } from '../utils/hudNav'
 import { NotificationBell } from '../components/layout/NotificationBell'
+import { ProfileMenu } from '../components/layout/ProfileMenu'
 import '../styles/hud.css'
 
 // 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
@@ -276,7 +277,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
         </div>
         {toolbar}
         {/* กระดิ่งอยู่บนแถบหัวของ HUD — หน้าย่อยในแผงซ้อนไม่แสดงซ้ำ */}
-        <div className="rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300"><NotificationBell /></div>
+        <div className="flex items-center gap-1 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 pr-1"><NotificationBell /><ProfileMenu /></div>
         <button type="button" onClick={toggleFull} title={full ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ'}
           className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]">
           {full ? <Minimize2 size={16} /> : <Expand size={16} />}
