@@ -725,7 +725,7 @@ export default function TicketDetail() {
             {isAgent ? (
               <select value={ticket.ProjectID ? String(ticket.ProjectID) : ''} disabled={linkingProject}
                 onChange={e => linkProject(e.target.value)}
-                className="text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 bg-white dark:bg-gray-900 disabled:opacity-50">
+                className="w-full min-w-0 max-w-full truncate text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 bg-white dark:bg-gray-900 disabled:opacity-50">
                 <option value="">{tr('ticket.noProject')}</option>
                 {projects.map(p => (
                   <option key={p.id} value={String(p.id)}>
