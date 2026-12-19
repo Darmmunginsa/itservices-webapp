@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Radar, LayoutGrid, Ticket as TicketIcon, FolderOpen, AlertTriangle, CheckCircle, Pin, X, Calendar as CalendarIcon, CalendarClock, Users } from 'lucide-react'
-import { OutlookCalendar } from '../components/calendar/OutlookCalendar'
+import { Radar, LayoutGrid, Ticket as TicketIcon, FolderOpen, AlertTriangle, CheckCircle, Pin, X, CalendarClock, Users } from 'lucide-react'
 import { FloatingVideo } from '../components/common/FloatingVideo'
 import { youtubeEmbed } from '../utils/youtube'
 
@@ -568,17 +567,19 @@ export default function Home() {
         )}
 
 
-        {/* Focus Items (half) + Calendar (half, pinned) */}
-        <div className={hud ? 'contents' : 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-start'}>
+        {/* Focus Items — เต็มความกว้าง (ปฏิทินย้ายไปไว้ที่ปุ่มปฏิทิน / HUD แล้ว) */}
+        <div className="contents">
           <Card className="hud-a-focus">
             <div className="flex items-center gap-2 mb-4">
               <Pin size={16} className="text-primary-600" />
               <h3 className="text-sm font-semibold">Focus Items</h3>
+              {focusItems.length > 0 && <span className="text-xs text-gray-400">{focusItems.length}</span>}
+              <span className="ml-auto text-[11px] text-gray-400">ลากเพื่อเรียงลำดับ</span>
             </div>
             {focusItems.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-6">{t('home.noPinned')}</p>
             ) : (
-              <div className="space-y-2">
+              <div className={hud ? 'space-y-2' : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2'}>
                 {focusItems.map(f => {
                   const color = getDueDateColor(f.DueDate)
                   const isDragOver = dragOverId === f.id
@@ -619,14 +620,6 @@ export default function Home() {
             )}
           </Card>
 
-          {/* Pinned calendar — visible on Home */}
-          <Card className="hud-a-cal">
-            <div className="flex items-center gap-2 mb-3">
-              <CalendarIcon size={16} className="text-primary-600" />
-              <h3 className="text-sm font-semibold">{t('common.calendar')}</h3>
-            </div>
-            <OutlookCalendar />
-          </Card>
         </div>
 
       </div>

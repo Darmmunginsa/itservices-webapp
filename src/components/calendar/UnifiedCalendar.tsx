@@ -33,7 +33,7 @@ const WD = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']
 const FKEY = 'ucalFilter'
 const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
 
-export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
+export function UnifiedCalendar({ compact = false, drawer = false }: { compact?: boolean; drawer?: boolean }) {
   const { addToast } = useAppStore()
   const [cursor, setCursor] = useState(() => new Date())
   const [sel, setSel] = useState(() => ymd(new Date()))
@@ -133,7 +133,7 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
   const maxChips = compact ? 2 : 3
 
   return (
-    <div className={`ucal flex ${compact ? 'flex-col' : 'flex-col xl:flex-row'} gap-3 text-sm`}>
+    <div className={`ucal flex ${compact ? 'flex-col' : drawer ? 'flex-col md:flex-row' : 'flex-col xl:flex-row'} gap-3 text-sm ${drawer ? 'ucal-drawer' : ''}`}>
       {/* ── ตารางเดือน ── */}
       <div className="flex-1 min-w-0 space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
@@ -197,7 +197,7 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* ── รายการของวันที่เลือก ── */}
-      <aside className={`ucal-agenda ${compact ? '' : 'xl:w-80'} shrink-0 rounded-2xl border border-gray-200 dark:border-gray-800 p-3 space-y-2`}>
+      <aside className={`ucal-agenda ${compact ? '' : drawer ? 'md:w-72' : 'xl:w-80'} shrink-0 rounded-2xl border border-gray-200 dark:border-gray-800 p-3 space-y-2`}>
         <div className="flex items-baseline justify-between">
           <p className="font-semibold text-gray-900 dark:text-gray-100">{format(new Date(sel), 'EEEE d MMMM', { locale: th })}</p>
           <button type="button" onClick={openQuick} className="text-xs text-amber-600 dark:text-amber-300 hover:underline">+ นัดวันนี้</button>
