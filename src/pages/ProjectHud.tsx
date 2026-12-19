@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { HudSound } from '../components/common/HudSound'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, Pin, AlertTriangle, Link2, BookOpen,
@@ -338,7 +339,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
           <button type="button" onClick={() => { setZoom(1); localStorage.setItem('hudZoom', '1') }} className="px-1 py-1.5 tabular-nums hover:text-white" title="กลับเป็น 100%">{Math.round(zoom * 100)}%</button>
           <button type="button" onClick={() => stepZoom(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} className="px-2 py-1.5 text-sm hover:text-white disabled:opacity-30">A+</button>
         </div>
-        <div className="flex items-center gap-1 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 pr-1"><RulerButton /><NotificationBell /><ProfileMenu /></div>
+        <div className="flex items-center gap-1 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 pr-1"><HudSound root={root} /><RulerButton /><NotificationBell /><ProfileMenu /></div>
         <button type="button" onClick={toggleFull} title={full ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ'}
           className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]">
           {full ? <Minimize2 size={16} /> : <Expand size={16} />}
