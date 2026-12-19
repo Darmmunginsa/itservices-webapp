@@ -56,3 +56,14 @@ html.hud-frame{background:#020617}
 html.hud-frame,html.hud-frame *{scrollbar-color:rgba(34,211,238,.25) transparent}
 html.hud-frame ::-webkit-scrollbar-thumb{background:rgba(34,211,238,.25)}
 html.hud-frame ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.55)}
+
+/* ── สีขอบประจำโครงการ (--acc = "r g b") ── */
+/* หน้าโครงการปกติ: เส้นขอบการ์ด/กล่องทั้งหน้าเป็นสีของโครงการ */
+.proj-accent .border-gray-100,.proj-accent .border-gray-200,.proj-accent .border-gray-300{border-color:rgb(var(--acc) / .45)}
+.dark .proj-accent .dark\:border-gray-700,.dark .proj-accent .dark\:border-gray-800{border-color:rgb(var(--acc) / .45)}
+/* HUD: กรอบพื้นที่ทำงาน มุมหัก ปุ่มเครื่องมือ การ์ด และเส้นภายใน */
+.hud-acc .hud-frame{border-color:rgb(var(--acc) / .45);box-shadow:0 0 0 1px rgb(var(--acc) / .08),0 0 30px rgb(var(--acc) / .14)}
+.hud-acc .hud-frame::before,.hud-acc .hud-frame::after{border-color:rgb(var(--acc))}
+.hud-acc [class*="border-cyan-"]{border-color:rgb(var(--acc) / .4)}
+.hud-acc .border-cyan-300{border-color:rgb(var(--acc))}
+.hud-acc .hud-work [class*="border-gray"],.hud-acc .hud-work [class*="divide-gray"]>*{border-color:rgb(var(--acc) / .22)!important}

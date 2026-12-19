@@ -14,6 +14,7 @@ import Submit from './Submit'
 import MyWork from './MyWork'
 import { HudOpenContext } from '../utils/hudNav'
 import { NotificationBell } from '../components/layout/NotificationBell'
+import { accentStyle } from '../utils/projectAccent'
 import { ProfileMenu } from '../components/layout/ProfileMenu'
 import '../styles/hud.css'
 
@@ -299,7 +300,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   const slide = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.8, behavior: 'smooth' })
 
   return (
-    <div ref={root} style={full ? undefined : fitH ? { height: fitH } : undefined} className={`${full ? 'fixed inset-0 z-[150] h-screen' : ''} hud min-h-screen lg:min-h-0 p-3 text-cyan-50 font-mono overflow-hidden flex flex-col gap-3 ${full ? '' : 'relative'}`}>
+    <div ref={root} style={{ ...(full ? {} : fitH ? { height: fitH } : {}), ...accentStyle(sel?.p.AccentColor) }} className={`${full ? 'fixed inset-0 z-[150] h-screen' : ''} ${accentStyle(sel?.p.AccentColor) ? 'hud-acc' : ''} hud min-h-screen lg:min-h-0 p-3 text-cyan-50 font-mono overflow-hidden flex flex-col gap-3 ${full ? '' : 'relative'}`}>
 
       {/* ── แถบหัว ── */}
       <header className="relative shrink-0 flex flex-wrap items-center gap-4">

@@ -41,6 +41,7 @@ import type { Asset } from '../types/asset'
 import { OptionSelect } from '../components/common/OptionSelect'
 import { getStatusColor, getSeverityColor, getPriorityColor } from '../utils/colorUtils'
 import { SLA_OPTIONS, SLA_BY_SEVERITY, computeSlaDue, slaInfo, slaCountdown, SLA_STATE_META } from '../utils/sla'
+import { ACCENT_PRESETS, accentStyle } from '../utils/projectAccent'
 import { projectIcon, ICON_CHOICES, IMG_PREFIX, isImageIcon, iconFileName, makeIconFile } from '../utils/projectIcon'
 import { ProjectIcon, clearProjectIconCache } from '../components/common/ProjectIcon'
 import { getDueDateColor, getDueDateRowClass, getDueDateEmoji, formatDate, daysUntil } from '../utils/dateUtils'
@@ -78,7 +79,7 @@ const EMPTY_LINK = { title: '', url: '', linkType: 'Other', linkNote: '' }
 const EMPTY_PROJECT_FORM = {
   title: '', company: '', projectGroup: 'Internal', status: 'Planning',
   startDate: '', endDate: '', daysCount: '', progress: '0',
-  comment: '', secureNote: '', quotationRef: '', icon: '',
+  comment: '', secureNote: '', quotationRef: '', icon: '', accent: '',
 }
 
 /** Resolve a SharePoint Hyperlink field to a plain URL string */
@@ -417,6 +418,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       secureNote: canSeeSecure ? (project.SecureNote ?? '') : '',
       quotationRef: project.QuotationRef ?? '',
       icon: project.Icon ?? '',
+      accent: project.AccentColor ?? '',
     })
     setShowEditProject(true)
   }
@@ -482,6 +484,10 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         try { await spUpdate('PM_Projects', project.id, { Icon: projectForm.icon || null }) }
         catch { addToast('info', 'บันทึกไอคอนไม่ได้ — ต้องเพิ่มคอลัมน์ Icon (Single line of text) ใน PM_Projects ก่อน') }
         clearProjectIconCache(project.id)
+      }
+      if ((projectForm.accent ?? '') !== (project.AccentColor ?? '')) {
+        try { await spUpdate('PM_Projects', project.id, { AccentColor: projectForm.accent || null }) }
+        catch { addToast('info', 'บันทึกสีขอบไม่ได้ — ต้องเพิ่มคอลัมน์ AccentColor (Single line of text) ใน PM_Projects ก่อน') }
       }
       addToast('success', 'อัปเดตโครงการแล้ว')
       setShowEditProject(false)
@@ -1119,7 +1125,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     : null
 
   return (
-    <div>
+    <div className={project.AccentColor ? 'proj-accent' : undefined} style={accentStyle(project.AccentColor)}>
       {!hud && <Header title={project.Title} backTo="/projects" backLabel={tr('pd.backLabel')} />}
       <div className={hud ? 'space-y-4' : 'p-4 md:p-6 space-y-5'}>
         {(!hud || hudTab === 'overview') && <>
@@ -1847,6 +1853,23 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                   : <span className="text-base align-middle">{projectForm.icon || projectIcon({ ProjectGroup: projectForm.projectGroup })}</span>}
                 {!projectForm.icon && ' (อัตโนมัติจากกลุ่มโครงการ)'}
               </span>
+            </div>
+          </div>
+          {/* สีขอบประจำโครงการ — มีผลกับเส้นขอบทั้งหน้าโครงการและ HUD */}
+          <div>
+            <label className={lc}>สีขอบของโครงการ</label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button type="button" onClick={() => pf('accent', '')} title="ใช้สีปกติของระบบ"
+                className={`h-7 px-2 rounded-lg border text-[10px] ${!projectForm.accent ? 'border-primary-500 ring-2 ring-primary-500/30' : 'border-gray-200 dark:border-gray-700'}`}>ปกติ</button>
+              {ACCENT_PRESETS.map(c => (
+                <button key={c} type="button" onClick={() => pf('accent', c)} title={c}
+                  className={`w-7 h-7 rounded-full border-2 ${projectForm.accent === c ? 'border-gray-900 dark:border-white scale-110' : 'border-transparent'}`}
+                  style={{ background: c, boxShadow: `0 0 8px ${c}80` }} />
+              ))}
+              <label title="เลือกสีเอง" className="relative w-7 h-7 rounded-full border border-dashed border-gray-400 cursor-pointer overflow-hidden flex items-center justify-center text-[10px] text-gray-400"
+                style={projectForm.accent && !ACCENT_PRESETS.includes(projectForm.accent) ? { background: projectForm.accent } : undefined}>
+                +<input type="color" value={projectForm.accent || '#22d3ee'} onChange={e => pf('accent', e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
+              </label>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
