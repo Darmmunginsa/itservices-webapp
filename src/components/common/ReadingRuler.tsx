@@ -36,7 +36,12 @@ export function ReadingRuler() {
     const mv = (e: PointerEvent) => {
       if (op.current) return
       cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => setS(p => ({ ...p, y: e.clientY - p.h / 2 })))
+      // ขยับเฉพาะตอนเมาส์ออกนอกแถบ (เผื่อขอบ 6px) — เมาส์ขยับในแถวเดิม แถบนิ่ง ไม่สั่นตาม
+      raf = requestAnimationFrame(() => setS(p => {
+        const top = p.y, bot = p.y + p.h
+        if (e.clientY >= top - 6 && e.clientY <= bot + 6) return p
+        return { ...p, y: e.clientY - p.h / 2 }
+      }))
     }
     window.addEventListener('pointermove', mv)
     return () => { window.removeEventListener('pointermove', mv); cancelAnimationFrame(raf) }
@@ -61,7 +66,7 @@ export function ReadingRuler() {
   const up = () => { op.current = null }
 
   return (
-    <div className="fixed z-[180] pointer-events-none" style={{ left: x, top: y, width: w, height: s.h }}>
+    <div className="fixed z-[180] pointer-events-none" style={{ left: x, top: y, width: w, height: s.h, transition: s.f ? 'top 180ms ease-out' : undefined }}>
       {/* ตัวแถบ — ไม่รับเมาส์ */}
       <div className="absolute inset-0" style={{ background: `rgb(${rgb} / .18)`, borderTop: `2px solid rgb(${rgb} / .85)`, borderBottom: `2px solid rgb(${rgb} / .85)`, boxShadow: `0 0 12px rgb(${rgb} / .35)` }} />
       {/* ด้ามจับ: ลากย้าย · ดับเบิลคลิก = ยาวเต็มจอ */}
