@@ -89,7 +89,19 @@ function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; act
             {key === 'mywork' && <span className="hidden lg:block absolute -bottom-[5px] left-1 right-1 h-px bg-cyan-400/30" />}
             <Icon size={18} className={key === 'mywork' ? 'text-amber-300' : ''} />
             <span className="text-[10px] tracking-wider whitespace-nowrap">{label}</span>
-            {!!n && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">{n}</span>}
+            {(() => {
+              if (!n) return null
+              // งาน (Tasks / Tickets / Incidents) ค้าง = ป้ายเหลืองอำพัน · มีเลยกำหนด/ระดับสูง = แดงกะพริบ · อย่างอื่น = ฟ้า
+              const work = key === 'tasks' || key === 'tickets' || key === 'incidents'
+              const lateN = work ? counts[`${key}Late` as keyof HudCounts] ?? 0 : 0
+              const cls = !work ? 'bg-cyan-400 text-slate-950' : lateN ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-950'
+              const tip = !work ? '' : lateN ? `ค้าง ${n} · ${key === 'incidents' ? 'ระดับสูง' : 'เลยกำหนด'} ${lateN}` : `ค้าง ${n}`
+              return <span title={tip} className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${cls}`}
+                style={lateN ? { boxShadow: '0 0 8px #f43f5e' } : work ? { boxShadow: '0 0 6px rgba(251,191,36,.7)' } : undefined}>
+                {lateN > 0 && <span className="absolute inset-0 rounded-full bg-rose-500 animate-ping opacity-60" />}
+                <span className="relative">{n}</span>
+              </span>
+            })()}
           </button>
         )
       })}

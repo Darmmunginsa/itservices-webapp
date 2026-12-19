@@ -98,7 +98,8 @@ const ackFieldsFor = (assigneeEmail: string, actorEmail?: string): Record<string
   assignFields(assigneeEmail, '', actorEmail, 'AssignedTo').ack
 
 export type HudTab = 'overview' | 'comments' | 'tasks' | 'tickets' | 'notes' | 'incidents' | 'links' | 'refs' | 'monitor' | 'assets' | 'files' | 'customers' | 'roles'
-export type HudCounts = Partial<Record<HudTab, number>>
+// late = งานค้างที่เลยกำหนด / Incident ระดับสูง — ใช้ทำป้ายเตือนสีแดงบนแถบเครื่องมือของ HUD
+export type HudCounts = Partial<Record<HudTab | 'tasksLate' | 'ticketsLate' | 'incidentsLate', number>>
 
 // embedId = ฝังในหน้า Project HUD: ไม่มี Header / แถบแท็บ — HUD เป็นคนเลือกเครื่องมือผ่าน hudTab
 export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }: { embedId?: number; hudTab?: HudTab; onCounts?: (c: HudCounts) => void } = {}) {
@@ -138,8 +139,15 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
   // HUD: เปิด Inventory ของ VM/Server ในแท็บอุปกรณ์
   const [showInv, setShowInv] = useState(false)
   useEffect(() => {
-    onCounts?.({ tasks: tasks.filter(t => !t.IsCompleted).length, tickets: tickets.length, notes: notes.length,
-      incidents: incidents.filter(i => i.Status !== 'Resolved').length, links: links.filter(l => l.LinkType !== 'Dashboard').length,
+    const late = (d?: string) => !!d && new Date(d).getTime() < Date.now()
+    const openTk = tickets.filter(t => !['Resolved', 'Closed'].includes(t.Status))
+    const openInc = incidents.filter(i => i.Status !== 'Resolved')
+    // ตัวเลขของงาน = เฉพาะที่ยังค้าง (เดิม Tickets นับรวมที่ปิดแล้ว ไม่ตรงกับ Tasks / Incidents)
+    onCounts?.({ tasks: tasks.filter(t => !t.IsCompleted).length, tickets: openTk.length, notes: notes.length,
+      tasksLate: tasks.filter(t => !t.IsCompleted && late(t.DueDate)).length,
+      ticketsLate: openTk.filter(t => late(t.DueDate)).length,
+      incidentsLate: openInc.filter(i => ['Critical', 'High'].includes(i.Severity ?? '')).length,
+      incidents: openInc.length, links: links.filter(l => l.LinkType !== 'Dashboard').length,
       refs: refCount, monitor: links.filter(l => l.LinkType === 'Dashboard').length, assets: linkedAssets.length, roles: members.length })
   }, [onCounts, tasks, tickets, notes, incidents, links, refCount, linkedAssets, members])
   const [allAssets, setAllAssets] = useState<Asset[]>([])
