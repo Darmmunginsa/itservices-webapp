@@ -52,7 +52,7 @@ export function ReadingRuler() {
       {/* ตัวแถบ — ไม่รับเมาส์ */}
       <div className="absolute inset-0" style={{ background: `rgb(${rgb} / .18)`, borderTop: `2px solid rgb(${rgb} / .85)`, borderBottom: `2px solid rgb(${rgb} / .85)`, boxShadow: `0 0 12px rgb(${rgb} / .35)` }} />
       {/* ด้ามจับ: ลากย้าย · ดับเบิลคลิก = ยาวเต็มจอ */}
-      <div className="absolute -left-0 top-1/2 -translate-y-1/2 -translate-x-full flex items-center gap-0.5 pointer-events-auto rounded-l-md px-0.5 py-0.5 shadow"
+      <div className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-auto rounded-md px-1.5 py-1 shadow-lg ring-1 ring-black/20"
         style={{ background: `rgb(${rgb})` }}>
         <span onPointerDown={e => down('move', e)} onPointerMove={move} onPointerUp={up} onDoubleClick={() => setS(p => ({ ...p, x: 0, w: 0 }))}
           title="จับลากย้าย · ดับเบิลคลิก = ยาวเต็มจอ" className="cursor-grab active:cursor-grabbing text-slate-900 flex items-center"><Hand size={15} /></span>
