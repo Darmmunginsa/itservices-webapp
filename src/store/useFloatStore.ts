@@ -18,12 +18,19 @@ const load = (): FloatWin[] => { try { return JSON.parse(localStorage.getItem(KE
 // เก็บในเครื่อง + ขึ้น SharePoint (HD_AgentProfiles.FloatJSON) แบบหน่วงเวลา — Logout / เปลี่ยนเครื่องแล้วยังอยู่ เหมือนงานที่ปักหมุด
 let profileId: number | undefined
 let timer: ReturnType<typeof setTimeout> | null = null
+let lastSent = ''
 const save = (w: FloatWin[]) => {
   localStorage.setItem(KEY, JSON.stringify(w))
   if (!profileId) return
   if (timer) clearTimeout(timer)
   const id = profileId
-  timer = setTimeout(() => { spUpdate('HD_AgentProfiles', id, { FloatJSON: JSON.stringify(w) }).catch(() => { /* ยังไม่มีคอลัมน์ → ใช้ในเครื่องอย่างเดียว */ }) }, 1200)
+  // ค่าเดิมกับที่ส่งล่าสุด → ไม่ต้องยิงซ้ำ (คลิกหน้าต่างเพื่อดึงขึ้นหน้าเกิดบ่อยมาก)
+  timer = setTimeout(() => {
+    const json = JSON.stringify(w)
+    if (json === lastSent) return
+    lastSent = json
+    spUpdate('HD_AgentProfiles', id, { FloatJSON: json }).catch(() => { lastSent = '' /* ยังไม่มีคอลัมน์ → ใช้ในเครื่องอย่างเดียว */ })
+  }, 2500)
 }
 
 interface S {

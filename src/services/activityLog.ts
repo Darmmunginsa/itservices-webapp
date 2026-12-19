@@ -34,6 +34,8 @@ const SKIP_LISTS = new Set<string>([
   'HD_OfficeDecor',     // ของแต่งโต๊ะ — ไม่ใช่ข้อมูลงาน
 ])
 
+const PREF_FIELDS = new Set<string>(['FloatJSON', 'ThemeJSON'])
+
 // ฟิลด์ที่ห้ามบันทึกค่าเด็ดขาด (บันทึกแค่ว่า "ถูกแก้") — กันความลับรั่วลง log
 const SECRET_FIELDS = new Set<string>([
   'Password', 'SecureNote', 'Secret', 'Token', 'ApiKey', 'AccessKey',
@@ -86,6 +88,8 @@ export function logActivity(params: {
 }): void {
   if (!_enabled) return
   if (SKIP_LISTS.has(params.listName)) return
+  // บันทึกค่าตั้งส่วนตัว (ตำแหน่งหน้าต่างลอย / ธีม) — เกิดทุกครั้งที่ลาก ย่อ หรือคลิกหน้าต่าง ไม่ใช่การแก้ข้อมูลงาน
+  if (params.action === 'update' && params.data && Object.keys(params.data).every(k => PREF_FIELDS.has(k))) return
 
   const { action, listName, itemId, data, note } = params
   const itemTitle = params.itemTitle || guessTitle(data)
