@@ -769,6 +769,11 @@ export default function TicketDetail() {
             </div>
           )}
 
+          {/* ไฟล์แนบอยู่ใต้รายละเอียดเลย — เห็นรูปประกอบคู่กับเนื้อเรื่อง ไม่ต้องเลื่อนลงไปหาการ์ดแยก */}
+          <div className="mb-3">
+            <AttachmentSection listName="HD_Tickets" itemId={ticket.id} />
+          </div>
+
           {ticket.ResolutionNote && (
             <div className="bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-900 rounded-lg p-4">
               <p className="text-xs text-green-600 dark:text-green-400 mb-1 font-medium">{tr('ticket.resolution')}</p>
@@ -963,12 +968,6 @@ export default function TicketDetail() {
             <p className="text-sm text-gray-400">{tr('ticket.noMembers')}</p>
           )}
         </Card>
-
-        {/* Attachments */}
-        <Card>
-          <h3 className="text-sm font-semibold mb-3">{tr('ticket.attachments')}</h3>
-          <AttachmentSection listName="HD_Tickets" itemId={ticket.id} />
-        </Card>
         </div>
 
         {/* คอมเมนต์อยู่ขวาแบ่งครึ่ง — ตอบลูกค้าไปพร้อมกับดูข้อมูลเคสได้ ไม่ต้องเลื่อนหา
@@ -1006,7 +1005,8 @@ export default function TicketDetail() {
             </div>
           )}
 
-          <form onSubmit={sendComment} className="flex gap-3 pt-4 pr-16 md:pr-20 border-t border-gray-100 dark:border-gray-800">
+          {/* ช่องพิมพ์ลอยติดขอบล่างเสมอ — เลื่อนอ่านคอมเมนต์เก่าแล้วตอบได้เลย ไม่ต้องเลื่อนกลับลงมา */}
+          <form onSubmit={sendComment} className="sticky bottom-0 z-10 -mx-5 -mb-5 px-5 pb-4 rounded-b-xl flex gap-3 pt-4 pr-16 md:pr-20 border-t border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur shadow-[0_-8px_16px_-8px_rgba(0,0,0,.25)]">
             <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"
               style={{ backgroundColor: avatarColor(user?.displayName ?? 'U') }} title={user?.displayName}>
               {(user?.displayName ?? 'U').charAt(0).toUpperCase()}
