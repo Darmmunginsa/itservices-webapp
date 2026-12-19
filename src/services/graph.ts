@@ -166,6 +166,8 @@ export async function createCalendarEvent(event: {
   isAllDay?: boolean
   /** แสดงสถานะในปฏิทิน — วันหยุดใช้ 'oof' (ไม่อยู่) */
   showAs?: 'free' | 'busy' | 'oof' | 'tentative'
+  /** นาทีก่อนเริ่มที่ Outlook จะเด้งเตือน */
+  reminderMinutes?: number
 }): Promise<OutlookEvent> {
   const headers = await graphHeaders()
   const payload = {
@@ -184,6 +186,7 @@ export async function createCalendarEvent(event: {
       : event.body ? { contentType: 'HTML', content: event.body.replace(/\n/g, '<br>') } : undefined,
     isOnlineMeeting: event.isOnlineMeeting ?? false,
     onlineMeetingProvider: event.isOnlineMeeting ? 'teamsForBusiness' : undefined,
+    ...(event.reminderMinutes != null ? { isReminderOn: true, reminderMinutesBeforeStart: event.reminderMinutes } : {}),
   }
   const res = await fetch(graphConfig.graphEventsEndpoint, {
     method: 'POST',
@@ -244,4 +247,20 @@ export async function getDirectoryPeople(interactive = false): Promise<Record<st
     url = json['@odata.nextLink'] ?? ''
   }
   return people
+}
+
+/** เลื่อนเวลานัด / เปลี่ยนเวลาเตือน — คืน false ถ้านัดถูกลบไปแล้วใน Outlook (404) */
+export async function rescheduleCalendarEvent(eventId: string, start: string, end: string, reminderMinutes: number): Promise<boolean> {
+  const headers = await graphHeaders()
+  const res = await fetch(`https://graph.microsoft.com/v1.0/me/events/${eventId}`, {
+    method: 'PATCH', headers,
+    body: JSON.stringify({
+      start: { dateTime: start, timeZone: 'Asia/Bangkok' },
+      end: { dateTime: end, timeZone: 'Asia/Bangkok' },
+      isReminderOn: true, reminderMinutesBeforeStart: reminderMinutes,
+    }),
+  })
+  if (res.status === 404) return false
+  if (!res.ok) throw new Error(`Graph update event failed: ${res.status}`)
+  return true
 }

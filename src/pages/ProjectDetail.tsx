@@ -14,6 +14,7 @@ import { CloseReply } from '../components/common/CloseReply'
 import { CustomerPanel } from '../components/project/CustomerPanel'
 import { RolePanel } from '../components/project/RolePanel'
 import { DoneRail } from '../components/common/DoneRail'
+import { TaskReminder } from '../components/project/TaskReminder'
 import { VmInventory } from '../components/project/VmInventory'
 import { markSeen, readSeen, SEEN_KEY } from '../utils/projectActivity'
 import { ReferencesPanel } from '../components/project/ReferencesPanel'
@@ -898,6 +899,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               {task.IsAcknowledged && <span className="text-green-600 flex items-center gap-0.5"><CheckCircle2 size={10} /> {tr('tracking.ack')}</span>}
             </div>
           </div>
+          {!task.IsCompleted && <TaskReminder taskId={task.id} title={task.Title} due={task.DueDate} projectName={project?.Title} />}
           <Maximize2 size={13} className="text-gray-300 dark:text-gray-600 flex-shrink-0 mt-0.5" />
         </div>
       </div>

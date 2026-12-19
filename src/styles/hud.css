@@ -74,3 +74,5 @@ html.hud-frame ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.55)}
 .hd-done-peek{animation:hd-done-peek .18s ease-out;transform-origin:right center}
 @keyframes hd-done-peek{from{clip-path:inset(0 0 0 100%);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
 body.hud-on .hd-done-peek{background:#06121f;color:#cfe8ff;box-shadow:0 0 0 1px rgba(56,189,248,.45),0 0 14px rgba(56,189,248,.25)}
+body.hud-on .hd-reminder-pop{background:#06121f;color:#cfe8ff;border-color:rgba(56,189,248,.45)}
+body.hud-on .hd-reminder-pop input,body.hud-on .hd-reminder-pop select{border-color:rgba(56,189,248,.35);color-scheme:dark}
