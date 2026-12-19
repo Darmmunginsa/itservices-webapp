@@ -89,6 +89,7 @@ const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   activity: <ActivityLog />,
   phish: <PhishReports />,
   debug: <Diagnostic />,
+  'note-access': <NoteAccessAdmin />,
 }
 
 // Set active account after redirect — runs once at startup
@@ -296,7 +297,6 @@ function AppContent() {
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/tickets/:id" element={<TicketDetail />} />
             <Route path="/clips/:id" element={<ClipView />} />
-            <Route path="/note-access" element={<NoteAccessAdmin />} />
             {/* Incident มีพื้นที่ทำงานของตัวเองเหมือน Ticket — ลักษณะงานเหมือนกัน */}
             <Route path="/incidents/:id" element={<IncidentDetail />} />
             {/* หน้าที่คุมด้วยสิทธิ์รายคน — สร้างจาก PAGES registry */}

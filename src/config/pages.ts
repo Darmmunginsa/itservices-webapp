@@ -1,4 +1,4 @@
-import {
+import { Lock,
   Home, Send, ClipboardList, FolderOpen, BarChart2, PieChart,
   Monitor, Briefcase, Globe, Notebook, BookOpen, Library, FileText, ClipboardCheck, Newspaper, Pin, Settings, Bug, Activity, Users, ShieldAlert, UserCheck, AppWindow, Radar } from 'lucide-react'
 import type { Role } from '../types/common'
@@ -53,6 +53,7 @@ export const PAGES: PageDef[] = [
   { key: 'phish',     path: '/phish',     labelKey: 'nav.phish',      icon: ShieldAlert,   group: 'resources', defaultRoles: AGENT_UP, edit: 'จัดการรายงาน Phishing ได้' },
 
   { key: 'admin',     path: '/admin',     labelKey: 'nav.admin',      icon: Settings,      group: 'system',    defaultRoles: SUP_UP },
+  { key: 'note-access', path: '/note-access', labelKey: 'nav.noteAccess', icon: Lock,        group: 'system',    defaultRoles: ['Admin'] },
   { key: 'activity',  path: '/activity',  labelKey: 'nav.activity',   icon: Activity,      group: 'system',    defaultRoles: ['Boss', 'Admin'] },
   { key: 'debug',     path: '/debug',     labelKey: 'nav.diagnostic', icon: Bug,           group: 'system',    defaultRoles: ['Boss', 'Admin'] },
 ]

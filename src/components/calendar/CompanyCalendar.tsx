@@ -163,8 +163,10 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       days = eachDayOfInterval({ start: selectedDay, end: endDay })
     }
     if (days.length === 0) return
-    const b = balance.find(x => x.type === leaveForm.leaveType)
-    if (b && b.remaining < days.length && !window.confirm(`วันลาประเภท "${leaveForm.leaveType}" คงเหลือ ${b.remaining} วัน แต่ขอลา ${days.length} วัน\nต้องการส่งคำขอต่อหรือไม่?`)) return
+    // ต้องมีโควต้าของประเภทนั้น และวันคงเหลือพอ — ไม่งั้นไม่ให้ส่ง
+    const b = balance.find(x => x.type === leaveForm.leaveType) ?? balance.find(x => leaveTypeMatch(leaveForm.leaveType, x.type))
+    if (!b || b.quota <= 0) { addToast('error', `ไม่มีโควต้าวันลาประเภท "${leaveForm.leaveType}" — ติดต่อ Admin ให้กำหนดโควต้าก่อน`); return }
+    if (b.remaining < days.length) { addToast('error', `วันลา "${leaveForm.leaveType}" คงเหลือ ${Math.max(0, b.remaining)} วัน แต่ขอลา ${days.length} วัน — ส่งคำขอไม่ได้`); return }
     setSaving(true)
     try {
       const approver  = agents.find(a => a.EmailText === approverEmail)
