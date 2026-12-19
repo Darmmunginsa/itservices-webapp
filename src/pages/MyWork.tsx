@@ -13,6 +13,7 @@ import { spGet, spCreate, spUpdate } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
 import { AckInbox } from '../components/common/AckInbox'
 import { DoneRail } from '../components/common/DoneRail'
+import { TaskReminder } from '../components/project/TaskReminder'
 import { buildAckInbox, type AckRow } from '../utils/ackInbox'
 import type { Ticket, TicketMember } from '../types/ticket'
 import type { Task, ProjectIncident } from '../types/project'
@@ -194,7 +195,7 @@ export default function MyWork() {
           <span className="text-base flex-shrink-0">{getDueDateEmoji(color)}</span>
           <Link to={`/tickets/${t.id}`} state={{ from: '/my-work' }} className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{t.Title}</Link>
           <PopOutButton kind="ticket" id={t.id} title={`${t.TicketNumber ?? ''} ${t.Title}`.trim()} />
-          <button onClick={() => pinFocus('Ticket', t)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Ticket|${t.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>
+          {!inHud && <button onClick={() => pinFocus('Ticket', t)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Ticket|${t.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>}
         </div>
         <span className="text-xs text-gray-400">{t.TicketNumber}</span>
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
@@ -218,7 +219,8 @@ export default function MyWork() {
             ? <Link to={`/projects/${task.ProjectID}`} className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{task.Title}</Link>
             : <p className="text-sm font-medium text-gray-900 dark:text-gray-100 flex-1 leading-snug">{task.Title}</p>}
           {task.ProjectID ? <PopOutButton kind="task" id={task.id} projectId={task.ProjectID} title={task.Title} /> : null}
-          <button onClick={() => pinFocus('Task', task)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Task|${task.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>
+          {!task.IsCompleted && <TaskReminder taskId={task.id} title={task.Title} due={task.DueDate} />}
+          {!inHud && <button onClick={() => pinFocus('Task', task)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Task|${task.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>}
         </div>
         {task.TaskNote && <p className="text-xs text-gray-500 italic line-clamp-2">{task.TaskNote}</p>}
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
@@ -244,7 +246,7 @@ export default function MyWork() {
           <Link to={`/incidents/${inc.id}`} state={{ from: '/my-work' }}
             className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{inc.Title}</Link>
           <PopOutButton kind="incident" id={inc.id} title={inc.Title} />
-          <button onClick={() => pinFocus('Incident', inc)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Incident|${inc.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>
+          {!inHud && <button onClick={() => pinFocus('Incident', inc)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Incident|${inc.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>}
         </div>
         {inc.Description && <p className="text-xs text-gray-500 line-clamp-2">{inc.Description}</p>}
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
@@ -307,7 +309,7 @@ export default function MyWork() {
         ? <button onClick={e => { e.stopPropagation(); acknowledgeTicket(t) }} title={tr('common.acknowledge')}
             className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-green-600"><CheckCircle2 size={14} /></button>
         : <CheckCircle2 size={14} className="text-green-500 inline" /> },
-    { key: 'pin', label: '', align: 'right', render: t => pinCell('Ticket', t, () => pinFocus('Ticket', t)) },
+    ...(inHud ? [] : [{ key: 'pin', label: '', align: 'right' as const, render: (t: Ticket) => pinCell('Ticket', t, () => pinFocus('Ticket', t)) }]),
   ]
 
   const taskTableCols: Column<Task>[] = [
@@ -321,7 +323,8 @@ export default function MyWork() {
         : <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">กำลังทำ</Badge> },
     { key: 'due', label: tr('common.dueDate'), sortValue: t => t.DueDate ?? '',
       render: t => dueCell(t.DueDate, t.IsCompleted) },
-    { key: 'pin', label: '', align: 'right', render: t => pinCell('Task', t, () => pinFocus('Task', t)) },
+    { key: 'remind', label: '', align: 'right', render: t => t.IsCompleted ? null : <span onClick={e => e.stopPropagation()} className="inline-flex"><TaskReminder taskId={t.id} title={t.Title} due={t.DueDate} /></span> },
+    ...(inHud ? [] : [{ key: 'pin', label: '', align: 'right' as const, render: (t: Task) => pinCell('Task', t, () => pinFocus('Task', t)) }]),
   ]
 
   const incidentTableCols: Column<ProjectIncident>[] = [
@@ -335,7 +338,7 @@ export default function MyWork() {
       render: i => <Badge className={getStatusColor(i.Status)}>{i.Status}</Badge> },
     { key: 'date', label: tr('common.dueDate'), sortValue: i => i.IncidentDate ?? '',
       render: i => <span className="text-xs text-gray-500">{i.IncidentDate ? formatDate(i.IncidentDate) : '—'}</span> },
-    { key: 'pin', label: '', align: 'right', render: i => pinCell('Incident', i, () => pinFocus('Incident', i)) },
+    ...(inHud ? [] : [{ key: 'pin', label: '', align: 'right' as const, render: (i: ProjectIncident) => pinCell('Incident', i, () => pinFocus('Incident', i)) }]),
   ]
 
   const TICKET_COLS = [

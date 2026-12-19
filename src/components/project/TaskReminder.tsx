@@ -77,29 +77,101 @@ export function TaskReminder({ taskId, title, due, projectName }: { taskId: numb
       </button>
       {pos && createPortal(
         <div className="fixed inset-0 z-[10000]" onClick={e => { e.stopPropagation(); setPos(null) }}>
-          <div onClick={e => e.stopPropagation()} style={{ top: pos.top, right: pos.right }}
-            className="hd-reminder-pop absolute w-64 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl p-3 space-y-2 text-xs text-gray-700 dark:text-gray-200">
-            <p className="font-semibold flex items-center gap-1"><BellRing size={13} className="text-amber-500" /> {rec ? 'เลื่อนการเตือน' : 'เตือนเข้า Calendar'}</p>
-            <label className="block">เวลา
-              <input type="datetime-local" value={at} onChange={e => setAt(e.target.value)}
-                className="mt-0.5 w-full rounded border border-gray-300 dark:border-gray-700 bg-transparent px-2 py-1" />
-            </label>
-            <label className="block">เด้งเตือนก่อน
-              <select value={rem} onChange={e => setRem(Number(e.target.value))}
-                className="mt-0.5 w-full rounded border border-gray-300 dark:border-gray-700 bg-transparent px-2 py-1 dark:[&>option]:bg-gray-900">
-                {REMS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-              </select>
-            </label>
+          <div onClick={e => e.stopPropagation()} style={{ top: Math.min(pos.top, window.innerHeight - 470), right: pos.right }}
+            className="hd-reminder-pop absolute w-[300px] rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl p-4 space-y-3 text-xs text-gray-700 dark:text-gray-200">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold text-sm flex items-center gap-1.5"><BellRing size={15} className="text-amber-500" /> {rec ? 'เลื่อนการเตือน' : 'เตือนเข้า Calendar'}</p>
+              <span className="hd-rp-sum rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 font-medium">{at ? new Date(at).toLocaleString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {quick(due).map(q => (
+                <button key={q.n} type="button" onClick={() => setAt(q.v)}
+                  className={`hd-rp-chip rounded-full border px-2.5 py-1 ${at === q.v ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 dark:border-gray-700 hover:border-amber-400'}`}>{q.n}</button>
+              ))}
+            </div>
+            <MiniCal value={at} onPick={d => setAt(`${d}T${at.slice(11) || '09:00'}`)} due={due} />
+            <div>
+              <p className="mb-1 text-gray-400">เวลา</p>
+              <div className="flex items-center gap-1.5">
+                {['09:00', '13:00', '16:00'].map(t => (
+                  <button key={t} type="button" onClick={() => setAt(`${at.slice(0, 10)}T${t}`)}
+                    className={`hd-rp-chip rounded-md border px-2 py-1 ${at.slice(11) === t ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 dark:border-gray-700 hover:border-amber-400'}`}>{t}</button>
+                ))}
+                <input type="time" value={at.slice(11)} onChange={e => e.target.value && setAt(`${at.slice(0, 10)}T${e.target.value}`)}
+                  className="hd-rp-in flex-1 min-w-0 rounded-md border border-gray-200 dark:border-gray-700 bg-transparent px-2 py-1" />
+              </div>
+            </div>
+            <div>
+              <p className="mb-1 text-gray-400">เด้งเตือนก่อน</p>
+              <div className="flex flex-wrap gap-1">
+                {REMS.map(([v, n]) => (
+                  <button key={v} type="button" onClick={() => setRem(v)}
+                    className={`hd-rp-chip rounded-md border px-2 py-1 ${rem === v ? 'border-primary-500 bg-primary-600 text-white' : 'border-gray-200 dark:border-gray-700 hover:border-primary-400'}`}>{n}</button>
+                ))}
+              </div>
+            </div>
             <div className="flex gap-2 pt-1">
               <button type="button" disabled={busy || !at} onClick={submit}
-                className="flex-1 rounded bg-primary-600 text-white py-1.5 hover:bg-primary-700 disabled:opacity-50">{busy ? '…' : rec ? 'เลื่อน' : 'เพิ่มเข้า Calendar'}</button>
+                className="flex-1 rounded-lg bg-amber-500 text-white py-2 font-semibold hover:bg-amber-600 disabled:opacity-50">{busy ? '…' : rec ? 'เลื่อนนัด' : 'เพิ่มเข้า Calendar'}</button>
               {rec && <button type="button" disabled={busy} onClick={cancel}
-                className="rounded border border-red-300 text-red-500 px-2 py-1.5 hover:bg-red-50 dark:hover:bg-red-500/10">ยกเลิก</button>}
+                className="rounded-lg border border-red-300 text-red-500 px-3 py-2 hover:bg-red-50 dark:hover:bg-red-500/10">ยกเลิก</button>}
             </div>
           </div>
         </div>,
         document.body,
       )}
     </>
+  )
+}
+
+function quick(due?: string) {
+  const at = (d: Date, h: number) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return local(x) }
+  const now = new Date()
+  const inHour = new Date(now.getTime() + 3600000); inHour.setMinutes(inHour.getMinutes() < 30 ? 30 : 60, 0, 0)
+  const tmr = new Date(now); tmr.setDate(tmr.getDate() + 1)
+  const mon = new Date(now); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7))
+  const list = [
+    { n: 'อีก 1 ชม.', v: local(inHour) },
+    ...(now.getHours() < 15 ? [{ n: 'บ่ายนี้', v: at(now, 16) }] : []),
+    { n: 'พรุ่งนี้เช้า', v: at(tmr, 9) },
+    { n: 'จันทร์หน้า', v: at(mon, 9) },
+  ]
+  if (due) { const d = new Date(due); if (!isNaN(+d)) list.push({ n: 'วันครบกำหนด', v: at(d, 9) }) }
+  return list
+}
+
+const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
+function MiniCal({ value, onPick, due }: { value: string; onPick: (ymd: string) => void; due?: string }) {
+  const sel = value.slice(0, 10)
+  const [view, setView] = useState(() => { const d = value ? new Date(value) : new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
+  const today = local(new Date()).slice(0, 10)
+  const dueYmd = due ? local(new Date(due)).slice(0, 10) : ''
+  const first = view.getDay()
+  const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate()
+  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
+  const ymd = (d: number) => `${view.getFullYear()}-${pad(view.getMonth() + 1)}-${pad(d)}`
+  const shift = (n: number) => setView(new Date(view.getFullYear(), view.getMonth() + n, 1))
+  return (
+    <div className="hd-rp-cal rounded-xl border border-gray-100 dark:border-gray-800 p-2">
+      <div className="flex items-center justify-between mb-1">
+        <button type="button" onClick={() => shift(-1)} className="px-2 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800">‹</button>
+        <span className="font-semibold">{view.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}</span>
+        <button type="button" onClick={() => shift(1)} className="px-2 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800">›</button>
+      </div>
+      <div className="grid grid-cols-7 gap-0.5 text-center">
+        {WD.map((w, i) => <span key={w} className={`py-0.5 text-[10px] ${i === 0 || i === 6 ? 'text-red-400' : 'text-gray-400'}`}>{w}</span>)}
+        {cells.map((d, i) => {
+          if (!d) return <span key={`e${i}`} />
+          const k = ymd(d), past = k < today
+          return (
+            <button key={k} type="button" disabled={past} onClick={() => onPick(k)}
+              className={`relative h-7 rounded-lg text-[11px] transition-colors ${k === sel ? 'bg-amber-500 text-white font-bold' : past ? 'text-gray-300 dark:text-gray-700' : 'hover:bg-amber-500/15'} ${k === today && k !== sel ? 'ring-1 ring-amber-400' : ''}`}>
+              {d}
+              {k === dueYmd && <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-500" />}
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }

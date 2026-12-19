@@ -76,3 +76,4 @@ html.hud-frame ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.55)}
 body.hud-on .hd-done-peek{background:#06121f;color:#cfe8ff;box-shadow:0 0 0 1px rgba(56,189,248,.45),0 0 14px rgba(56,189,248,.25)}
 body.hud-on .hd-reminder-pop{background:#06121f;color:#cfe8ff;border-color:rgba(56,189,248,.45)}
 body.hud-on .hd-reminder-pop input,body.hud-on .hd-reminder-pop select{border-color:rgba(56,189,248,.35);color-scheme:dark}
+body.hud-on .hd-reminder-pop .hd-rp-cal,body.hud-on .hd-reminder-pop .hd-rp-chip,body.hud-on .hd-reminder-pop .hd-rp-in{border-color:rgba(56,189,248,.25)}
