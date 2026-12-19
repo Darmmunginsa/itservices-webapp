@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { label } from '../i18n/labels'
+import { label, L } from '../i18n/labels'
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Send, UserCheck, UserPlus, X, ChevronDown, ThumbsUp, MessageSquare, ImagePlus } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -154,7 +154,7 @@ export default function TicketDetail() {
     if (!agent) return
     // Prevent duplicates
     if (members.some(m => m.AgentEmail === inviteEmail)) {
-      addToast('info', 'สมาชิกนี้อยู่ในทีมแล้ว'); return
+      addToast('info', L('สมาชิกนี้อยู่ในทีมแล้ว', 'This member is already on the team')); return
     }
     setInviting(true)
     try {
@@ -176,16 +176,16 @@ export default function TicketDetail() {
       })
       setInviteEmail('')
       loadMembers()
-      addToast('success', `เพิ่ม ${agent.Title} เข้าทีมแล้ว`)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setInviting(false) }
+      addToast('success', L(`เพิ่ม ${agent.Title} เข้าทีมแล้ว`, `Added ${agent.Title} to the team`))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setInviting(false) }
   }
 
   async function removeMember(member: TicketMember) {
     try {
       await spDelete('HD_TicketMembers', member.id)
       setMembers(prev => prev.filter(m => m.id !== member.id))
-      addToast('success', `ลบ ${member.Title} ออกจากทีมแล้ว`)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L(`ลบ ${member.Title} ออกจากทีมแล้ว`, `Removed ${member.Title} from the team`))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   // รายชื่อที่ @mention ได้ — เฉพาะคนใน Ticket (assignee + สมาชิกที่ invite)
@@ -272,7 +272,7 @@ export default function TicketDetail() {
       // อัปโหลดรูปแนบของ comment นี้ (ผูกกับ comment item โดยตรง)
       if (commentFiles.length) {
         if (!createdComment?.id) {
-          addToast('error', 'แนบไฟล์ไม่สำเร็จ: ไม่พบรหัส comment')
+          addToast('error', L('แนบไฟล์ไม่สำเร็จ: ไม่พบรหัส comment', 'Attachment failed: comment ID not found'))
         } else {
           await spWaitForItem('HD_TicketComments', createdComment.id)   // รอ item พร้อมก่อน (กัน race)
           let failedUploads = 0, lastErr = ''
@@ -281,7 +281,7 @@ export default function TicketDetail() {
             try { await spUploadAttachment('HD_TicketComments', createdComment.id, commentFiles[i]) }
             catch (e) { failedUploads++; lastErr = e instanceof Error ? e.message : String(e) }
           }
-          if (failedUploads > 0) addToast('error', `แนบไฟล์ไม่สำเร็จ ${failedUploads} ไฟล์ (${lastErr})`)
+          if (failedUploads > 0) addToast('error', L(`แนบไฟล์ไม่สำเร็จ ${failedUploads} ไฟล์ (${lastErr})`, `${failedUploads} attachment(s) failed (${lastErr})`))
         }
       }
       const hadFiles = commentFiles.length > 0
@@ -320,7 +320,7 @@ export default function TicketDetail() {
             mentioned_by: user.displayName,
             link: appLink(link),
           }, mentioned.map(m => m.email))
-          const warn = mailFailText('บันทึกแล้ว', res, 'comment_mention', 'คนที่ถูก @ ยังไม่ได้เมล')
+          const warn = mailFailText(L('บันทึกแล้ว', 'Saved'), res, 'comment_mention', L('คนที่ถูก @ ยังไม่ได้เมล', 'mentioned people have not been emailed'))
           if (warn) addToast('error', warn)
         }
         // คนภายในอื่นๆ → แจ้ง comment ปกติ (ตัดคนที่ถูก @ และคนกดเองออก)
@@ -345,7 +345,7 @@ export default function TicketDetail() {
         const submitter = ticket.Author?.EMail || ticket.CreatedByEmail
         const customer = [ticket.CustomerEmail, submitter].find(e => e && e.toLowerCase() !== me)
         if (!customer) {
-          addToast('success', 'บันทึก Comment แล้ว (ไม่ได้ส่งเมล — ไม่พบอีเมลลูกค้า)')
+          addToast('success', L('บันทึก Comment แล้ว (ไม่ได้ส่งเมล — ไม่พบอีเมลลูกค้า)', 'Comment saved (no email sent — customer email not found)'))
         } else {
           const cc = [ticket.AssignedEmail, submitter, ...members.map(m => m.AgentEmail)]
             .filter((e): e is string => !!e && e.toLowerCase() !== me && e.toLowerCase() !== customer.toLowerCase())
@@ -365,14 +365,14 @@ export default function TicketDetail() {
             comment_text:  html(bodyText),
             link: appLink(`/tickets/${ticket.id}`),
           }, [customer], cc)
-          const warn = mailFailText('บันทึกแล้ว', res, 'comment_added', 'ลูกค้ายังไม่เห็นข้อความนี้')
+          const warn = mailFailText(L('บันทึกแล้ว', 'Saved'), res, 'comment_added', L('ลูกค้ายังไม่เห็นข้อความนี้', 'the customer has not seen this message'))
           if (warn) addToast('error', warn)
-          else addToast('success', `ส่งถึงลูกค้าแล้ว (${customer})`)
+          else addToast('success', L(`ส่งถึงลูกค้าแล้ว (${customer})`, `Sent to customer (${customer})`))
         }
       } else {
-        addToast('success', 'บันทึก Comment แล้ว')
+        addToast('success', L('บันทึก Comment แล้ว', 'Comment saved'))
       }
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSending(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSending(false) }
   }
 
   function parseLikes(raw: string | undefined): string[] {
@@ -395,7 +395,7 @@ export default function TicketDetail() {
     } catch {
       // revert on failure
       setComments(prev => prev.map(x => x.id === c.id ? { ...x, LikedBy: c.LikedBy } : x))
-      addToast('error', 'กดถูกใจไม่สำเร็จ')
+      addToast('error', L('กดถูกใจไม่สำเร็จ', 'Could not like'))
     } finally { setLikeBusy(null) }
   }
 
@@ -406,8 +406,8 @@ export default function TicketDetail() {
       const value = projectId ? Number(projectId) : null
       await spUpdate('HD_Tickets', ticket.id, { ProjectID: value })
       setTicket(prev => prev ? { ...prev, ProjectID: value ?? undefined } : prev)
-      addToast('success', value ? 'ผูกกับโครงการแล้ว' : 'นำออกจากโครงการแล้ว')
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ') } finally { setLinkingProject(false) }
+      addToast('success', value ? L('ผูกกับโครงการแล้ว', 'Linked to project') : L('นำออกจากโครงการแล้ว', 'Removed from project'))
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ', 'Save failed')) } finally { setLinkingProject(false) }
   }
 
   /**
@@ -461,14 +461,14 @@ export default function TicketDetail() {
               comment_text: textToHtml(note),
               link: appLink(`/tickets/${ticket.id}`),
             }, [customer], cc)
-            const warn = mailFailText('ปิดงานแล้ว', res, 'comment_added', 'ลูกค้ายังไม่เห็นข้อความนี้')
+            const warn = mailFailText(L('ปิดงานแล้ว', 'Closed'), res, 'comment_added', L('ลูกค้ายังไม่เห็นข้อความนี้', 'the customer has not seen this message'))
             if (warn) addToast('error', warn)
-            else addToast('success', `ปิดงานและส่งถึงลูกค้าแล้ว (${customer})`)
+            else addToast('success', L(`ปิดงานและส่งถึงลูกค้าแล้ว (${customer})`, `Closed and sent to customer (${customer})`))
           } else {
-            addToast('success', 'ปิดงานแล้ว (ไม่ได้ส่งเมล — ไม่พบอีเมลลูกค้า)')
+            addToast('success', L('ปิดงานแล้ว (ไม่ได้ส่งเมล — ไม่พบอีเมลลูกค้า)', 'Closed (no email sent — customer email not found)'))
           }
         } catch {
-          addToast('error', 'ปิดงานแล้ว แต่บันทึกข้อความตอบกลับไม่สำเร็จ')
+          addToast('error', L('ปิดงานแล้ว แต่บันทึกข้อความตอบกลับไม่สำเร็จ', 'Closed, but the reply could not be saved'))
         }
       }
 
@@ -506,11 +506,11 @@ export default function TicketDetail() {
             assigned_name: ticket.AssignedToName || '-',
             link: appLink(`/tickets/${ticket.id}`),
           }, [customer], cc)
-          const warn = mailFailText('อัปเดตสถานะแล้ว', res, 'ticket_status_changed', 'ลูกค้ายังไม่รู้สถานะใหม่')
+          const warn = mailFailText(L('อัปเดตสถานะแล้ว', 'Status updated'), res, 'ticket_status_changed', L('ลูกค้ายังไม่รู้สถานะใหม่', 'the customer does not know the new status'))
           if (warn) addToast('error', warn)
         }
       }
-      addToast('success', 'อัปเดตสถานะแล้ว')
+      addToast('success', L('อัปเดตสถานะแล้ว', 'Status updated'))
       // ปิดได้แล้วค่อยฉลอง — ไม่ใช่ทุกการเปลี่ยนสถานะ ไม่งั้นพลุจะกลายเป็นเรื่องน่ารำคาญ
       if (isClosing && !['Resolved', 'Closed'].includes(ticket.Status)) {
         celebrate()
@@ -519,7 +519,7 @@ export default function TicketDetail() {
         // (พลุอยู่ระดับแอป ไม่ได้ผูกกับหน้านี้)
         exitTimer.current = window.setTimeout(() => navigate(from?.from ?? '/my-work'), CLOSE_EXIT_MS)
       }
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   async function reassignAgent() {
@@ -549,7 +549,7 @@ export default function TicketDetail() {
           eventType: 'ticket_reassigned',
         })
       }
-      addToast('success', `Reassign ให้ ${agent?.Title} แล้ว`)
+      addToast('success', L(`Reassign ให้ ${agent?.Title} แล้ว`, `Reassigned to ${agent?.Title}`))
       // งานไปรออยู่ในกล่อง "รอรับงาน" ของเขา — ต้องบอกเขาด้วย
       // ไม่งั้นเขาต้องบังเอิญเปิดหน้างานของฉันถึงจะรู้ว่ามีงานเข้า
       if (!selfAssign) {
@@ -564,7 +564,7 @@ export default function TicketDetail() {
         if (warn) addToast('error', warn)
       }
       setNewAssignedEmail('')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setReassigning(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setReassigning(false) }
   }
 
   async function acknowledge() {
@@ -576,7 +576,7 @@ export default function TicketDetail() {
         AcknowledgedDate: new Date().toISOString(),
       })
       setTicket(prev => prev ? { ...prev, IsAcknowledged: true } : prev)
-      addToast('success', 'รับทราบ Ticket แล้ว')
+      addToast('success', L('รับทราบ Ticket แล้ว', 'Ticket acknowledged'))
       // แจ้งคนที่มอบหมายมา — ไม่ว่าจะกดรับจากที่ไหนก็ต้องแจ้งเหมือนกัน
       const res = await notifyAcknowledged({
         kind: 'Ticket', id: ticket.id, title: ticket.Title,
@@ -588,7 +588,7 @@ export default function TicketDetail() {
       })
       const msg = res.sent ? null : ackFailMessage(res.reason, res.detail)
       if (msg) addToast('error', msg)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   const isAgent = ['Agent', 'Supervisor', 'Boss', 'Admin'].includes(user?.role ?? '')
@@ -644,8 +644,8 @@ export default function TicketDetail() {
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 font-medium">{tr('ticket.internal')}</span>
             ) : (
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 font-medium"
-                title={relayed ? 'ลูกค้าตอบกลับทางอีเมล' : 'ส่งถึงลูกค้าทางอีเมล'}>
-                {relayed ? '📩 จากลูกค้า' : '✉️ ถึงลูกค้า'}
+                title={relayed ? L('ลูกค้าตอบกลับทางอีเมล', 'Customer replied by email') : L('ส่งถึงลูกค้าทางอีเมล', 'Sent to customer by email')}>
+                {relayed ? L('📩 จากลูกค้า', '📩 From customer') : L('✉️ ถึงลูกค้า', '✉️ To customer')}
               </span>
             )}
           </div>
@@ -713,12 +713,12 @@ export default function TicketDetail() {
               <p className="text-xs text-gray-400 truncate">{ticket.CustomerEmail}</p>
             </div>
             <div>
-              <p className="text-xs text-gray-400">Assigned</p>
+              <p className="text-xs text-gray-400">{L('ผู้รับผิดชอบ', 'Assigned')}</p>
               <p className="font-medium">{ticket.AssignedToName || '-'}</p>
               <p className="text-xs text-gray-400 truncate">{ticket.AssignedEmail}</p>
             </div>
             <div><p className="text-xs text-gray-400">{tr('ticket.createdAt')}</p><p>{formatDate(ticket.Created)}</p></div>
-            <div><p className="text-xs text-gray-400">Due Date</p><p>{formatDate(ticket.DueDate)}</p></div>
+            <div><p className="text-xs text-gray-400">{L('กำหนดส่ง', 'Due Date')}</p><p>{formatDate(ticket.DueDate)}</p></div>
           </div>
 
           {/* โครงการที่สังกัด — Agent เปลี่ยนได้ คนอื่นเห็นเป็นลิงก์ */}
@@ -736,7 +736,7 @@ export default function TicketDetail() {
                 }))]} />
             ) : ticket.ProjectID ? (
               <Link to={`/projects/${ticket.ProjectID}`} className="text-primary-600 hover:underline font-medium">
-                {projects.find(p => p.id === ticket.ProjectID)?.Title ?? `โครงการ #${ticket.ProjectID}`}
+                {projects.find(p => p.id === ticket.ProjectID)?.Title ?? L(`โครงการ #${ticket.ProjectID}`, `Project #${ticket.ProjectID}`)}
               </Link>
             ) : (
               <span className="text-gray-400 text-xs">{tr('ticket.noProject')}</span>
@@ -849,7 +849,7 @@ export default function TicketDetail() {
                     <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300 mt-2 cursor-pointer select-none">
                       <input type="checkbox" checked={replyOnClose} onChange={e => setReplyOnClose(e.target.checked)}
                         className="w-3.5 h-3.5 accent-primary-600" />
-                      ส่งข้อความนี้ถึงลูกค้าด้วย (เพิ่มเป็นคอมเมนต์ "ถึงลูกค้า" และส่งอีเมลในเธรดเดิม)
+                      {L('ส่งข้อความนี้ถึงลูกค้าด้วย (เพิ่มเป็นคอมเมนต์ "ถึงลูกค้า" และส่งอีเมลในเธรดเดิม)', 'Also send this to the customer (adds a "To customer" comment and emails the existing thread)')}
                     </label>
                   )}
                 </div>
@@ -859,7 +859,7 @@ export default function TicketDetail() {
             {/* Reassign Agent */}
             <div className="border-t border-gray-100 dark:border-gray-800 pt-3">
               <p className="text-xs font-medium text-gray-500 mb-2 flex items-center gap-1">
-                <UserCheck size={12} /> Reassign Agent
+                <UserCheck size={12} /> {L('มอบหมาย Agent ใหม่', 'Reassign Agent')}
               </p>
               <div className="flex gap-2">
                 <SearchSelect
@@ -872,7 +872,7 @@ export default function TicketDetail() {
                 />
                 <Button size="sm" variant="outline" onClick={reassignAgent}
                   disabled={reassigning || !newAssignedEmail || newAssignedEmail === ticket.AssignedEmail}>
-                  {reassigning ? '...' : 'Reassign'}
+                  {reassigning ? '...' : L('มอบหมายใหม่', 'Reassign')}
                 </Button>
               </div>
             </div>
@@ -882,17 +882,17 @@ export default function TicketDetail() {
         {/* ผู้แจ้ง (ไม่ใช่ agent) จัดการงานของตัวเอง — เดิมไม่มีปุ่มอะไรเลย ต้องรอทีมมาปิดให้ */}
         {!isAgent && isRequester && (
           <Card>
-            <h3 className="text-sm font-semibold mb-1">งานของคุณ</h3>
+            <h3 className="text-sm font-semibold mb-1">{L('งานของคุณ', 'Your request')}</h3>
             <p className="text-xs text-gray-400 mb-3">
-              สถานะตอนนี้: <span className="font-medium text-gray-600 dark:text-gray-300">{label(ticket.Status)}</span>
-              {ticket.Status === 'Resolved' && ' — ทีมแจ้งว่าแก้ไขแล้ว รอคุณยืนยัน'}
+              {L('สถานะตอนนี้', 'Current status')}: <span className="font-medium text-gray-600 dark:text-gray-300">{label(ticket.Status)}</span>
+              {ticket.Status === 'Resolved' && L(' — ทีมแจ้งว่าแก้ไขแล้ว รอคุณยืนยัน', ' — the team reports it as resolved, awaiting your confirmation')}
             </p>
             <div className="space-y-2">
               {requesterActions(ticket.Status).map(act => (
                 <div key={act.status + act.label} className="space-y-1.5">
                   {act.askNote && (
                     <textarea value={requesterNote} onChange={e => setRequesterNote(e.target.value)} rows={2}
-                      placeholder="บอกทีมหน่อยว่ายังติดอะไร / เกิดอะไรขึ้นอีก"
+                      placeholder={L('บอกทีมหน่อยว่ายังติดอะไร / เกิดอะไรขึ้นอีก', 'Tell the team what is still wrong / what happened again')}
                       className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500" />
                   )}
                   <Button size="sm" variant={act.tone === 'green' ? 'primary' : 'outline'} disabled={requesterBusy}
@@ -917,7 +917,7 @@ export default function TicketDetail() {
               ))}
             </div>
             <p className="text-[11px] text-gray-400 mt-3">
-              ปิดงานแล้วเปิดกลับได้ถ้าปัญหากลับมา — ไม่ต้องเปิด Ticket ใหม่ ประวัติจะอยู่ที่เดียว
+              {L('ปิดงานแล้วเปิดกลับได้ถ้าปัญหากลับมา — ไม่ต้องเปิด Ticket ใหม่ ประวัติจะอยู่ที่เดียว', 'You can reopen a closed request if the problem returns — no new Ticket needed, history stays in one place')}
             </p>
           </Card>
         )}
@@ -961,7 +961,7 @@ export default function TicketDetail() {
               />
               <Button size="sm" onClick={inviteMember}
                 disabled={inviting || !inviteEmail}>
-                {inviting ? '...' : '+ Invite'}
+                {inviting ? '...' : L('+ เชิญ', '+ Invite')}
               </Button>
             </div>
           )}
@@ -979,7 +979,7 @@ export default function TicketDetail() {
         {/* Comments */}
         <Card>
           <button onClick={() => setCommentsOpen(o => !o)} className="w-full flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold">Comments ({comments.length})</h3>
+            <h3 className="text-sm font-semibold">{L('ความคิดเห็น', 'Comments')} ({comments.length})</h3>
             <ChevronDown size={16} className={`text-gray-400 transition-transform ${commentsOpen ? 'rotate-180' : ''}`} />
           </button>
           {commentsOpen && (
@@ -1007,7 +1007,7 @@ export default function TicketDetail() {
             </div>
           )}
 
-          <FloatingComposer title={`ตอบ ${ticket.TicketNumber ?? 'Ticket'}`}>
+          <FloatingComposer title={L(`ตอบ ${ticket.TicketNumber ?? 'Ticket'}`, `Reply to ${ticket.TicketNumber ?? 'Ticket'}`)}>
           <form onSubmit={sendComment} className="flex gap-3 pb-1">
             <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"
               style={{ backgroundColor: avatarColor(user?.displayName ?? 'U') }} title={user?.displayName}>
@@ -1033,8 +1033,8 @@ export default function TicketDetail() {
                   ))}
                   <span className="self-center text-[11px] text-gray-400">
                     {commentType === 'External'
-                      ? `✉️ ส่งอีเมลถึง ${ticket?.CustomerEmail || 'ผู้แจ้ง'} ในเธรดเดิม`
-                      : '🔒 เห็นเฉพาะทีมภายใน ไม่ส่งอีเมล'}
+                      ? L(`✉️ ส่งอีเมลถึง ${ticket?.CustomerEmail || 'ผู้แจ้ง'} ในเธรดเดิม`, `✉️ Emails ${ticket?.CustomerEmail || 'the requester'} in the existing thread`)
+                      : L('🔒 เห็นเฉพาะทีมภายใน ไม่ส่งอีเมล', '🔒 Internal team only, no email')}
                   </span>
                 </div>
               )}
@@ -1051,7 +1051,7 @@ export default function TicketDetail() {
                 {/* คลุมทั้งกล่องตอนลากอยู่ — ทิ้งตรงไหนก็ได้ ไม่ต้องเล็งช่องเล็ก ๆ */}
                 {dragDepth > 0 && (
                   <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-primary-400 bg-primary-50/90 dark:bg-primary-900/40 pointer-events-none">
-                    <span className="text-xs font-medium text-primary-700 dark:text-primary-200">วางไฟล์ที่นี่ · แนบได้ทุกนามสกุล</span>
+                    <span className="text-xs font-medium text-primary-700 dark:text-primary-200">{L('วางไฟล์ที่นี่ · แนบได้ทุกนามสกุล', 'Drop files here · any file type')}</span>
                   </div>
                 )}
                 <textarea ref={commentRef} id="comment-box" value={comment} onChange={onCommentChange} rows={1}
@@ -1092,12 +1092,12 @@ export default function TicketDetail() {
                 )}
                 <label className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
                   <ImagePlus size={14} /> {tr('ticket.attachImage')}
-                  <span className="hidden sm:inline text-[10px] text-gray-400">· วางหรือลากก็ได้</span>
+                  <span className="hidden sm:inline text-[10px] text-gray-400">· {L('วางหรือลากก็ได้', 'or paste / drag')}</span>
                   <input type="file" multiple className="hidden"
                     onChange={e => { addFiles(e.target.files ? Array.from(e.target.files) : []); e.target.value = '' }} />
                 </label>
                 <Button type="submit" size="sm" disabled={sending || (!comment.trim() && commentFiles.length === 0 && !rich.html)}>
-                  <Send size={14} /> {sending ? tr('ticket.sending') : 'Comment'}
+                  <Send size={14} /> {sending ? tr('ticket.sending') : L('ส่งความคิดเห็น', 'Comment')}
                 </Button>
               </div>
               <RichPasteChip html={rich.html}

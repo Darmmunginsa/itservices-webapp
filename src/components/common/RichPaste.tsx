@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RichHtml } from './RichHtml'
+import { L } from '../../i18n/labels'
 
 interface ChipProps {
   html: string
@@ -25,17 +26,17 @@ export function RichPasteChip({ html, onFlatten, onDiscard }: ChipProps) {
     <div className="rounded-lg border border-primary-200 dark:border-primary-800 bg-primary-50/60 dark:bg-primary-900/20 p-2 space-y-1.5">
       <div className="flex items-center gap-2 flex-wrap text-[11px]">
         <span className="font-medium text-primary-700 dark:text-primary-300">
-          📋 เนื้อหาที่วางมา — จะถูกส่งพร้อมคอมเมนต์นี้
+          📋 {L('เนื้อหาที่วางมา — จะถูกส่งพร้อมคอมเมนต์นี้', 'Pasted content — will be sent with this comment')}
         </span>
         <button type="button" onClick={() => setCollapsedFor(open ? html : '')}
           className="text-primary-600 hover:underline">
-          {open ? 'ย่อ' : 'ดูเนื้อหา'}
+          {open ? L('ย่อ', 'Collapse') : L('ดูเนื้อหา', 'View content')}
         </button>
         <button type="button" onClick={onFlatten} className="text-gray-500 hover:underline"
-          title="ย้ายเป็นข้อความล้วนลงช่องพิมพ์ เพื่อแก้คำได้">
-          แก้เป็นข้อความ
+          title={L('ย้ายเป็นข้อความล้วนลงช่องพิมพ์ เพื่อแก้คำได้', 'Move as plain text into the input so you can edit it')}>
+          {L('แก้เป็นข้อความ', 'Edit as text')}
         </button>
-        <button type="button" onClick={onDiscard} className="text-red-500 hover:underline">ทิ้ง</button>
+        <button type="button" onClick={onDiscard} className="text-red-500 hover:underline">{L('ทิ้ง', 'Discard')}</button>
       </div>
       {open && (
         <div className="bg-white dark:bg-gray-900 rounded-md p-2 max-h-64 overflow-auto">

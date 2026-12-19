@@ -16,6 +16,7 @@ import { joinRich, splitRich, plainSnippet } from '../../utils/richComment'
 import { RichHtml } from './RichHtml'
 import { useRichPaste } from '../../hooks/useRichPaste'
 import { RichPasteChip } from './RichPaste'
+import { L } from '../../i18n/labels'
 
 // ไอคอนของไฟล์ที่รอส่ง — บอกตั้งแต่ก่อนกดว่าไฟล์นี้จะเปิดดูในหน้าได้ไหม
 const QUEUE_ICON: Record<string, string> = {
@@ -162,7 +163,7 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
       // อัปโหลดรูปแนบของ comment นี้ (ผูกกับ comment item โดยตรง)
       if (commentFiles.length) {
         if (!created?.id) {
-          addToast('error', 'แนบไฟล์ไม่สำเร็จ: ไม่พบรหัส comment')
+          addToast('error', L('แนบไฟล์ไม่สำเร็จ: ไม่พบรหัส comment', 'Attach failed: comment ID not found'))
         } else {
           const cid = created.id
           await spWaitForItem(listName, cid)   // รอ item พร้อมก่อน (กัน race)
@@ -175,9 +176,9 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
           // ตรวจซ้ำผ่าน path เดียวกับ ไฟล์แนบ tab ว่าบันทึกจริงกี่ไฟล์ (รายงานผ่าน toast)
           let persisted = -1
           try { persisted = (await spGetAttachments(listName, cid)).length } catch { /* ignore */ }
-          if (failed > 0) addToast('error', `แนบไม่สำเร็จ ${failed} ไฟล์ (${lastErr})`)
-          else if (persisted === 0) addToast('error', `อัปโหลดผ่านแต่บันทึก 0 ไฟล์ — ลิสต์ ${listName} อาจปิดการแนบไฟล์`)
-          else addToast('success', `แนบไฟล์แล้ว ${persisted} ไฟล์`)
+          if (failed > 0) addToast('error', L(`แนบไม่สำเร็จ ${failed} ไฟล์ (${lastErr})`, `${failed} file(s) failed to attach (${lastErr})`))
+          else if (persisted === 0) addToast('error', L(`อัปโหลดผ่านแต่บันทึก 0 ไฟล์ — ลิสต์ ${listName} อาจปิดการแนบไฟล์`, `Upload succeeded but 0 files saved — list ${listName} may have attachments disabled`))
+          else addToast('success', L(`แนบไฟล์แล้ว ${persisted} ไฟล์`, `Attached ${persisted} file(s)`))
         }
       }
       // แจ้งเตือน/อีเมลใช้ข้อความล้วนเสมอ ไม่ส่งแท็กออกไป
@@ -199,7 +200,7 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
           mentioned_by: user.displayName,
           link: appLink(linkPath),
         }, mentioned.map(m => m.email))
-        const warn = mailFailText('บันทึกแล้ว', res, 'comment_mention', 'คนที่ถูก @ ยังไม่ได้เมล')
+        const warn = mailFailText(L('บันทึกแล้ว', 'Saved'), res, 'comment_mention', L('คนที่ถูก @ ยังไม่ได้เมล', 'Mentioned people were not emailed'))
         if (warn) addToast('error', warn)
       }
       const internal = [...new Set(notifyEmails.filter(Boolean))]
@@ -220,8 +221,8 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
       load()
       // attachment อาจยัง index ไม่ทันตอน $expand → โหลดซ้ำให้รูปโผล่เองไม่ต้อง F5
       if (hadFiles) { setTimeout(load, 2000); setTimeout(load, 5000) }
-      addToast('success', 'บันทึก Comment แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSending(false) }
+      addToast('success', L('บันทึก Comment แล้ว', 'Comment saved'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSending(false) }
   }
 
   async function toggleLike(c: CommentRow) {
@@ -234,7 +235,7 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
     try { await spUpdate(listName, c.id, { LikedBy: json }) }
     catch {
       setComments(prev => prev.map(x => x.id === c.id ? { ...x, LikedBy: c.LikedBy } : x))
-      addToast('error', 'กดถูกใจไม่สำเร็จ')
+      addToast('error', L('กดถูกใจไม่สำเร็จ', 'Failed to like'))
     } finally { setLikeBusy(null) }
   }
 
@@ -318,7 +319,7 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
         })}
       </div>
 
-      <FloatingComposer title={`ตอบ ${titleLabel ?? 'คอมเมนต์'}`}>
+      <FloatingComposer title={L(`ตอบ ${titleLabel ?? 'คอมเมนต์'}`, `Reply to ${titleLabel ?? 'comment'}`)}>
       <form onSubmit={sendComment} className="flex gap-3 pb-1">
         <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"
           style={{ backgroundColor: avatarColor(user?.displayName ?? 'U') }} title={user?.displayName}>
@@ -337,7 +338,7 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
           {/* คลุมทั้งกล่องตอนลากอยู่ — ให้เห็นชัดว่าทิ้งตรงไหนก็ได้ ไม่ต้องเล็งช่องเล็ก ๆ */}
           {dragDepth > 0 && (
             <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-primary-400 bg-primary-50/90 dark:bg-primary-900/40 pointer-events-none">
-              <span className="text-xs font-medium text-primary-700 dark:text-primary-200">วางไฟล์ที่นี่ · แนบได้ทุกนามสกุล</span>
+              <span className="text-xs font-medium text-primary-700 dark:text-primary-200">{L('วางไฟล์ที่นี่ · แนบได้ทุกนามสกุล', 'Drop files here · any file type')}</span>
             </div>
           )}
           {replyTo && (
@@ -400,7 +401,7 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
             )}
             <label className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
               <ImagePlus size={14} /> {tr('ticket.attachImage')}
-              <span className="hidden sm:inline text-[10px] text-gray-400">· วางหรือลากก็ได้</span>
+              <span className="hidden sm:inline text-[10px] text-gray-400">{L('· วางหรือลากก็ได้', '· paste or drag')}</span>
               <input type="file" multiple className="hidden"
                 onChange={e => {
                   addFiles(e.target.files ? Array.from(e.target.files) : [])

@@ -3,6 +3,7 @@ import { Paperclip, Upload, Trash2 } from 'lucide-react'
 import { spGetAttachments, spUploadAttachment, spDeleteAttachment } from '../../services/sharepoint'
 import { AttachmentThumb } from './AttachmentThumb'
 import { useT } from '../../i18n/useT'
+import { L } from '../../i18n/labels'
 
 interface Props {
   listName: string
@@ -22,7 +23,7 @@ export function AttachmentSection({ listName, itemId, readOnly = false }: Props)
     setLoadingFiles(true)
     spGetAttachments(listName, itemId)
       .then(data => { setFiles(data); setError('') })
-      .catch(() => setError('โหลดไฟล์ไม่สำเร็จ'))
+      .catch(() => setError(L('โหลดไฟล์ไม่สำเร็จ', 'Failed to load files')))
       .finally(() => setLoadingFiles(false))
   }
 
@@ -37,7 +38,7 @@ export function AttachmentSection({ listName, itemId, readOnly = false }: Props)
       load()
     } catch (e) {
       // บอกเหตุจริง (สิทธิ์ / ลิสต์ปิดแนบ / ไฟล์ใหญ่) ไม่ใช่ "ไม่สำเร็จ" ลอย ๆ
-      setError(e instanceof Error ? e.message : 'อัปโหลดไม่สำเร็จ')
+      setError(e instanceof Error ? e.message : L('อัปโหลดไม่สำเร็จ', 'Upload failed'))
     } finally {
       setUploading(false)
       if (inputRef.current) inputRef.current.value = ''

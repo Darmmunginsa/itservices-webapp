@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { label } from '../../i18n/labels'
+import { label, L } from '../../i18n/labels'
 import { Settings2, Plus, X } from 'lucide-react'
 import { spGet, spCreate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
@@ -54,7 +54,7 @@ export function OptionSelect({ category, defaults, value, onChange, className, i
   async function addOption() {
     const v = newOpt.trim()
     if (!v) return
-    if (merged.includes(v)) { addToast('info', 'มีตัวเลือกนี้แล้ว'); return }
+    if (merged.includes(v)) { addToast('info', L('มีตัวเลือกนี้แล้ว', 'This option already exists')); return }
     setBusy(true)
     try {
       const res = await spCreate('HD_Options', { Title: v, Category: category, SortOrder: 100 + custom.length })
@@ -62,8 +62,8 @@ export function OptionSelect({ category, defaults, value, onChange, className, i
       if (_cache) _cache.push(row)
       setCustom(prev => [...prev, row])
       setNewOpt('')
-      addToast('success', `เพิ่มตัวเลือก "${v}" แล้ว`)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setBusy(false) }
+      addToast('success', L(`เพิ่มตัวเลือก "${v}" แล้ว`, `Added option "${v}"`))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setBusy(false) }
   }
 
   async function removeOption(o: HDOption) {
@@ -72,8 +72,8 @@ export function OptionSelect({ category, defaults, value, onChange, className, i
       await spDelete('HD_Options', o.id)
       if (_cache) _cache = _cache.filter(c => c.id !== o.id)
       setCustom(prev => prev.filter(c => c.id !== o.id))
-      addToast('success', 'ลบตัวเลือกแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setBusy(false) }
+      addToast('success', L('ลบตัวเลือกแล้ว', 'Option deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setBusy(false) }
   }
 
   return (

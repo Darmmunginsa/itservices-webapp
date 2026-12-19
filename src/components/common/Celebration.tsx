@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '../../store/useAppStore'
+import { L } from '../../i18n/labels'
 
 /**
  * พลุเต็มจอตอนปิดงานได้
@@ -204,7 +205,7 @@ export function Celebration() {
         <div className="fixed inset-0 z-[300] pointer-events-none flex items-center justify-center">
           <div className="px-6 py-4 rounded-2xl bg-white/95 dark:bg-gray-900/95 border border-gray-200 dark:border-gray-700 shadow-xl text-center">
             <p className="text-3xl leading-none">🎉</p>
-            <p className="mt-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">ปิดงานสำเร็จ</p>
+            <p className="mt-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">{L('ปิดงานสำเร็จ', 'Closed successfully')}</p>
           </div>
         </div>
       )}

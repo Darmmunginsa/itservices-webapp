@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, Hand, Ruler } from 'lucide-react'
+import { L } from '../../i18n/labels'
 
 // ไม้บรรทัด — แถบโปร่งแสงไว้ไล่สายตาตามแถวในตาราง/ข้อความ
 // ตัวแถบไม่รับเมาส์ (pointer-events: none) → พิมพ์ คลิก ลากเลือกข้อความ Copy ได้ตามปกติ
@@ -11,7 +12,7 @@ const COLORS = ['250 204 21', '34 211 238', '244 114 182', '74 222 128']
 const init = (): St => { try { return { on: false, x: 0, y: 300, w: 0, h: 28, c: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { on: false, x: 0, y: 300, w: 0, h: 28, c: 0 } } }
 
 export function RulerButton({ className = '' }: { className?: string }) {
-  return <button type="button" onClick={() => window.dispatchEvent(new Event('hd-ruler-toggle'))} title="ไม้บรรทัด (Alt+R)" className={`p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 ${className}`}><Ruler size={16} /></button>
+  return <button type="button" onClick={() => window.dispatchEvent(new Event('hd-ruler-toggle'))} title={L('ไม้บรรทัด (Alt+R)', 'Reading ruler (Alt+R)')} className={`p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 ${className}`}><Ruler size={16} /></button>
 }
 
 export function ReadingRuler() {
@@ -55,12 +56,12 @@ export function ReadingRuler() {
       <div className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-auto rounded-md px-1.5 py-1 shadow-lg ring-1 ring-black/20"
         style={{ background: `rgb(${rgb})` }}>
         <span onPointerDown={e => down('move', e)} onPointerMove={move} onPointerUp={up} onDoubleClick={() => setS(p => ({ ...p, x: 0, w: 0 }))}
-          title="จับลากย้าย · ดับเบิลคลิก = ยาวเต็มจอ" className="cursor-grab active:cursor-grabbing text-slate-900 flex items-center"><Hand size={15} /></span>
-        <button type="button" onClick={() => setS(p => ({ ...p, c: p.c + 1 }))} title="เปลี่ยนสี" className="w-3 h-3 rounded-full border border-slate-900/60" style={{ background: `rgb(${COLORS[(s.c + 1) % COLORS.length]})` }} />
-        <button type="button" onClick={() => setS(p => ({ ...p, on: false }))} title="ปิด (Alt+R)" className="text-slate-900"><X size={12} /></button>
+          title={L('จับลากย้าย · ดับเบิลคลิก = ยาวเต็มจอ', 'Drag to move · double-click = full width')} className="cursor-grab active:cursor-grabbing text-slate-900 flex items-center"><Hand size={15} /></span>
+        <button type="button" onClick={() => setS(p => ({ ...p, c: p.c + 1 }))} title={L('เปลี่ยนสี', 'Change color')} className="w-3 h-3 rounded-full border border-slate-900/60" style={{ background: `rgb(${COLORS[(s.c + 1) % COLORS.length]})` }} />
+        <button type="button" onClick={() => setS(p => ({ ...p, on: false }))} title={L('ปิด (Alt+R)', 'Close (Alt+R)')} className="text-slate-900"><X size={12} /></button>
       </div>
       {/* มุมขวาล่าง: ลากปรับยาว/หนา */}
-      <span onPointerDown={e => down('size', e)} onPointerMove={move} onPointerUp={up} title="ลากปรับความยาว / ความหนา"
+      <span onPointerDown={e => down('size', e)} onPointerMove={move} onPointerUp={up} title={L('ลากปรับความยาว / ความหนา', 'Drag to adjust length / thickness')}
         className="absolute -right-1.5 -bottom-1.5 w-3 h-3 rounded-sm pointer-events-auto cursor-nwse-resize shadow" style={{ background: `rgb(${rgb})` }} />
     </div>
   )

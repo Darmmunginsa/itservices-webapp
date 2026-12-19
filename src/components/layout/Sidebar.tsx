@@ -6,6 +6,7 @@ import { ChevronRight, ChevronDown, X } from 'lucide-react'
 import { useAppStore } from '../../store/useAppStore'
 import { useT } from '../../i18n/useT'
 import { PAGES, GROUP_TITLE } from '../../config/pages'
+import { L } from '../../i18n/labels'
 import { cn } from '../../utils/colorUtils'
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -68,7 +69,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           ส่วน "ใช้ตัวไหนอยู่" คือสิ่งที่ต้องบอกได้ตอนแจ้งปัญหา · กดแล้วไปหน้า Diagnostic */}
       <div className="p-3 border-t border-gray-200 dark:border-gray-800 flex items-center gap-1">
         <Link to="/debug" className="flex-1 min-w-0 block px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          title={`${user?.displayName ?? ''}${user?.role ? ` · ${user.role}` : ''} — กดเพื่อเปิดหน้า Diagnostic`}>
+          title={`${user?.displayName ?? ''}${user?.role ? ` · ${user.role}` : ''} — ${L('กดเพื่อเปิดหน้า Diagnostic', 'Click to open Diagnostic')}`}>
           <p className="text-xs font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1.5">Helpdesk v{__APP_VERSION__} <ChannelBadge channel={CURRENT.channel} /></p>
           <p className="text-[10px] text-gray-400 truncate">
             build {__BUILD_DATE__}{__GIT_SHA__ ? ` · ${__GIT_SHA__}` : ''}

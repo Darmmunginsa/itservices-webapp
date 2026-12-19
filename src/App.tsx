@@ -63,6 +63,7 @@ import './styles/hud.css'
 import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
 import ClipView from './pages/ClipView'
+import { L } from './i18n/labels'
 import { ReadingRuler } from './components/common/ReadingRuler'
 
 // map รหัสหน้า → component (คู่กับ PAGES ใน config/pages.ts)
@@ -107,7 +108,7 @@ function AppContent() {
   const isAuthenticated = useIsAuthenticated()
   const { instance, accounts } = useMsal()
   const { user, setUser, isDarkMode, allowedPages, setPermissions, sessionExpired } = useAppStore()
-  const lang = useAppStore(s => s.lang)   // เปลี่ยนภาษา → วาดหน้าใหม่ ให้วันที่/สถานะที่แปลนอก hook เปลี่ยนตาม
+  const lang = useAppStore(s => s.lang)   // เปลี่ยนภาษา → วาดทั้งแอปใหม่ ให้ L() / วันที่ / สถานะ (อ่านภาษานอก hook) เปลี่ยนตาม
   const [calendarOpen, setCalendarOpen] = useState(false)
 
   useEffect(() => {
@@ -282,14 +283,14 @@ function AppContent() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-sm text-gray-500">กำลังโหลดข้อมูล...</p>
+          <p className="text-sm text-gray-500">{L('กำลังโหลดข้อมูล...', 'Loading data...')}</p>
         </div>
       </div>
     )
   }
 
   const routes = (
-    <Routes key={lang}>
+    <Routes>
             {/* หน้าหลัก — เข้าได้เสมอ (เป็นที่ลงจอดเมื่อไม่มีสิทธิ์หน้าอื่น) */}
             <Route path="/" element={<Home />} />
             {/* ปุ่มอนุมัติวันลาในอีเมล — เข้าได้ทุกคนที่ล็อกอิน (หน้าเช็กเองว่าเป็นผู้อนุมัติของคำขอนั้น) */}
@@ -326,7 +327,7 @@ function AppContent() {
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950" style={{ background: 'var(--app-bg)' }}>
+    <div key={lang} className="flex min-h-screen bg-gray-50 dark:bg-gray-950" style={{ background: 'var(--app-bg)' }}>
       <Sidebar />
       <PinnedProjectsDrawer />
       <div className="flex-1 md:ml-56 flex flex-col min-h-screen min-w-0 overflow-x-hidden">
@@ -360,10 +361,10 @@ function AppContent() {
           <button
             onClick={() => setCalendarOpen(true)}
             className="no-print fixed bottom-[4.75rem] right-3 md:bottom-4 md:right-4 z-40 flex items-center gap-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 py-2 shadow-lg hover:shadow-xl transition-shadow text-sm font-medium text-gray-700 dark:text-gray-300"
-            title="เปิดปฏิทิน"
+            title={L('เปิดปฏิทิน', 'Open calendar')}
           >
             <Calendar size={15} className="text-primary-600" />
-            <span className="hidden sm:inline">ปฏิทิน</span>
+            <span className="hidden sm:inline">{L('ปฏิทิน', 'Calendar')}</span>
           </button>
         )}
         <div className="no-print"><CalendarDrawer open={calendarOpen} onClose={() => setCalendarOpen(false)} /></div>

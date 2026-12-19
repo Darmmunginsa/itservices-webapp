@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { uiLocale } from '../utils/dateUtils'
+import { L } from '../i18n/labels'
 import { HudSound } from '../components/common/HudSound'
 import { UnifiedCalendar } from '../components/calendar/UnifiedCalendar'
 import { CalendarDays } from 'lucide-react'
@@ -44,25 +45,25 @@ const ACTIVE = ['Planning', 'Active', 'On Hold']
 const COLOR: Record<Health, string> = { ok: '#22d3ee', warn: '#fbbf24', crit: '#f43f5e' }
 const LABEL: Record<Health, string> = { ok: 'NOMINAL', warn: 'AT RISK', crit: 'CRITICAL' }
 
-const LEFT: { key: Tool; label: string; icon: LucideIcon }[] = [
-  { key: 'mywork', label: 'งานของฉัน', icon: ClipboardList },
-  { key: 'calendar', label: 'ปฏิทิน', icon: CalendarDays },
-  { key: 'overview', label: 'ภาพรวม', icon: LayoutDashboard },
-  { key: 'tasks', label: 'Tasks', icon: ListChecks },
-  { key: 'tickets', label: 'Tickets', icon: Ticket },
-  { key: 'incidents', label: 'Incidents', icon: AlertTriangle },
-  { key: 'notes', label: 'Notes', icon: StickyNote },
-  { key: 'clips', label: 'กระดานจด', icon: Pin },
-  { key: 'links', label: 'Links', icon: Link2 },
+const LEFT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
+  { key: 'mywork', label: 'งานของฉัน', en: 'My Work', icon: ClipboardList },
+  { key: 'calendar', label: 'ปฏิทิน', en: 'Calendar', icon: CalendarDays },
+  { key: 'overview', label: 'ภาพรวม', en: 'Overview', icon: LayoutDashboard },
+  { key: 'tasks', label: 'Tasks', en: 'Tasks', icon: ListChecks },
+  { key: 'tickets', label: 'Tickets', en: 'Tickets', icon: Ticket },
+  { key: 'incidents', label: 'Incidents', en: 'Incidents', icon: AlertTriangle },
+  { key: 'notes', label: 'Notes', en: 'Notes', icon: StickyNote },
+  { key: 'clips', label: 'กระดานจด', en: 'Clipboard', icon: Pin },
+  { key: 'links', label: 'ลิงก์', en: 'Links', icon: Link2 },
 ]
-const RIGHT: { key: Tool; label: string; icon: LucideIcon }[] = [
-  { key: 'comments', label: 'Comment', icon: MessageSquare },
-  { key: 'refs', label: 'อ้างอิง', icon: BookOpen },
-  { key: 'monitor', label: 'Monitor', icon: Radio },
-  { key: 'assets', label: 'อุปกรณ์', icon: Monitor },
-  { key: 'files', label: 'ไฟล์แนบ', icon: Paperclip },
-  { key: 'customers', label: 'ลูกค้า', icon: Users },
-  { key: 'roles', label: 'บทบาท', icon: Theater },
+const RIGHT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
+  { key: 'comments', label: 'ความคิดเห็น', en: 'Comments', icon: MessageSquare },
+  { key: 'refs', label: 'อ้างอิง', en: 'References', icon: BookOpen },
+  { key: 'monitor', label: 'Monitor', en: 'Monitor', icon: Radio },
+  { key: 'assets', label: 'อุปกรณ์', en: 'Assets', icon: Monitor },
+  { key: 'files', label: 'ไฟล์แนบ', en: 'Attachments', icon: Paperclip },
+  { key: 'customers', label: 'ลูกค้า', en: 'Customers', icon: Users },
+  { key: 'roles', label: 'บทบาท', en: 'Roles', icon: Theater },
 ]
 
 function Ring({ value, size = 64, stroke = 5, color = '#22d3ee', children }: { value: number; size?: number; stroke?: number; color?: string; children?: React.ReactNode }) {
@@ -85,7 +86,8 @@ function Ring({ value, size = 64, stroke = 5, color = '#22d3ee', children }: { v
 function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; active: Tool; counts: HudCounts; onPick: (k: Tool) => void; side: 'l' | 'r' }) {
   return (
     <nav className="shrink-0 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto lg:overflow-x-visible py-1.5 px-1.5 -mx-1.5">
-      {items.map(({ key, label, icon: Icon }) => {
+      {items.map(({ key, label: th, en, icon: Icon }) => {
+        const label = L(th, en)
         const on = active === key
         const n = key === 'mywork' || key === 'calendar' ? 0 : counts[key]
         return (
@@ -103,7 +105,7 @@ function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; act
               const work = key === 'tasks' || key === 'tickets' || key === 'incidents'
               const lateN = work ? counts[`${key}Late` as keyof HudCounts] ?? 0 : 0
               const cls = !work ? 'bg-cyan-400 text-slate-950' : lateN ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-950'
-              const tip = !work ? '' : lateN ? `ค้าง ${n} · ${key === 'incidents' ? 'ระดับสูง' : 'เลยกำหนด'} ${lateN}` : `ค้าง ${n}`
+              const tip = !work ? '' : lateN ? L(`ค้าง ${n} · ${key === 'incidents' ? 'ระดับสูง' : 'เลยกำหนด'} ${lateN}`, `${n} open · ${key === 'incidents' ? 'high severity' : 'overdue'} ${lateN}`) : L(`ค้าง ${n}`, `${n} open`)
               return <span title={tip} className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${cls}`}
                 style={lateN ? { boxShadow: '0 0 8px #f43f5e' } : work ? { boxShadow: '0 0 6px rgba(251,191,36,.7)' } : undefined}>
                 {lateN > 0 && <span className="absolute inset-0 rounded-full bg-rose-500 animate-ping opacity-60" />}
@@ -328,8 +330,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
               <ProjectIcon project={sel.p} size={28} className="inline-flex align-middle mr-2" />{sel.p.Title}
               <span className="ml-3 align-middle text-[11px] font-mono tracking-widest" style={{ color: COLOR[sel.health] }}>● {LABEL[sel.health]}</span>
             </h1>
-          ) : <h1 className="text-xl font-bold text-cyan-200">{synced ? 'ไม่มีโครงการที่กำลังดำเนินการ' : 'INITIALIZING…'}</h1>}
-          {sel && <p className="text-[11px] text-cyan-300/60 hud-work truncate">{sel.p.Company || '—'}{isFinite(sel.daysLeft) ? ` · ${sel.daysLeft < 0 ? `เลยกำหนด ${-sel.daysLeft} วัน` : `เหลือ ${sel.daysLeft} วัน`}` : ''} · คืบหน้า {sel.progress}%</p>}
+          ) : <h1 className="text-xl font-bold text-cyan-200">{synced ? L('ไม่มีโครงการที่กำลังดำเนินการ', 'No active projects') : 'INITIALIZING…'}</h1>}
+          {sel && <p className="text-[11px] text-cyan-300/60 hud-work truncate">{sel.p.Company || '—'}{isFinite(sel.daysLeft) ? ` · ${sel.daysLeft < 0 ? L(`เลยกำหนด ${-sel.daysLeft} วัน`, `${-sel.daysLeft} days overdue`) : L(`เหลือ ${sel.daysLeft} วัน`, `${sel.daysLeft} days left`)}` : ''} · {L('คืบหน้า', 'Progress')} {sel.progress}%</p>}
         </div>
         <div className="hidden md:flex gap-4 text-center">
           {[{ k: 'ACTIVE', v: rows.length, c: COLOR.ok }, { k: 'AT RISK', v: warn, c: COLOR.warn }, { k: 'CRITICAL', v: crit, c: COLOR.crit }].map(s => (
@@ -338,13 +340,13 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
         </div>
         {toolbar}
         {/* กระดิ่งอยู่บนแถบหัวของ HUD — หน้าย่อยในแผงซ้อนไม่แสดงซ้ำ */}
-        <div className="flex items-center rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 font-mono text-xs" title="ขนาดตัวอักษรในพื้นที่ทำงาน">
+        <div className="flex items-center rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 font-mono text-xs" title={L('ขนาดตัวอักษรในพื้นที่ทำงาน', 'Workspace text size')}>
           <button type="button" onClick={() => stepZoom(-1)} disabled={zoom === ZOOMS[0]} className="px-2 py-1.5 hover:text-white disabled:opacity-30">A−</button>
-          <button type="button" onClick={() => { setZoom(1); localStorage.setItem('hudZoom', '1') }} className="px-1 py-1.5 tabular-nums hover:text-white" title="กลับเป็น 100%">{Math.round(zoom * 100)}%</button>
+          <button type="button" onClick={() => { setZoom(1); localStorage.setItem('hudZoom', '1') }} className="px-1 py-1.5 tabular-nums hover:text-white" title={L('กลับเป็น 100%', 'Reset to 100%')}>{Math.round(zoom * 100)}%</button>
           <button type="button" onClick={() => stepZoom(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} className="px-2 py-1.5 text-sm hover:text-white disabled:opacity-30">A+</button>
         </div>
         <div className="flex items-center gap-1 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 pr-1"><HudSound root={root} /><RulerButton /><NotificationBell /><ProfileMenu /></div>
-        <button type="button" onClick={toggleFull} title={full ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ'}
+        <button type="button" onClick={toggleFull} title={full ? L('ออกจากเต็มจอ (Esc)', 'Exit full screen (Esc)') : L('เต็มจอ', 'Full screen')}
           className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]">
           {full ? <Minimize2 size={16} /> : <Expand size={16} />}
         </button>
@@ -363,7 +365,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
               <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-slate-950 text-cyan-200 font-mono text-[11px] tracking-wider border-b border-cyan-400/40">
                 <span className="hud-blink text-cyan-400">●</span>
                 <span className="truncate flex-1">{peekOpen}</span>
-                <button type="button" onClick={() => setPeek(null)} title="ปิด (กลับไปที่โครงการ)" className="p-1 hover:text-white"><X size={16} /></button>
+                <button type="button" onClick={() => setPeek(null)} title={L('ปิด (กลับไปที่โครงการ)', 'Close (back to project)')} className="p-1 hover:text-white"><X size={16} /></button>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto"><div style={{ zoom }}>
                 <Routes location={peekLoc}>
@@ -382,7 +384,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             ? <UnifiedCalendar />
             : sel
             ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool} onCounts={onCounts} />
-            : <p className="text-center text-gray-400 py-20">{synced ? 'เลือกโครงการจากแถบด้านล่าง' : 'กำลังโหลด…'}</p>}
+            : <p className="text-center text-gray-400 py-20">{synced ? L('เลือกโครงการจากแถบด้านล่าง', 'Pick a project from the bar below') : L('กำลังโหลด…', 'Loading…')}</p>}
           </div></div>
         </main>
         <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { setPeek(null); pick({ tool: k }) }} side="r" />
@@ -392,16 +394,16 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
       <div className="relative shrink-0">
         <label className="absolute left-10 top-1/2 -translate-y-1/2 z-10 w-60 flex items-center gap-2 rounded-md border border-cyan-400/40 bg-slate-950/90 px-2.5 py-2 focus-within:border-cyan-300 focus-within:shadow-[0_0_12px_rgba(34,211,238,.4)]">
           <Search size={14} className="text-cyan-400 shrink-0" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="ค้นหาโครงการ / บริษัท"
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder={L('ค้นหาโครงการ / บริษัท', 'Search project / company')}
             className="w-full bg-transparent text-xs text-cyan-50 placeholder:text-cyan-400/50 outline-none font-sans" />
-          {q && <button type="button" onClick={() => setQ('')} aria-label="ล้าง" className="text-cyan-400 hover:text-white"><X size={13} /></button>}
+          {q && <button type="button" onClick={() => setQ('')} aria-label={L('ล้าง', 'Clear')} className="text-cyan-400 hover:text-white"><X size={13} /></button>}
           <span className="text-[10px] text-cyan-400/60 tabular-nums">{shown.length}</span>
         </label>
-        <button type="button" onClick={() => slide(-1)} aria-label="เลื่อนซ้าย"
+        <button type="button" onClick={() => slide(-1)} aria-label={L('เลื่อนซ้าย', 'Scroll left')}
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-16 rounded-r-md bg-slate-950/80 border border-cyan-400/30 text-cyan-300 hover:text-white flex items-center justify-center"><ChevronLeft size={18} /></button>
         <div ref={strip} onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}
           className={`hud-strip flex gap-3 overflow-x-auto pl-[17.5rem] pr-10 pt-3 pb-2 select-none ${dragging ? 'cursor-grabbing hud-dragging' : 'cursor-grab'}`}>
-          {shown.length === 0 && <p className="self-center text-xs text-cyan-400/60 px-4">ไม่พบโครงการที่ตรงกับ “{q}”</p>}
+          {shown.length === 0 && <p className="self-center text-xs text-cyan-400/60 px-4">{L(`ไม่พบโครงการที่ตรงกับ “${q}”`, `No projects match “${q}”`)}</p>}
           {shown.map(r => {
             const on = r.p.id === sel?.p.id
             const c = COLOR[r.health]
@@ -433,8 +435,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
                 )}
                 <div className="flex gap-2.5 mt-1.5 text-[10px] text-cyan-300/70">
                   <span style={{ color: c }}>{LABEL[r.health]}</span>
-                  <span>งาน {r.open}</span>
-                  {r.overdue > 0 && <span className="text-amber-300">เลย {r.overdue}</span>}
+                  <span>{L('งาน', 'Tasks')} {r.open}</span>
+                  {r.overdue > 0 && <span className="text-amber-300">{L('เลย', 'Late')} {r.overdue}</span>}
                   {r.inc > 0 && <span className="text-rose-300">INC {r.inc}</span>}
                   {isFinite(r.daysLeft) && <span className="ml-auto">{r.daysLeft < 0 ? <b className="text-rose-400">-{-r.daysLeft}d</b> : `${r.daysLeft}d`}</span>}
                 </div>
@@ -442,7 +444,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             )
           })}
         </div>
-        <button type="button" onClick={() => slide(1)} aria-label="เลื่อนขวา"
+        <button type="button" onClick={() => slide(1)} aria-label={L('เลื่อนขวา', 'Scroll right')}
           className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-16 rounded-l-md bg-slate-950/80 border border-cyan-400/30 text-cyan-300 hover:text-white flex items-center justify-center"><ChevronRight size={18} /></button>
       </div>
     </div>

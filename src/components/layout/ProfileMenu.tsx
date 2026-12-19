@@ -4,23 +4,24 @@ import { useAppStore } from '../../store/useAppStore'
 import type { AccentColor } from '../../store/useAppStore'
 import { useAuth } from '../../hooks/useAuth'
 import { useT } from '../../i18n/useT'
+import { L } from '../../i18n/labels'
 
-const ACCENT_OPTIONS: { value: AccentColor; bg: string; label: string }[] = [
-  { value: 'blue',   bg: '#0F4C81', label: 'Blue'   },
-  { value: 'teal',   bg: '#0d9488', label: 'Teal'   },
-  { value: 'violet', bg: '#7c3aed', label: 'Violet' },
-  { value: 'rose',   bg: '#e11d48', label: 'Rose'   },
-  { value: 'amber',  bg: '#d97706', label: 'Amber'  },
+const ACCENT_OPTIONS: { value: AccentColor; bg: string; label: string; th: string }[] = [
+  { value: 'blue',   bg: '#0F4C81', label: 'Blue', th: 'น้ำเงิน' },
+  { value: 'teal',   bg: '#0d9488', label: 'Teal', th: 'เขียวหัวเป็ด' },
+  { value: 'violet', bg: '#7c3aed', label: 'Violet', th: 'ม่วง' },
+  { value: 'rose',   bg: '#e11d48', label: 'Rose', th: 'ชมพูกุหลาบ' },
+  { value: 'amber',  bg: '#d97706', label: 'Amber', th: 'อำพัน' },
 ]
 
 // ธีมสำเร็จรูป — ชุดสีที่เข้ากันแล้ว กดทีเดียวจบ (ไม่ต้องจับคู่สีพื้น/การ์ดเอง)
-const PRESETS: { name: string; dark: boolean; accent: AccentColor; bg: string | null; card: string | null; preview: { bg: string; card: string } }[] = [
-  { name: 'คลาสสิก',   dark: false, accent: 'blue',   bg: null,      card: null,      preview: { bg: '#f8fafc', card: '#ffffff' } },
-  { name: 'มินต์',      dark: false, accent: 'teal',   bg: '#eef8f6', card: null,      preview: { bg: '#eef8f6', card: '#ffffff' } },
-  { name: 'ลาเวนเดอร์', dark: false, accent: 'violet', bg: '#f4f2fb', card: null,      preview: { bg: '#f4f2fb', card: '#ffffff' } },
-  { name: 'มิดไนต์',    dark: true,  accent: 'teal',   bg: null,      card: null,      preview: { bg: '#030712', card: '#111827' } },
-  { name: 'โอเชียน',    dark: true,  accent: 'blue',   bg: '#0a1628', card: '#10223a', preview: { bg: '#0a1628', card: '#10223a' } },
-  { name: 'กราไฟต์',    dark: true,  accent: 'amber',  bg: '#0f0f10', card: '#1b1b1d', preview: { bg: '#0f0f10', card: '#1b1b1d' } },
+const PRESETS: { name: string; en: string; dark: boolean; accent: AccentColor; bg: string | null; card: string | null; preview: { bg: string; card: string } }[] = [
+  { name: 'คลาสสิก', en: 'Classic',   dark: false, accent: 'blue',   bg: null,      card: null,      preview: { bg: '#f8fafc', card: '#ffffff' } },
+  { name: 'มินต์', en: 'Mint',      dark: false, accent: 'teal',   bg: '#eef8f6', card: null,      preview: { bg: '#eef8f6', card: '#ffffff' } },
+  { name: 'ลาเวนเดอร์', en: 'Lavender', dark: false, accent: 'violet', bg: '#f4f2fb', card: null,      preview: { bg: '#f4f2fb', card: '#ffffff' } },
+  { name: 'มิดไนต์', en: 'Midnight',    dark: true,  accent: 'teal',   bg: null,      card: null,      preview: { bg: '#030712', card: '#111827' } },
+  { name: 'โอเชียน', en: 'Ocean',    dark: true,  accent: 'blue',   bg: '#0a1628', card: '#10223a', preview: { bg: '#0a1628', card: '#10223a' } },
+  { name: 'กราไฟต์', en: 'Graphite',    dark: true,  accent: 'amber',  bg: '#0f0f10', card: '#1b1b1d', preview: { bg: '#0f0f10', card: '#1b1b1d' } },
 ]
 
 export function ProfileMenu() {
@@ -66,22 +67,22 @@ export function ProfileMenu() {
           {/* Theme controls — โหมด · ธีมสำเร็จรูป · สีหลัก · (ปรับแต่งเองซ่อนไว้) */}
           <div className="px-4 py-3 space-y-3">
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5 text-xs">
-              {([[false, 'สว่าง', Sun], [true, 'มืด', Moon]] as const).map(([d, label, Icon]) => (
+              {([[false, 'สว่าง', 'Light', Sun], [true, 'มืด', 'Dark', Moon]] as const).map(([d, label, en, Icon]) => (
                 <button key={label} type="button" onClick={() => { if (isDarkMode !== d) toggleDarkMode() }}
                   className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-medium transition ${isDarkMode === d ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
-                  <Icon size={13} /> {label}
+                  <Icon size={13} /> {L(label, en)}
                 </button>
               ))}
             </div>
 
             <div>
-              <p className="text-[11px] text-gray-400 mb-1.5">ธีมสำเร็จรูป</p>
+              <p className="text-[11px] text-gray-400 mb-1.5">{L('ธีมสำเร็จรูป', 'Theme presets')}</p>
               <div className="grid grid-cols-3 gap-1.5">
                 {PRESETS.map(pr => {
                   const on = isDarkMode === pr.dark && !customAccent && accentColor === pr.accent && (customBg ?? null) === pr.bg && (cardBg ?? null) === pr.card
                   const acc = ACCENT_OPTIONS.find(o => o.value === pr.accent)!.bg
                   return (
-                    <button key={pr.name} type="button" title={pr.name}
+                    <button key={pr.name} type="button" title={L(pr.name, pr.en)}
                       onClick={() => {
                         if (isDarkMode !== pr.dark) toggleDarkMode()
                         setCustomAccent(null); setAccentColor(pr.accent); setCustomBg(pr.bg); setCardStyle(pr.card, pr.card ? 92 : 100)
@@ -94,7 +95,7 @@ export function ProfileMenu() {
                           <div className="h-1 w-1/2 rounded-full opacity-40" style={{ background: pr.dark ? '#fff' : '#000' }} />
                         </div>
                       </div>
-                      <p className="mt-1 text-[10px] text-gray-600 dark:text-gray-300 truncate">{pr.name}</p>
+                      <p className="mt-1 text-[10px] text-gray-600 dark:text-gray-300 truncate">{L(pr.name, pr.en)}</p>
                     </button>
                   )
                 })}
@@ -105,7 +106,7 @@ export function ProfileMenu() {
               <p className="text-[11px] text-gray-400 mb-1.5">{t('profile.accent')}</p>
               <div className="flex items-center gap-2">
                 {ACCENT_OPTIONS.map(opt => (
-                  <button key={opt.value} title={opt.label}
+                  <button key={opt.value} title={L(opt.th, opt.label)}
                     onClick={() => { setCustomAccent(null); setAccentColor(opt.value) }}
                     className="w-6 h-6 rounded-full transition-transform hover:scale-110 focus:outline-none"
                     style={{ backgroundColor: opt.bg, boxShadow: (!customAccent && accentColor === opt.value) ? `0 0 0 2px ${isDarkMode ? '#111827' : '#fff'}, 0 0 0 4px ${opt.bg}` : undefined }} />
@@ -120,7 +121,7 @@ export function ProfileMenu() {
 
             <div>
               <button type="button" onClick={() => setAdv(v => !v)} className="w-full flex items-center justify-between text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <span>ปรับแต่งเอง (พื้นหลัง / การ์ด)</span><ChevronDown size={13} className={`transition-transform ${adv ? 'rotate-180' : ''}`} />
+                <span>{L('ปรับแต่งเอง (พื้นหลัง / การ์ด)', 'Customize (background / card)')}</span><ChevronDown size={13} className={`transition-transform ${adv ? 'rotate-180' : ''}`} />
               </button>
               {adv && (
                 <div className="mt-2 space-y-2 rounded-lg bg-gray-50 dark:bg-gray-800/60 p-2.5">
@@ -143,7 +144,7 @@ export function ProfileMenu() {
                   )}
                   {(customAccent || customBg || cardBg) && (
                     <button type="button" onClick={() => { setCustomAccent(null); setCustomBg(null); setCardStyle(null, 100) }}
-                      className="w-full rounded-md border border-gray-200 dark:border-gray-700 py-1 text-[11px] text-gray-500 hover:text-red-500 hover:border-red-300">{t('pm.reset')} สีทั้งหมด</button>
+                      className="w-full rounded-md border border-gray-200 dark:border-gray-700 py-1 text-[11px] text-gray-500 hover:text-red-500 hover:border-red-300">{t('pm.reset')} {L('สีทั้งหมด', 'all colors')}</button>
                   )}
                 </div>
               )}
@@ -167,15 +168,15 @@ export function ProfileMenu() {
           {/* พลุตอนปิดงาน — ตั้งต้นเปิดไว้ ใครไม่ไหวปิดได้ตรงนี้ ไม่ต้องไปแก้ค่าเครื่อง */}
           <div className="border-t border-gray-100 dark:border-gray-800 px-3 py-2.5">
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <span className="text-xs font-medium text-gray-600 dark:text-gray-400">🎆 พลุตอนปิดงาน</span>
+              <span className="text-xs font-medium text-gray-600 dark:text-gray-400">🎆 {L('พลุตอนปิดงาน', 'Fireworks on completion')}</span>
               <button type="button" onClick={celebrate}
-                className="text-[11px] text-primary-600 hover:underline">ลองดู</button>
+                className="text-[11px] text-primary-600 hover:underline">{L('ลองดู', 'Try it')}</button>
             </div>
             <div className="flex gap-1">
               {([
-                { v: 'always', label: 'เปิด' },
-                { v: 'auto', label: 'ตามเครื่อง' },
-                { v: 'off', label: 'ปิด' },
+                { v: 'always', label: L('เปิด', 'On') },
+                { v: 'auto', label: L('ตามเครื่อง', 'System') },
+                { v: 'off', label: L('ปิด', 'Off') },
               ] as const).map(o => (
                 <button key={o.v} type="button" onClick={() => setCelebrationFx(o.v)}
                   className={`flex-1 px-2 py-1 rounded-lg text-[11px] transition-colors ${celebrationFx === o.v ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700'}`}>

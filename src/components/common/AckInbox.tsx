@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { label } from '../../i18n/labels'
+import { label, L } from '../../i18n/labels'
 import { Link } from 'react-router-dom'
 import { Inbox, Check, AlertTriangle, Ticket as TicketIcon, ListChecks } from 'lucide-react'
 import { Card } from './Card'
@@ -41,7 +41,7 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
     try {
       await spUpdate(row.listName, row.id, ackPayload(user.displayName))
       onAcked(row)
-      addToast('success', `รับงาน "${row.title}" แล้ว`)
+      addToast('success', L(`รับงาน "${row.title}" แล้ว`, `Accepted "${row.title}"`))
 
       // แจ้งคนที่มอบหมายมา — ถ้าไม่บอก เขาจะไม่รู้เลยว่างานถึงมือแล้วหรือยัง
       const res = await notifyAcknowledged({
@@ -53,7 +53,7 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
       const msg = res.sent ? null : ackFailMessage(res.reason, res.detail)
       if (msg) addToast('error', msg)
     } catch {
-      addToast('error', 'รับงานไม่สำเร็จ')
+      addToast('error', L('รับงานไม่สำเร็จ', 'Could not accept'))
     } finally { setBusy(null) }
   }
 
@@ -61,12 +61,12 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
   if (compact) {
     if (loading) return null
     if (rows.length === 0) return (
-      <p className="flex items-center gap-1.5 text-xs text-gray-400"><Inbox size={13} /> รอรับงาน · <Check size={13} className="text-green-500" /> ไม่มีงานรอรับ</p>
+      <p className="flex items-center gap-1.5 text-xs text-gray-400"><Inbox size={13} /> {L('รอรับงาน', 'Awaiting acceptance')} · <Check size={13} className="text-green-500" /> {L('ไม่มีงานรอรับ', 'Nothing to accept')}</p>
     )
     return (
       <div className="rounded-xl border border-primary-500/40 p-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-100 mb-1.5 px-1">
-          <Inbox size={13} className="text-primary-500" /> รอรับงาน
+          <Inbox size={13} className="text-primary-500" /> {L('รอรับงาน', 'Awaiting acceptance')}
           <span className="text-[10px] px-1.5 rounded-full bg-primary-600 text-white">{rows.length}</span>
         </p>
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -75,11 +75,11 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
               <span className="shrink-0">{ICON[r.kind]}</span>
               <div className="min-w-0 flex-1">
                 <Link to={r.link} state={{ from: '/my-work' }} className="block truncate text-xs font-medium text-gray-100 hover:text-primary-500" title={r.title}>{r.title}</Link>
-                <p className="truncate text-[10px] text-gray-400">{r.from ? `จาก ${r.from}` : r.kind}{r.due ? ` · กำหนด ${formatDate(r.due)}` : ''}</p>
+                <p className="truncate text-[10px] text-gray-400">{r.from ? L(`จาก ${r.from}`, `From ${r.from}`) : r.kind}{r.due ? ` · ${L('กำหนด', 'Due')} ${formatDate(r.due)}` : ''}</p>
               </div>
               <button type="button" onClick={() => accept(r)} disabled={busy === r.key}
                 className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary-600 text-white text-[11px] font-medium hover:bg-primary-700 disabled:opacity-50">
-                <Check size={12} /> {busy === r.key ? '...' : 'รับ'}
+                <Check size={12} /> {busy === r.key ? '...' : L('รับ', 'Accept')}
               </button>
             </div>
           ))}
@@ -92,7 +92,7 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
     <Card className="lg:sticky lg:top-4">
       <div className="flex items-center gap-2 mb-3">
         <Inbox size={16} className="text-primary-600" />
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">รอรับงาน</h3>
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{L('รอรับงาน', 'Awaiting acceptance')}</h3>
         {rows.length > 0 && (
           <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-primary-600 text-white font-semibold">
             {rows.length}
@@ -101,12 +101,12 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-400 py-8 text-center">กำลังโหลด...</p>
+        <p className="text-sm text-gray-400 py-8 text-center">{L('กำลังโหลด...', 'Loading...')}</p>
       ) : rows.length === 0 ? (
         <div className="text-center py-10 text-gray-400">
           <Check size={24} className="mx-auto mb-2 opacity-40" />
-          <p className="text-sm">ไม่มีงานรอรับ</p>
-          <p className="text-xs mt-0.5">งานที่คนอื่นมอบหมายมาจะมาจ่อที่นี่ก่อน</p>
+          <p className="text-sm">{L('ไม่มีงานรอรับ', 'Nothing to accept')}</p>
+          <p className="text-xs mt-0.5">{L('งานที่คนอื่นมอบหมายมาจะมาจ่อที่นี่ก่อน', 'Work assigned to you by others lands here first')}</p>
         </div>
       ) : (
         <div className="space-y-2 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto pr-0.5">
@@ -121,18 +121,18 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
                     {r.title}
                   </Link>
                   <p className="text-xs text-gray-400 mt-0.5 truncate">
-                    {r.from ? `จาก ${r.from}` : 'ไม่ทราบผู้มอบหมาย'}
+                    {r.from ? L(`จาก ${r.from}`, `From ${r.from}`) : L('ไม่ทราบผู้มอบหมาย', 'Unknown assigner')}
                     {r.created && ` · ${timeAgo(r.created)}`}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500">{r.kind}</span>
                     {r.tag && <Badge className={`${getSeverityColor(r.tag)} !text-[10px] !px-1.5 !py-0`}>{label(r.tag)}</Badge>}
-                    {r.due && <span className="text-[10px] text-gray-400">กำหนด {formatDate(r.due)}</span>}
+                    {r.due && <span className="text-[10px] text-gray-400">{L('กำหนด', 'Due')} {formatDate(r.due)}</span>}
                   </div>
                 </div>
                 <button type="button" onClick={() => accept(r)} disabled={busy === r.key}
                   className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-medium hover:bg-primary-700 disabled:opacity-50 transition-colors">
-                  <Check size={13} /> {busy === r.key ? '...' : 'รับงาน'}
+                  <Check size={13} /> {busy === r.key ? '...' : L('รับงาน', 'Accept')}
                 </button>
               </div>
             </div>

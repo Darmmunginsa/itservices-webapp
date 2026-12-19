@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { sanitizeHtml } from '../../utils/sanitizeDom'
+import { L } from '../../i18n/labels'
 
 interface Props {
   html: string
@@ -28,8 +29,8 @@ export function RichHtml({ html, className = '' }: Props) {
       />
       {clean.droppedImages > 0 && (
         <p className="mt-1 text-[11px] text-gray-400">
-          มีรูป {clean.droppedImages} รูปในเนื้อหาที่คัดลอกมาไม่ได้ (อยู่ในเครื่องหรือกล่องเมลของผู้วาง) —
-          ถ้าจำเป็นให้แนบเป็นไฟล์
+          {L(`มีรูป ${clean.droppedImages} รูปในเนื้อหาที่คัดลอกมาไม่ได้ (อยู่ในเครื่องหรือกล่องเมลของผู้วาง) — ถ้าจำเป็นให้แนบเป็นไฟล์`,
+            `${clean.droppedImages} image(s) in the pasted content couldn't be copied (stored on the sender's device or mailbox) — attach them as files if needed`)}
         </p>
       )}
     </div>

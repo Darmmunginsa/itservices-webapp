@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { label } from '../i18n/labels'
+import { label, L } from '../i18n/labels'
 import { Link } from 'react-router-dom'
 import { RefreshCw, CheckCircle2, Trash2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -90,26 +90,26 @@ export default function Tracking() {
       if (latestStatus !== item.Status) {
         await spUpdate('HD_Tracking', item.id, { Status: latestStatus })
       }
-      addToast('success', `Sync แล้ว: ${latestStatus}`)
+      addToast('success', L(`Sync แล้ว: ${label(latestStatus)}`, `Synced: ${label(latestStatus)}`))
       load()
-    } catch { addToast('error', 'Sync ไม่สำเร็จ') }
+    } catch { addToast('error', L('Sync ไม่สำเร็จ', 'Sync failed')) }
   }
 
   async function acknowledge(item: TrackingItem) {
     try {
       await spUpdate('HD_Tracking', item.id, { IsAcknowledged: true })
       setItems(prev => prev.map(i => i.id === item.id ? { ...i, IsAcknowledged: true } : i))
-      addToast('success', 'รับทราบแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('รับทราบแล้ว', 'Acknowledged'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   async function removeTracking(item: TrackingItem) {
-    if (!window.confirm('หยุดติดตามรายการนี้?')) return
+    if (!window.confirm(L('หยุดติดตามรายการนี้?', 'Stop tracking this item?'))) return
     try {
       await spDelete('HD_Tracking', item.id)
       setItems(prev => prev.filter(i => i.id !== item.id))
-      addToast('success', 'ลบออกจาก Tracking แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบออกจาก Tracking แล้ว', 'Removed from Tracking'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   const submitted = submittedByMe(subRows, user?.email ?? '', { hideDone: subHideDone, kind: subKind })
@@ -123,42 +123,42 @@ export default function Tracking() {
 
   return (
     <div>
-      <Header title="My Tracking" />
+      <Header title={L('งานที่ติดตาม', 'My Tracking')} />
       <div className="p-4 md:p-6 space-y-6">
 
         {/* ── งานที่ฉันแจ้ง / มอบหมายไป ── */}
         <section className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">งานที่ฉันแจ้ง / มอบหมายไป</h2>
-            <span className="text-xs text-gray-400">ตามได้เลย ไม่ต้องกด Track</span>
+            <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">{L('งานที่ฉันแจ้ง / มอบหมายไป', 'Work I submitted / assigned')}</h2>
+            <span className="text-xs text-gray-400">{L('ตามได้เลย ไม่ต้องกด Track', 'Followed automatically, no need to Track')}</span>
             {/* ตัวเลขบอกว่าค้างที่ขั้นไหน — สิ่งที่คนสั่งงานอยากรู้ก่อนอ่านรายการ */}
             <div className="ml-auto flex flex-wrap gap-1.5 text-[11px]">
-              {summary.unassigned > 0 && <Badge className={TONE.orange}>ยังไม่มีผู้รับผิดชอบ {summary.unassigned}</Badge>}
-              {summary.waitingAck > 0 && <Badge className={TONE.amber}>รอรับงาน {summary.waitingAck}</Badge>}
-              <Badge className={TONE.blue}>กำลังทำ {summary.inProgress}</Badge>
-              <Badge className={TONE.green}>เสร็จแล้ว {summary.done}</Badge>
+              {summary.unassigned > 0 && <Badge className={TONE.orange}>{L('ยังไม่มีผู้รับผิดชอบ', 'Unassigned')} {summary.unassigned}</Badge>}
+              {summary.waitingAck > 0 && <Badge className={TONE.amber}>{L('รอรับงาน', 'Awaiting acceptance')} {summary.waitingAck}</Badge>}
+              <Badge className={TONE.blue}>{L('กำลังทำ', 'In progress')} {summary.inProgress}</Badge>
+              <Badge className={TONE.green}>{L('เสร็จแล้ว', 'Done')} {summary.done}</Badge>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 items-center">
             <select value={subKind} onChange={e => setSubKind(e.target.value as WorkKind | '')}
               className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
-              <option value="">ทุกประเภท</option>
+              <option value="">{L('ทุกประเภท', 'All types')}</option>
               <option value="ticket">Ticket</option>
               <option value="incident">Incident</option>
               <option value="task">Task</option>
             </select>
             <label className="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer">
               <input type="checkbox" checked={subHideDone} onChange={e => setSubHideDone(e.target.checked)} className="rounded" />
-              ซ่อนที่เสร็จแล้ว
+              {L('ซ่อนที่เสร็จแล้ว', 'Hide completed')}
             </label>
-            <Button size="sm" variant="outline" onClick={loadSubmitted}><RefreshCw size={14} /> Refresh</Button>
+            <Button size="sm" variant="outline" onClick={loadSubmitted}><RefreshCw size={14} /> {L('รีเฟรช', 'Refresh')}</Button>
           </div>
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden">
             {subLoading
               ? Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} />)
               : submitted.length === 0
                 ? <p className="text-center text-sm text-gray-400 py-10">
-                    {subAll.length === 0 ? 'ยังไม่มีงานที่คุณแจ้งหรือมอบหมายให้คนอื่น' : 'ไม่มีรายการตามตัวกรองนี้'}
+                    {subAll.length === 0 ? L('ยังไม่มีงานที่คุณแจ้งหรือมอบหมายให้คนอื่น', "You haven't submitted or assigned any work to others yet") : L('ไม่มีรายการตามตัวกรองนี้', 'No items match this filter')}
                   </p>
                 : submitted.map(r => {
                     const p = progressLabel(r)
@@ -174,9 +174,9 @@ export default function Tracking() {
                             <span className="font-mono">{r.ref}</span>
                             {r.projectName && <span>· {r.projectName}</span>}
                             <span>· {r.assignedName || r.assignedEmail
-                              ? `ผู้รับผิดชอบ: ${r.assignedName || r.assignedEmail}`
-                              : <span className="text-orange-500">ยังไม่ assign</span>}</span>
-                            {r.due && <span>· กำหนด {formatDate(r.due)}</span>}
+                              ? L(`ผู้รับผิดชอบ: ${r.assignedName || r.assignedEmail}`, `Assignee: ${r.assignedName || r.assignedEmail}`)
+                              : <span className="text-orange-500">{L('ยังไม่ assign', 'Not assigned')}</span>}</span>
+                            {r.due && <span>· {L('กำหนด', 'Due')} {formatDate(r.due)}</span>}
                           </div>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
@@ -190,13 +190,13 @@ export default function Tracking() {
             }
           </div>
           <p className="text-xs text-gray-400">
-            แสดง {submitted.length} จาก {subAll.length} รายการ · งานที่มอบหมายให้ตัวเองไม่นับ (อยู่ในหน้างานของฉันแล้ว)
+            {L(`แสดง ${submitted.length} จาก ${subAll.length} รายการ · งานที่มอบหมายให้ตัวเองไม่นับ (อยู่ในหน้างานของฉันแล้ว)`, `Showing ${submitted.length} of ${subAll.length} items · self-assigned work is excluded (it's in My Work)`)}
           </p>
         </section>
 
         {/* ── รายการที่กด Track เอง ── */}
         <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">รายการที่ติดตามเอง</h2>
+        <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">{L('รายการที่ติดตามเอง', 'Items I track')}</h2>
         <div className="flex flex-wrap gap-2 items-center">
           <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}
             className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
@@ -211,7 +211,7 @@ export default function Tracking() {
             <option value="yes">{tr('tracking.acked')}</option>
             <option value="no">{tr('tracking.notAcked')}</option>
           </select>
-          <Button size="sm" variant="outline" onClick={load}><RefreshCw size={14} /> Refresh</Button>
+          <Button size="sm" variant="outline" onClick={load}><RefreshCw size={14} /> {L('รีเฟรช', 'Refresh')}</Button>
         </div>
 
         <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden">
@@ -231,7 +231,7 @@ export default function Tracking() {
                       </Link>
                       <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
                         <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{item.TrackingType}</Badge>
-                        <span>Assigned: {item.AssignedTo}</span>
+                        <span>{L('ผู้รับผิดชอบ', 'Assigned')}: {item.AssignedTo}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">

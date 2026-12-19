@@ -14,6 +14,7 @@ import { Modal } from '../common/Modal'
 import { Button } from '../common/Button'
 import { OptionSelect } from '../common/OptionSelect'
 import { useT } from '../../i18n/useT'
+import { L, label } from '../../i18n/labels'
 
 // mapping ภาษาอังกฤษ ↔ ไทย (รองรับข้อมูลเก่าที่กรอกเป็นอังกฤษ)
 const LEAVE_TYPE_ALIASES: Record<string, string[]> = {
@@ -151,7 +152,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
     // ผู้อนุมัติถูกกำหนดโดย Admin (ApproverEmail ใน profile ของผู้ใช้)
     const myProfile = agents.find(a => (a.EmailText ?? '').toLowerCase() === user.email.toLowerCase())
     const approverEmail = myProfile?.ApproverEmail
-    if (!approverEmail) { addToast('error', 'ยังไม่ได้กำหนดผู้อนุมัติของคุณ กรุณาติดต่อ Admin'); return }
+    if (!approverEmail) { addToast('error', L('ยังไม่ได้กำหนดผู้อนุมัติของคุณ กรุณาติดต่อ Admin', 'No approver is set for you. Please contact an Admin.')); return }
     const selfApprove = approverEmail === SELF_APPROVE
     // รายการวันลา: โหมดเลือกอิสระ = ใช้วันที่ติ๊กไว้ ; โหมดปกติ = ช่วง start..endDate
     let days: Date[]
@@ -159,14 +160,14 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       days = [...pickedDays].sort().map(s => new Date(s))
     } else {
       const endDay = leaveForm.endDate ? new Date(leaveForm.endDate) : selectedDay
-      if (endDay < selectedDay) { addToast('error', 'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม'); return }
+      if (endDay < selectedDay) { addToast('error', L('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม', 'End date cannot be before the start date')); return }
       days = eachDayOfInterval({ start: selectedDay, end: endDay })
     }
     if (days.length === 0) return
     // ต้องมีโควต้าของประเภทนั้น และวันคงเหลือพอ — ไม่งั้นไม่ให้ส่ง
     const b = balance.find(x => x.type === leaveForm.leaveType) ?? balance.find(x => leaveTypeMatch(leaveForm.leaveType, x.type))
-    if (!b || b.quota <= 0) { addToast('error', `ไม่มีโควต้าวันลาประเภท "${leaveForm.leaveType}" — ติดต่อ Admin ให้กำหนดโควต้าก่อน`); return }
-    if (b.remaining < days.length) { addToast('error', `วันลา "${leaveForm.leaveType}" คงเหลือ ${Math.max(0, b.remaining)} วัน แต่ขอลา ${days.length} วัน — ส่งคำขอไม่ได้`); return }
+    if (!b || b.quota <= 0) { addToast('error', L(`ไม่มีโควต้าวันลาประเภท "${leaveForm.leaveType}" — ติดต่อ Admin ให้กำหนดโควต้าก่อน`, `No quota for leave type "${label(leaveForm.leaveType)}" — ask an Admin to set one first`)); return }
+    if (b.remaining < days.length) { addToast('error', L(`วันลา "${leaveForm.leaveType}" คงเหลือ ${Math.max(0, b.remaining)} วัน แต่ขอลา ${days.length} วัน — ส่งคำขอไม่ได้`, `Only ${Math.max(0, b.remaining)} day(s) of "${label(leaveForm.leaveType)}" left but ${days.length} requested — cannot submit`)); return }
     setSaving(true)
     try {
       const approver  = agents.find(a => a.EmailText === approverEmail)
@@ -240,9 +241,9 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
         if (made?.id) leaveIds.push(made.id)
       }
       if (selfApprove) {
-        addToast('success', `บันทึกการลา ${rangeLabel} (${days.length} วัน) แล้ว (ไม่ต้องขออนุมัติ)`)
+        addToast('success', L(`บันทึกการลา ${rangeLabel} (${days.length} วัน) แล้ว (ไม่ต้องขออนุมัติ)`, `Leave saved: ${rangeLabel} (${days.length} days) — no approval needed`))
       } else if (flowMode) {
-        addToast('success', `ส่งคำขอลา ${rangeLabel} (${days.length} วัน) แล้ว — ผู้อนุมัติจะได้รับคำขอทางอีเมล/Teams`)
+        addToast('success', L(`ส่งคำขอลา ${rangeLabel} (${days.length} วัน) แล้ว — ผู้อนุมัติจะได้รับคำขอทางอีเมล/Teams`, `Leave request sent: ${rangeLabel} (${days.length} days) — your approver will get it by email/Teams`))
       } else {
         // ส่ง email แจ้งผู้อนุมัติ (ฉบับเดียว สรุปช่วงวัน)
         // เดิมยิงแล้วไม่รอผล — ถ้ายังไม่ได้ตั้งผู้อนุมัติ หรือ template หาย
@@ -260,11 +261,11 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
           leave_note:     leaveForm.reason,
         }, [approverEmail])
         if (!approverEmail) {
-          addToast('error', `บันทึกคำขอลา ${rangeLabel} แล้ว แต่ยังไม่ได้ตั้งผู้อนุมัติ — ไม่มีใครได้รับแจ้ง ให้ Admin ตั้งผู้อนุมัติที่หน้าตั้งค่า`)
+          addToast('error', L(`บันทึกคำขอลา ${rangeLabel} แล้ว แต่ยังไม่ได้ตั้งผู้อนุมัติ — ไม่มีใครได้รับแจ้ง ให้ Admin ตั้งผู้อนุมัติที่หน้าตั้งค่า`, `Leave request ${rangeLabel} saved, but no approver is set — nobody was notified. Ask an Admin to set one in Settings.`))
         } else {
-          const warn = mailFailText(`ส่งคำขอลา ${rangeLabel} แล้ว`, leaveRes, 'leave_requested', 'ผู้อนุมัติยังไม่ได้รับเมล')
+          const warn = mailFailText(L(`ส่งคำขอลา ${rangeLabel} แล้ว`, `Leave request ${rangeLabel} sent`), leaveRes, 'leave_requested', L('ผู้อนุมัติยังไม่ได้รับเมล', 'the approver has not received the email'))
           if (warn) addToast('error', warn)
-          else addToast('success', `ส่งคำขอลา ${rangeLabel} (${days.length} วัน) แล้ว — รอการอนุมัติ`)
+          else addToast('success', L(`ส่งคำขอลา ${rangeLabel} (${days.length} วัน) แล้ว — รอการอนุมัติ`, `Leave request sent: ${rangeLabel} (${days.length} days) — awaiting approval`))
         }
       }
       // refresh balance
@@ -282,7 +283,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       closeModal()
       setPickMode(false); setPickedDays(new Set())   // ออกจากโหมดเลือกหลายวัน
       loadData()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด กรุณาลองใหม่') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด กรุณาลองใหม่', 'Something went wrong. Please try again.')) }
     finally  { setSaving(false) }
   }
 
@@ -300,11 +301,11 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       // ถึงช่วง 1 เดือนก่อนวันหยุด → ส่ง Calendar invite ให้ทุกคนเลย · ยังไกล → ระบบส่งเองเมื่อเหลือ 1 เดือน
       const soon = withinLead({ HolidayDate: format(selectedDay, 'yyyy-MM-dd') })
       const sent = soon ? await sendDueHolidayInvites(user?.email ?? '', true).catch(() => 0) : 0
-      addToast('success', `เพิ่มวันหยุด ${format(selectedDay, 'd MMM yyyy', { locale: dfLocale() })} แล้ว` +
-        (sent ? ' · ส่ง Calendar invite ให้ทุกคนแล้ว' : soon ? '' : ` · จะส่ง Calendar invite ให้ทุกคนล่วงหน้า ${INVITE_LEAD_DAYS} วัน`))
+      addToast('success', L(`เพิ่มวันหยุด ${format(selectedDay, 'd MMM yyyy', { locale: dfLocale() })} แล้ว`, `Holiday added: ${format(selectedDay, 'd MMM yyyy', { locale: dfLocale() })}`) +
+        (sent ? L(' · ส่ง Calendar invite ให้ทุกคนแล้ว', ' · Calendar invite sent to everyone') : soon ? '' : L(` · จะส่ง Calendar invite ให้ทุกคนล่วงหน้า ${INVITE_LEAD_DAYS} วัน`, ` · Calendar invite will be sent to everyone ${INVITE_LEAD_DAYS} days ahead`)))
       closeModal()
       loadData()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด กรุณาลองใหม่') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด กรุณาลองใหม่', 'Something went wrong. Please try again.')) }
     finally  { setSaving(false) }
   }
 
@@ -392,7 +393,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
                     <tbody>
                       {balance.map(b => (
                         <tr key={b.type} className="border-t border-gray-100 dark:border-gray-800">
-                          <td className="px-3 py-1.5 text-gray-700 dark:text-gray-300">{b.type}</td>
+                          <td className="px-3 py-1.5 text-gray-700 dark:text-gray-300">{label(b.type)}</td>
                           <td className="text-center py-1.5">{b.quota}</td>
                           <td className="text-center py-1.5 text-gray-500">{b.used}</td>
                           <td className="text-center py-1.5 text-amber-600">{b.pending || '-'}</td>
@@ -407,7 +408,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
             {!leaveMulti && (
               <div>
                 <label className={labelCx}>{tr('cc.leaveEnd')}</label>
-                <HudDate value={leaveForm.endDate} placeholder="วันเดียว (ไม่ต้องเลือก)"
+                <HudDate value={leaveForm.endDate} placeholder={L('วันเดียว (ไม่ต้องเลือก)', 'Single day (leave blank)')}
                   min={selectedDay ? format(selectedDay, 'yyyy-MM-dd') : undefined}
                   onChange={v => setLeaveForm(f => ({ ...f, endDate: v }))} />
               </div>
@@ -458,7 +459,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
                         ? 'bg-primary-600 text-white border-primary-600'
                         : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400'
                     }`}>
-                    {t}
+                    {label(t)}
                   </button>
                 ))}
               </div>

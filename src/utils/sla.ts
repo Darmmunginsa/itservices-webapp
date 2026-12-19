@@ -1,3 +1,4 @@
+import { L } from '../i18n/labels'
 // SLA ของ Incident — "ปัญหาต้องแก้ให้จบภายในกี่ชั่วโมง"
 // วัดที่ Incident เท่านั้น (Ticket = คำขอให้ทำบางอย่าง ไม่ใช่ปัญหา จึงไม่มี SLA)
 // เก็บ 2 ค่า: SLAHours (ผู้ใช้เลือก) และ SLADue (คำนวณตอนบันทึก) — เก็บ due ไว้ด้วย
@@ -7,14 +8,14 @@ export interface SlaOption { hours: number; labelTh: string }
 
 /** ตัวเลือกที่ให้เลือกตอนสร้าง Incident — เริ่มที่ 1 ชั่วโมง */
 export const SLA_OPTIONS: SlaOption[] = [
-  { hours: 1,   labelTh: '1 ชั่วโมง' },
-  { hours: 2,   labelTh: '2 ชั่วโมง' },
-  { hours: 4,   labelTh: '4 ชั่วโมง' },
-  { hours: 8,   labelTh: '8 ชั่วโมง (1 วันทำการ)' },
-  { hours: 24,  labelTh: '24 ชั่วโมง' },
-  { hours: 48,  labelTh: '2 วัน' },
-  { hours: 72,  labelTh: '3 วัน' },
-  { hours: 168, labelTh: '7 วัน' },
+  { hours: 1,   get labelTh() { return L('1 ชั่วโมง', '1 hour') } },
+  { hours: 2,   get labelTh() { return L('2 ชั่วโมง', '2 hours') } },
+  { hours: 4,   get labelTh() { return L('4 ชั่วโมง', '4 hours') } },
+  { hours: 8,   get labelTh() { return L('8 ชั่วโมง (1 วันทำการ)', '8 hours (1 business day)') } },
+  { hours: 24,  get labelTh() { return L('24 ชั่วโมง', '24 hours') } },
+  { hours: 48,  get labelTh() { return L('2 วัน', '2 days') } },
+  { hours: 72,  get labelTh() { return L('3 วัน', '3 days') } },
+  { hours: 168, get labelTh() { return L('7 วัน', '7 days') } },
 ]
 
 /** SLA ที่แนะนำตามความรุนแรง — เป็นแค่ค่าตั้งต้น ผู้ใช้เปลี่ยนได้ */
@@ -103,16 +104,16 @@ export const slaJudged = (s: SlaState): boolean => s === 'met' || s === 'breache
 export function slaCountdown(hoursLeft: number | null): string {
   if (hoursLeft === null) return ''
   const abs = Math.abs(hoursLeft)
-  const text = abs < 1 ? `${Math.max(1, Math.round(abs * 60))} นาที`
-    : abs < 48 ? `${Math.round(abs)} ชม.`
-    : `${Math.round(abs / 24)} วัน`
-  return hoursLeft >= 0 ? `เหลือ ${text}` : `เลยมา ${text}`
+  const text = abs < 1 ? L(`${Math.max(1, Math.round(abs * 60))} นาที`, `${Math.max(1, Math.round(abs * 60))} min`)
+    : abs < 48 ? L(`${Math.round(abs)} ชม.`, `${Math.round(abs)} h`)
+    : L(`${Math.round(abs / 24)} วัน`, `${Math.round(abs / 24)} d`)
+  return hoursLeft >= 0 ? L(`เหลือ ${text}`, `${text} left`) : L(`เลยมา ${text}`, `${text} over`)
 }
 
 export const SLA_STATE_META: Record<SlaState, { label: string; cls: string }> = {
-  none:     { label: 'ไม่ได้กำหนด SLA', cls: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' },
-  met:      { label: 'ทัน SLA',        cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
-  breached: { label: 'เกิน SLA',       cls: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
-  running:  { label: 'อยู่ในเวลา',      cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
-  overdue:  { label: 'เลยกำหนดแล้ว',   cls: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
+  none:     { get label() { return L('ไม่ได้กำหนด SLA', 'No SLA') }, cls: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' },
+  met:      { get label() { return L('ทัน SLA', 'SLA met') },        cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
+  breached: { get label() { return L('เกิน SLA', 'SLA breached') },       cls: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
+  running:  { get label() { return L('อยู่ในเวลา', 'On track') },      cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
+  overdue:  { get label() { return L('เลยกำหนดแล้ว', 'Overdue') },   cls: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
 }

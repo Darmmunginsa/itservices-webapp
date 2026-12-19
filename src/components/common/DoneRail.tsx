@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { L } from '../../i18n/labels'
 import { Link } from 'react-router-dom'
 
 // รายการที่ปิดแล้ว — แยกไว้คอลัมน์ขวา ย่อเหลือบรรทัดเดียว ไม่ปนกับงานที่ยังต้องทำ แต่ยังกดเปิดดูได้
@@ -9,7 +10,7 @@ export function DoneRail({ items }: { items: { key: number; to?: string; onOpen?
   const shown = peek ? items.find(i => i.key === peek.k) : undefined
   return (
     <aside onMouseLeave={() => setPeek(null)} className="min-w-0 lg:border-l lg:pl-3 border-gray-200 dark:border-gray-800">
-      <p className="text-[11px] font-semibold text-gray-400 mb-1.5">✓ เสร็จแล้ว ({items.length})</p>
+      <p className="text-[11px] font-semibold text-gray-400 mb-1.5">✓ {L('เสร็จแล้ว', 'Done')} ({items.length})</p>
       {items.length === 0
         ? <p className="text-[11px] text-gray-400">—</p>
         : <ul onScroll={() => setPeek(null)} className="space-y-1 lg:max-h-[65vh] lg:overflow-y-auto pr-0.5">

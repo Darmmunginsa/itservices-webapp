@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LayoutGrid, Table2, Radar } from 'lucide-react'
+import { L } from '../../i18n/labels'
 
 export type ViewMode = 'card' | 'table' | 'hud'
 
@@ -28,14 +29,14 @@ export function ViewToggle({ mode, onChange, withHud, dark }: { mode: ViewMode; 
     }`
   return (
     <div className={`flex gap-0.5 rounded-lg p-0.5 ${dark ? 'bg-slate-900/80 border border-cyan-400/30' : 'bg-gray-100 dark:bg-gray-800'}`}>
-      <button type="button" onClick={() => onChange('card')} className={btn('card')} title="มุมมองการ์ด">
-        <LayoutGrid size={13} /> การ์ด
+      <button type="button" onClick={() => onChange('card')} className={btn('card')} title={L('มุมมองการ์ด', 'Card view')}>
+        <LayoutGrid size={13} /> {L('การ์ด', 'Cards')}
       </button>
-      <button type="button" onClick={() => onChange('table')} className={btn('table')} title="มุมมองตาราง">
-        <Table2 size={13} /> ตาราง
+      <button type="button" onClick={() => onChange('table')} className={btn('table')} title={L('มุมมองตาราง', 'Table view')}>
+        <Table2 size={13} /> {L('ตาราง', 'Table')}
       </button>
       {withHud && (
-        <button type="button" onClick={() => onChange('hud')} className={btn('hud')} title="มุมมอง HUD — พื้นที่ทำงานโครงการแบบเต็มจอ">
+        <button type="button" onClick={() => onChange('hud')} className={btn('hud')} title={L('มุมมอง HUD — พื้นที่ทำงานโครงการแบบเต็มจอ', 'HUD view — full-screen project workspace')}>
           <Radar size={13} /> HUD
         </button>
       )}

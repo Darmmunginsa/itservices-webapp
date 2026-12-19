@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { label } from '../../i18n/labels'
+import { label, L } from '../../i18n/labels'
 import { useAppStore } from '../../store/useAppStore'
 import { spCreate, spGet } from '../../services/sharepoint'
 import { createCalendarEvent } from '../../services/graph'
@@ -82,7 +82,7 @@ export function DateTaskModal() {
             isOnlineMeeting,
           })))
         }
-        addToast('success', dates.length > 1 ? `สร้าง ${dates.length} Task แล้ว` : 'สร้าง Task แล้ว')
+        addToast('success', dates.length > 1 ? L(`สร้าง ${dates.length} Task แล้ว`, `${dates.length} tasks created`) : L('สร้าง Task แล้ว', 'Task created'))
       } else {
         await Promise.all(dates.map(d => createCalendarEvent({
           subject: dates.length > 1 ? `${title.trim()} (${d})` : title.trim(),
@@ -92,10 +92,10 @@ export function DateTaskModal() {
           attendees: attendeeList,
           isOnlineMeeting,
         })))
-        addToast('success', dates.length > 1 ? `เพิ่ม ${dates.length} นัดหมายใน Calendar แล้ว` : 'เพิ่มใน Calendar แล้ว')
+        addToast('success', dates.length > 1 ? L(`เพิ่ม ${dates.length} นัดหมายใน Calendar แล้ว`, `${dates.length} meetings added to Calendar`) : L('เพิ่มใน Calendar แล้ว', 'Added to Calendar'))
       }
       closeDateTaskModal()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSaving(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSaving(false) }
   }
 
   return (
@@ -140,7 +140,7 @@ export function DateTaskModal() {
               ? 'bg-primary-600 text-white'
               : 'text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
           >
-            📋 Project
+            📋 {L('โครงการ', 'Project')}
           </button>
         </div>
 

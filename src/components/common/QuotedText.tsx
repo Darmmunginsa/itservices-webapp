@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { SmartText } from './SmartText'
 import { splitQuoted } from '../../utils/emailQuote'
+import { L } from '../../i18n/labels'
 
 interface Props {
   text: string
@@ -28,10 +29,10 @@ export function QuotedText({ text, className }: Props) {
         type="button"
         onClick={() => setOpen(o => !o)}
         className="mt-1.5 inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800"
-        title="เนื้อเมลเก่าที่โปรแกรมเมลแนบมาด้วย"
+        title={L('เนื้อเมลเก่าที่โปรแกรมเมลแนบมาด้วย', 'Earlier email text included by the mail client')}
       >
         {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-        {open ? 'ซ่อนข้อความก่อนหน้า' : `ข้อความก่อนหน้า (${lines} บรรทัด)`}
+        {open ? L('ซ่อนข้อความก่อนหน้า', 'Hide previous message') : L(`ข้อความก่อนหน้า (${lines} บรรทัด)`, `Previous message (${lines} lines)`)}
       </button>
       {open && (
         <pre className="mt-1.5 p-2.5 text-[12px] leading-relaxed whitespace-pre-wrap break-words font-sans border-l-2 border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 text-gray-500 dark:text-gray-400 rounded-r">

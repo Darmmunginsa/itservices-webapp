@@ -4,6 +4,7 @@ import { parseSections, parseInline, type NoteSection } from '../../utils/richNo
 import { splitRich } from '../../utils/richComment'
 import { RichHtml } from './RichHtml'
 import { AttachmentThumb } from './AttachmentThumb'
+import { L } from '../../i18n/labels'
 
 /** ไฟล์แนบที่ถูกแทรกกลางเนื้อหาด้วย [[ชื่อไฟล์]] */
 export interface NoteFiles {
@@ -26,7 +27,7 @@ function Inline({ text, files }: { text: string; files?: NoteFiles }) {
           ) : (
             // อ้างถึงไฟล์ที่ไม่ได้แนบ (พิมพ์ผิด/ลบไฟล์ไปแล้ว) — บอกตรง ๆ ดีกว่าหายเงียบ
             <span key={i} className="text-[11px] text-amber-600 bg-amber-50 dark:bg-amber-900/20 rounded px-1.5 py-0.5">
-              ⚠ ไม่พบไฟล์แนบ "{s.name}"
+              ⚠ {L(`ไม่พบไฟล์แนบ "${s.name}"`, `Attachment not found "${s.name}"`)}
             </span>
           )
         ) : s.type === 'link' ? (
@@ -115,7 +116,7 @@ export function RichNote({ text, defaultOpenFirst = true, className = '', files 
           ))}
           <button onClick={() => setOpen(allOpen ? new Set() : new Set(sections.map((_, i) => i)))}
             className="text-[11px] text-gray-400 hover:text-primary-600 ml-0.5">
-            {allOpen ? 'ย่อทั้งหมด' : 'กางทั้งหมด'}
+            {allOpen ? L('ย่อทั้งหมด', 'Collapse all') : L('กางทั้งหมด', 'Expand all')}
           </button>
         </div>
       )}

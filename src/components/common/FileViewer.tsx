@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Download, X } from 'lucide-react'
 import { prettySize, type PreviewKind } from '../../utils/filePreview'
+import { L } from '../../i18n/labels'
 
 interface Props {
   kind: PreviewKind
@@ -57,8 +58,8 @@ export function FileViewer({ kind, url, blob, fileName, size, onClose, original,
         {(busy || error) && (
           <div className="w-full max-w-lg bg-white dark:bg-gray-900 rounded-xl p-6 text-center">
             <p className="text-4xl mb-3">{error ? '⚠️' : '📕'}</p>
-            <p className="text-sm text-gray-700 dark:text-gray-200">{error || 'กำลังแปลงเป็น PDF…'}</p>
-            {error && <p className="text-xs text-gray-400 mt-2">ดาวน์โหลดต้นฉบับไปเปิดในเครื่องแทนได้</p>}
+            <p className="text-sm text-gray-700 dark:text-gray-200">{error || L('กำลังแปลงเป็น PDF…', 'Converting to PDF…')}</p>
+            {error && <p className="text-xs text-gray-400 mt-2">{L('ดาวน์โหลดต้นฉบับไปเปิดในเครื่องแทนได้', 'You can download the original to open locally instead')}</p>}
           </div>
         )}
         {kind === 'pdf' && !busy && !error && (
@@ -77,9 +78,9 @@ export function FileViewer({ kind, url, blob, fileName, size, onClose, original,
         {kind === 'text' && (
           <div className="w-full h-[82vh] bg-white dark:bg-gray-900 rounded-lg overflow-auto">
             {textError
-              ? <p className="p-6 text-sm text-gray-500">อ่านไฟล์นี้เป็นข้อความไม่ได้ — ดาวน์โหลดไปเปิดในเครื่องแทน</p>
+              ? <p className="p-6 text-sm text-gray-500">{L('อ่านไฟล์นี้เป็นข้อความไม่ได้ — ดาวน์โหลดไปเปิดในเครื่องแทน', "Can't read this file as text — download to open locally")}</p>
               : text === null
-                ? <p className="p-6 text-sm text-gray-400">กำลังอ่าน…</p>
+                ? <p className="p-6 text-sm text-gray-400">{L('กำลังอ่าน…', 'Reading…')}</p>
                 : <pre className="p-4 text-xs leading-relaxed text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words font-mono">{text}</pre>}
           </div>
         )}
@@ -92,18 +93,18 @@ export function FileViewer({ kind, url, blob, fileName, size, onClose, original,
         {!busy && !error && url && (
           <a href={url} download={original ? `${original.fileName.replace(/\.[^.]+$/, '')}.pdf` : fileName}
             className="flex items-center gap-1 text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg transition-colors">
-            <Download size={13} /> {original ? 'ดาวน์โหลด PDF' : 'ดาวน์โหลด'}
+            <Download size={13} /> {original ? L('ดาวน์โหลด PDF', 'Download PDF') : L('ดาวน์โหลด', 'Download')}
           </a>
         )}
         {original && (
           <a href={original.url} download={original.fileName}
             className="flex items-center gap-1 text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg transition-colors">
-            <Download size={13} /> ดาวน์โหลดต้นฉบับ
+            <Download size={13} /> {L('ดาวน์โหลดต้นฉบับ', 'Download original')}
           </a>
         )}
         <button type="button" onClick={onClose}
           className="flex items-center gap-1 text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg transition-colors">
-          <X size={13} /> ปิด
+          <X size={13} /> {L('ปิด', 'Close')}
         </button>
       </div>
     </div>

@@ -3,6 +3,7 @@
 // มีปุ่มกดรับอยู่ 3 ที่ (กล่องรอรับงาน, หน้า Ticket, การ์ด Task ในโครงการ)
 // ถ้าต่างที่ต่างส่งเอง จะกลายเป็นว่ากดจากบางที่แล้วคนสั่งงานไม่ได้รู้
 // ซึ่งแย่กว่าไม่ส่งเลย เพราะคนกดเชื่อว่าแจ้งไปแล้ว
+import { L } from '../i18n/labels'
 import { sendTemplateEmail } from './emailService'
 import { createNotification } from './notificationService'
 import { ackVars, type AckKind, type AckRow } from '../utils/ackInbox'
@@ -61,7 +62,7 @@ export async function notifyAcknowledged(i: AckNotifyInput): Promise<AckNotifyRe
 
 /** ข้อความบอกผู้ใช้เมื่อส่งไม่ได้ — เงียบไม่ได้ คนกดจะเชื่อว่าแจ้งไปแล้ว */
 export function ackFailMessage(reason?: string, detail?: string): string | null {
-  return mailFailText('รับงานแล้ว', { ok: false, reason, detail }, 'work_acknowledged', 'คนมอบหมายยังไม่รู้')
+  return mailFailText(L('รับงานแล้ว', 'Acknowledged'), { ok: false, reason, detail }, 'work_acknowledged', L('คนมอบหมายยังไม่รู้', 'the assigner has not been notified'))
 }
 
 /**

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { uiLocale } from '../../utils/dateUtils'
 import { Sparkles } from 'lucide-react'
 import { Modal } from '../common/Modal'
+import { L } from '../../i18n/labels'
 import { CHANGELOG, type Channel } from '../../data/changelog'
 
 export function ChannelBadge({ channel, className = '' }: { channel: Channel; className?: string }) {
@@ -25,18 +26,18 @@ export function WhatsNew() {
   const close = () => { localStorage.setItem(SEEN, __APP_VERSION__); setOpen(false) }
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} title="มีอะไรใหม่"
+      <button type="button" onClick={() => setOpen(true)} title={L('มีอะไรใหม่', "What's new")}
         className="p-1.5 rounded-md text-gray-400 hover:text-primary-600 hover:bg-gray-100 dark:hover:bg-gray-800">
         <Sparkles size={14} />
       </button>
-      <Modal open={open} onClose={close} title="มีอะไรใหม่" size="md">
+      <Modal open={open} onClose={close} title={L('มีอะไรใหม่', "What's new")} size="md">
         <div className="space-y-5">
           {CHANGELOG.map((e, i) => (
             <section key={e.version}>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">v{e.version}</h3>
                 <ChannelBadge channel={e.channel} />
-                {i === 0 && e.version === __APP_VERSION__ && <span className="text-[10px] text-primary-600">● ใช้อยู่</span>}
+                {i === 0 && e.version === __APP_VERSION__ && <span className="text-[10px] text-primary-600">● {L('ใช้อยู่', 'Current')}</span>}
                 {e.date && <span className="ml-auto text-[11px] text-gray-400">{new Date(e.date).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
               </div>
               {e.title && <p className="text-xs text-gray-500 mt-0.5">{e.title}</p>}

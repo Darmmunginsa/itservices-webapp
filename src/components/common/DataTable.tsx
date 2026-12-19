@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
+import { L } from '../../i18n/labels'
 
 // ── ตารางกลาง ใช้ร่วมกันทุกหน้า (Projects / MyWork / Assets) ──
 // คลิกหัวคอลัมน์เพื่อเรียง · scroll แนวนอนได้บนจอเล็ก · คลิกแถวเพื่อเปิดรายการ
@@ -25,7 +26,7 @@ interface Props<T> {
   emptyText?: string
 }
 
-export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClass, emptyText = 'ไม่มีข้อมูล' }: Props<T>) {
+export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClass, emptyText }: Props<T>) {
   const [sortKey, setSortKey] = useState('')
   const [dir, setDir] = useState<'asc' | 'desc'>('asc')
 
@@ -73,7 +74,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClass, empt
         </thead>
         <tbody>
           {sorted.length === 0 ? (
-            <tr><td colSpan={columns.length} className="text-center text-sm text-gray-400 py-10">{emptyText}</td></tr>
+            <tr><td colSpan={columns.length} className="text-center text-sm text-gray-400 py-10">{emptyText ?? L('ไม่มีข้อมูล', 'No data')}</td></tr>
           ) : sorted.map(row => (
             <tr key={rowKey(row)}
               onClick={() => onRowClick?.(row)}

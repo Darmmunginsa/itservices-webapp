@@ -3,6 +3,7 @@ import { Plus, Trash2, Cpu } from 'lucide-react'
 import { spGet, spCreate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import { useT } from '../../i18n/useT'
+import { L } from '../../i18n/labels'
 
 export interface AssetPart {
   id: number
@@ -41,8 +42,8 @@ export function AssetPartsSection({ assetId, canEdit }: { assetId: number; canEd
       })
       setParts(prev => [...prev, { id: res.id, Title: name.trim() || 'Part', AssetID: assetId, SerialNumber: serial.trim(), Note: note.trim() }])
       setName(''); setSerial(''); setNote('')
-      addToast('success', 'เพิ่ม Part แล้ว')
-    } catch { addToast('error', 'เพิ่มไม่สำเร็จ') }
+      addToast('success', L('เพิ่ม Part แล้ว', 'Part added'))
+    } catch { addToast('error', L('เพิ่มไม่สำเร็จ', 'Failed to add')) }
     finally { setSaving(false) }
   }
 
@@ -51,8 +52,8 @@ export function AssetPartsSection({ assetId, canEdit }: { assetId: number; canEd
     try {
       await spDelete('IT_AssetParts', id)
       setParts(prev => prev.filter(p => p.id !== id))
-      addToast('success', 'ลบ Part แล้ว')
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+      addToast('success', L('ลบ Part แล้ว', 'Part deleted'))
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Failed to delete')) }
   }
 
   const inp = 'px-2 py-1 text-xs border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-900 focus:outline-none focus:ring-1 focus:ring-primary-500'

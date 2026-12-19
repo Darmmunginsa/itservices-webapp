@@ -1,3 +1,4 @@
+import { L } from '../i18n/labels'
 // หา template อีเมลจากรายการที่โหลดมา — แยกจาก emailService เพราะเป็นตรรกะล้วน
 //
 // อยู่ในไฟล์ของตัวเองเพื่อให้ทดสอบใน node ได้ (emailService ลาก MSAL config มาด้วย)
@@ -165,6 +166,6 @@ export function mailFailText(
   whoMisses: string,
 ): string | null {
   if (res.ok || res.reason === 'no-recipient') return null
-  if (res.reason === 'no-template') return `${prefix} แต่ไม่ได้ส่งเมล — ${res.detail ?? `ยังไม่มี template "${eventKey}"`}`
-  return `${prefix} แต่ส่งเมลไม่สำเร็จ — ${whoMisses}${res.detail ? ` (${res.detail})` : ''}`
+  if (res.reason === 'no-template') return L(`${prefix} แต่ไม่ได้ส่งเมล — ${res.detail ?? `ยังไม่มี template "${eventKey}"`}`, `${prefix}, but no email was sent — ${res.detail ?? `no template "${eventKey}"`}`)
+  return L(`${prefix} แต่ส่งเมลไม่สำเร็จ — ${whoMisses}${res.detail ? ` (${res.detail})` : ''}`, `${prefix}, but the email failed — ${whoMisses}${res.detail ? ` (${res.detail})` : ''}`)
 }

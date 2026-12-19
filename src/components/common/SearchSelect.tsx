@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { useT } from '../../i18n/useT'
+import { L } from '../../i18n/labels'
 
 export interface SelectOption {
   value: string
@@ -213,7 +214,7 @@ export function SearchMultiSelect({ label, options, selected, onToggle, groups, 
             {/* กลุ่มอยู่บนสุด — คนที่มาเปิดช่องนี้ส่วนใหญ่ตั้งใจเชิญทั้งชุดอยู่แล้ว */}
             {filteredGroups.length > 0 && onToggleGroup && (
               <>
-                <p className="px-3 pt-2 pb-1 text-[11px] font-medium text-gray-400">กลุ่มตามโครงการ</p>
+                <p className="px-3 pt-2 pb-1 text-[11px] font-medium text-gray-400">{L('กลุ่มตามโครงการ', 'Groups by project')}</p>
                 {filteredGroups.map(g => {
                   const st = groupState(g)
                   return (

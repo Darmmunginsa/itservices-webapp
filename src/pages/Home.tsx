@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { label } from '../i18n/labels'
+import { label, L } from '../i18n/labels'
 import { Link } from 'react-router-dom'
 import { Radar, LayoutGrid, Ticket as TicketIcon, FolderOpen, AlertTriangle, CheckCircle, Pin, X, CalendarClock, Users } from 'lucide-react'
 import { FloatingVideo } from '../components/common/FloatingVideo'
@@ -187,8 +187,8 @@ export default function Home() {
     try {
       await spDelete('HD_Focus', focusId)
       setFocusItems(prev => prev.filter(f => f.id !== focusId))
-      addToast('success', 'ลบออกจาก Focus Items แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบออกจาก Focus Items แล้ว', 'Removed from Focus Items'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   function onDragStart(id: number) { dragId.current = id }
@@ -226,7 +226,7 @@ export default function Home() {
           ApprovedDate: new Date().toISOString(),
         })
       } else {
-        const reason = window.prompt('เหตุผลที่ปฏิเสธ (ไม่บังคับ):') ?? ''
+        const reason = window.prompt(L('เหตุผลที่ปฏิเสธ (ไม่บังคับ):', 'Reason for rejection (optional):')) ?? ''
         await spUpdate('HD_LeaveRequests', id, {
           Status: 'Rejected',
           ApproverName: user?.displayName ?? '',
@@ -235,7 +235,7 @@ export default function Home() {
       }
       const leaveItem = pendingLeaves.find(l => l.id === id)
       setPendingLeaves(prev => prev.filter(l => l.id !== id))
-      addToast('success', approved ? 'อนุมัติการลาแล้ว' : 'ปฏิเสธการลาแล้ว')
+      addToast('success', approved ? L('อนุมัติการลาแล้ว', 'Leave approved') : L('ปฏิเสธการลาแล้ว', 'Leave rejected'))
       // ส่ง email แจ้งผู้ขอลา — รอผล ไม่งั้นผู้ขอลาไม่รู้ผลแล้วไม่มีใครรู้ว่าเมลไม่ออก
       if (leaveItem?.RequestedEmail) {
         const leaveRes = await sendTemplateEmail('leave_decision', {
@@ -246,10 +246,10 @@ export default function Home() {
           approver_name:   user?.displayName ?? '',
           link:            appLink(),
         }, [leaveItem.RequestedEmail])
-        const warn = mailFailText(approved ? 'อนุมัติแล้ว' : 'ปฏิเสธแล้ว', leaveRes, 'leave_decision', 'ผู้ขอลายังไม่รู้ผล')
+        const warn = mailFailText(approved ? L('อนุมัติแล้ว', 'Approved') : L('ปฏิเสธแล้ว', 'Rejected'), leaveRes, 'leave_decision', L('ผู้ขอลายังไม่รู้ผล', 'the requester has not been informed'))
         if (warn) addToast('error', warn)
       }
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setApprovingId(null) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setApprovingId(null) }
   }
 
   // กล่อง "งานที่ถึงกำหนด / เลยกำหนด" — วางในแถวบนคู่กับกล่องสรุป (ฝั่งละครึ่ง)
@@ -362,9 +362,9 @@ export default function Home() {
   ]
 
   const viewBtn = (
-    <button type="button" onClick={() => setHud(h => !h)} title={hud ? 'กลับเป็นมุมมองเดิม' : 'มุมมองศูนย์บัญชาการ (HUD)'}
+    <button type="button" onClick={() => setHud(h => !h)} title={hud ? L('กลับเป็นมุมมองเดิม', 'Back to classic view') : L('มุมมองศูนย์บัญชาการ (HUD)', 'Command center view (HUD)')}
       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-500 hover:text-primary-600">
-      {hud ? <><LayoutGrid size={13} /> มุมมองเดิม</> : <><Radar size={13} /> มุมมอง HUD</>}
+      {hud ? <><LayoutGrid size={13} /> {L('มุมมองเดิม', 'Classic view')}</> : <><Radar size={13} /> {L('มุมมอง HUD', 'HUD view')}</>}
     </button>
   )
 
@@ -380,8 +380,8 @@ export default function Home() {
           <div className="hud-a-wide flex items-start gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-4">
             <AlertTriangle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
             <div className="text-sm text-amber-800 dark:text-amber-300">
-              <p className="font-medium">บัญชีของคุณยังไม่ได้รับสิทธิ์เข้าถึงเมนูใดๆ</p>
-              <p className="text-xs mt-0.5 text-amber-700 dark:text-amber-400">กรุณาติดต่อผู้ดูแลระบบเพื่อขอเปิดสิทธิ์การใช้งาน</p>
+              <p className="font-medium">{L('บัญชีของคุณยังไม่ได้รับสิทธิ์เข้าถึงเมนูใดๆ', 'Your account has not been granted access to any menu yet')}</p>
+              <p className="text-xs mt-0.5 text-amber-700 dark:text-amber-400">{L('กรุณาติดต่อผู้ดูแลระบบเพื่อขอเปิดสิทธิ์การใช้งาน', 'Please contact your administrator to request access')}</p>
             </div>
           </div>
         )}
@@ -454,7 +454,7 @@ export default function Home() {
                   {/* ตัวเลขบนหัวข้อ — เห็นได้แม้ชิปจะถูกเลื่อนพ้นสายตา */}
                   {updatedCount > 0 && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-red-500 text-white font-bold">
-                      {updatedCount} อัปเดต
+                      {L(`${updatedCount} อัปเดต`, `${updatedCount} updated`)}
                     </span>
                   )}
                 </h3>
@@ -501,7 +501,7 @@ export default function Home() {
           <Card className="hud-a-wide">
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle size={16} className="text-purple-600" />
-              <h3 className="text-sm font-semibold">คำขอลาที่รออนุมัติ ({pendingLeaves.length})</h3>
+              <h3 className="text-sm font-semibold">{L(`คำขอลาที่รออนุมัติ (${pendingLeaves.length})`, `Pending leave requests (${pendingLeaves.length})`)}</h3>
             </div>
             <div className="space-y-2">
               {pendingLeaves.map(l => (
@@ -560,7 +560,7 @@ export default function Home() {
                   </Link>
                 ))}
                 {myTickets.length > 5 && (
-                  <p className="text-xs text-center text-gray-400 pt-1">และอีก {myTickets.length - 5} รายการ</p>
+                  <p className="text-xs text-center text-gray-400 pt-1">{L(`และอีก ${myTickets.length - 5} รายการ`, `and ${myTickets.length - 5} more`)}</p>
                 )}
               </div>
             )}
@@ -575,7 +575,7 @@ export default function Home() {
               <Pin size={16} className="text-primary-600" />
               <h3 className="text-sm font-semibold">Focus Items</h3>
               {focusItems.length > 0 && <span className="text-xs text-gray-400">{focusItems.length}</span>}
-              <span className="ml-auto text-[11px] text-gray-400">ลากเพื่อเรียงลำดับ</span>
+              <span className="ml-auto text-[11px] text-gray-400">{L('ลากเพื่อเรียงลำดับ', 'Drag to reorder')}</span>
             </div>
             {focusItems.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-6">{t('home.noPinned')}</p>
@@ -595,7 +595,7 @@ export default function Home() {
                         ${isDragOver
                           ? 'border-primary-400 bg-primary-50 dark:bg-primary-900/20 scale-[1.01] shadow-md'
                           : 'border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
-                      <span className="text-gray-300 dark:text-gray-600 flex-shrink-0 cursor-grab" title="ลากเพื่อเรียงลำดับ">⠿</span>
+                      <span className="text-gray-300 dark:text-gray-600 flex-shrink-0 cursor-grab" title={L('ลากเพื่อเรียงลำดับ', 'Drag to reorder')}>⠿</span>
                       <span className="text-base flex-shrink-0">{getDueDateEmoji(color) || '📌'}</span>
                       <Link
                         to={f.FocusType === 'Ticket' ? `/tickets/${f.RefID}`
@@ -609,7 +609,7 @@ export default function Home() {
                       <Badge className={getStatusColor(f.Status)}>{label(f.Status)}</Badge>
                       <button
                         onClick={() => unpinFocus(f.id)}
-                        title="ลบออกจาก Focus"
+                        title={L('ลบออกจาก Focus', 'Remove from Focus')}
                         className="p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 flex-shrink-0"
                       >
                         <X size={13} />

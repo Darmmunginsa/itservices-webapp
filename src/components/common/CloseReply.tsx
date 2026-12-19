@@ -8,6 +8,7 @@ import {
   renderClose, kbLinksBlock, kbUrl, kbBaseMissing, templatesFor, CLOSE_VARS, DEFAULT_TEMPLATES,
   type CloseTemplate, type CloseVars, type KbLink,
 } from '../../utils/closeTemplate'
+import { L } from '../../i18n/labels'
 
 const TPL_LIST = 'HD_CloseTemplates'
 const KB_LIST = 'HD_KBArticles'
@@ -102,16 +103,16 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
         setTemplates(prev => [...prev, { id: res.id, ...tplForm, IsActive: true }])
       }
       setTplEdit(null); setTplForm({ Title: '', Body: '', AppliesTo: 'Both' })
-      addToast('success', 'บันทึก template แล้ว')
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ — ลิสต์ HD_CloseTemplates มีหรือยัง') }
+      addToast('success', L('บันทึก template แล้ว', 'Template saved'))
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ — ลิสต์ HD_CloseTemplates มีหรือยัง', 'Save failed — does the HD_CloseTemplates list exist?')) }
   }
 
   async function removeTemplate(t: CloseTemplate) {
-    if (!window.confirm(`ลบ template "${t.Title}"?`)) return
+    if (!window.confirm(L(`ลบ template "${t.Title}"?`, `Delete template "${t.Title}"?`))) return
     try {
       await spDelete(TPL_LIST, t.id)
       setTemplates(prev => prev.filter(x => x.id !== t.id))
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   /** ใส่ template สำเร็จรูปให้ครั้งเดียว — ทีมจะได้ไม่ต้องเริ่มจากหน้าว่าง */
@@ -124,8 +125,8 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
         added.push({ id: res.id, Title: d.Title, Body: d.Body, AppliesTo: d.AppliesTo, IsActive: true })
       }
       setTemplates(prev => [...prev, ...added])
-      addToast('success', `เพิ่ม template ตัวอย่าง ${added.length} แบบแล้ว`)
-    } catch { addToast('error', 'เพิ่มไม่สำเร็จ — ลิสต์ HD_CloseTemplates มีหรือยัง') }
+      addToast('success', L(`เพิ่ม template ตัวอย่าง ${added.length} แบบแล้ว`, `Added ${added.length} sample templates`))
+    } catch { addToast('error', L('เพิ่มไม่สำเร็จ — ลิสต์ HD_CloseTemplates มีหรือยัง', 'Add failed — does the HD_CloseTemplates list exist?')) }
     finally { setSeeding(false) }
   }
 
@@ -153,19 +154,19 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
       <div className="flex flex-wrap items-center gap-2">
         <select value={tplId} onChange={e => { setTplId(e.target.value); apply(e.target.value, picked) }}
           className="text-xs border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-900 max-w-[240px]">
-          <option value="">— เลือกข้อความตอบกลับ —</option>
+          <option value="">{L('— เลือกข้อความตอบกลับ —', '— Choose a reply template —')}</option>
           {usable.map(t => <option key={t.id} value={String(t.id)}>{t.Title}</option>)}
         </select>
 
         <button type="button" onClick={() => setShowKb(true)}
           className="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-primary-400 inline-flex items-center gap-1">
-          <BookOpen size={12} /> แนบบทความ{picked.length ? ` (${picked.length})` : ''}
+          <BookOpen size={12} /> {L('แนบบทความ', 'Attach article')}{picked.length ? ` (${picked.length})` : ''}
         </button>
 
         {canManage && (
           <button type="button" onClick={() => setShowTplMgr(true)}
             className="text-xs text-gray-500 hover:text-primary-600 inline-flex items-center gap-1">
-            <FileText size={12} /> จัดการข้อความ
+            <FileText size={12} /> {L('จัดการข้อความ', 'Manage templates')}
           </button>
         )}
       </div>
@@ -180,7 +181,7 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
           ))}
           {!tplId && (
             <button type="button" onClick={appendLinks} className="text-[11px] text-primary-600 hover:underline">
-              + ใส่ลิงก์ในข้อความ
+              + {L('ใส่ลิงก์ในข้อความ', 'Insert links into message')}
             </button>
           )}
         </div>
@@ -189,31 +190,31 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
       {picked.length > 0 && kbBaseMissing(kbBase) && (
         <p className="text-[11px] text-amber-600 flex items-start gap-1">
           <AlertTriangle size={11} className="flex-shrink-0 mt-0.5" />
-          ยังไม่ได้ตั้งที่อยู่เว็บคลังความรู้ — ลิงก์ที่ส่งไปจะกดไม่ได้ ตั้งได้ที่ปุ่ม "แนบบทความ"
+          {L('ยังไม่ได้ตั้งที่อยู่เว็บคลังความรู้ — ลิงก์ที่ส่งไปจะกดไม่ได้ ตั้งได้ที่ปุ่ม "แนบบทความ"', 'Knowledge base URL not set — sent links won\'t work. Set it via "Attach article".')}
         </p>
       )}
 
       {/* ── เลือกบทความ ── */}
-      <Modal open={showKb} onClose={() => setShowKb(false)} title="แนบบทความความรู้" size="lg">
+      <Modal open={showKb} onClose={() => setShowKb(false)} title={L('แนบบทความความรู้', 'Attach knowledge article')} size="lg">
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">ที่อยู่เว็บคลังความรู้</label>
+            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{L('ที่อยู่เว็บคลังความรู้', 'Knowledge base URL')}</label>
             <input value={kbBase} onChange={e => saveKbBase(e.target.value)} className={inputCx}
               placeholder="https://itservices.co.th/kb" />
             <p className="text-[11px] text-gray-400 mt-1">
-              ต้องตรงกับที่อัปโหลดไฟล์จากปุ่ม "สร้างเว็บ" ในหน้าคลังความรู้ · เก็บใน SharePoint ใช้ร่วมกันทั้งทีม
+              {L('ต้องตรงกับที่อัปโหลดไฟล์จากปุ่ม "สร้างเว็บ" ในหน้าคลังความรู้ · เก็บใน SharePoint ใช้ร่วมกันทั้งทีม', 'Must match where you uploaded the files from "Build site" on the Knowledge page · Stored in SharePoint, shared by the team')}
             </p>
           </div>
 
           <div className="flex items-center gap-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2">
             <Search size={15} className="text-gray-400" />
             <input autoFocus value={kbSearch} onChange={e => setKbSearch(e.target.value)}
-              placeholder="ค้นหาบทความที่เผยแพร่แล้ว..." className="flex-1 bg-transparent text-sm focus:outline-none" />
+              placeholder={L('ค้นหาบทความที่เผยแพร่แล้ว...', 'Search published articles...')} className="flex-1 bg-transparent text-sm focus:outline-none" />
           </div>
 
           {articles.length === 0 ? (
             <p className="text-xs text-gray-400 text-center py-6">
-              ยังไม่มีบทความที่เผยแพร่ — เขียนและตั้งเป็น "เผยแพร่" ในหน้าคลังความรู้ก่อน
+              {L('ยังไม่มีบทความที่เผยแพร่ — เขียนและตั้งเป็น "เผยแพร่" ในหน้าคลังความรู้ก่อน', 'No published articles yet — write one and set it to "Published" on the Knowledge page first')}
             </p>
           ) : (
             <div className="max-h-[45vh] overflow-y-auto space-y-1">
@@ -242,19 +243,19 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
               })}
             </div>
           )}
-          <Button className="w-full justify-center" onClick={() => setShowKb(false)}>เสร็จ</Button>
+          <Button className="w-full justify-center" onClick={() => setShowKb(false)}>{L('เสร็จ', 'Done')}</Button>
         </div>
       </Modal>
 
       {/* ── จัดการ template ── */}
       <Modal open={showTplMgr} onClose={() => { setShowTplMgr(false); setTplEdit(null); setTplForm({ Title: '', Body: '', AppliesTo: 'Both' }) }}
-        title="ข้อความตอบกลับตอนปิดงาน" size="xl">
+        title={L('ข้อความตอบกลับตอนปิดงาน', 'Closing reply templates')} size="xl">
         <div className="space-y-3">
           {templates.length === 0 && (
             <div className="text-center py-4">
-              <p className="text-xs text-gray-400 mb-2">ยังไม่มีข้อความตอบกลับ</p>
+              <p className="text-xs text-gray-400 mb-2">{L('ยังไม่มีข้อความตอบกลับ', 'No reply templates yet')}</p>
               <Button size="sm" variant="secondary" onClick={() => void seedTemplates()} disabled={seeding}>
-                {seeding ? 'กำลังเพิ่ม...' : 'ใส่ตัวอย่างให้ 3 แบบ'}
+                {seeding ? L('กำลังเพิ่ม...', 'Adding...') : L('ใส่ตัวอย่างให้ 3 แบบ', 'Add 3 samples')}
               </Button>
             </div>
           )}
@@ -266,7 +267,7 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-gray-800 dark:text-gray-200 truncate">{t.Title}</p>
                     <p className="text-[11px] text-gray-400">
-                      ใช้กับ: {t.AppliesTo === 'Ticket' ? 'Ticket' : t.AppliesTo === 'Incident' ? 'Incident' : 'ทั้งคู่'}
+                      {L('ใช้กับ', 'Applies to')}: {t.AppliesTo === 'Ticket' ? 'Ticket' : t.AppliesTo === 'Incident' ? 'Incident' : L('ทั้งคู่', 'Both')}
                     </p>
                   </div>
                   <button type="button" onClick={() => { setTplEdit(t); setTplForm({ Title: t.Title, Body: t.Body ?? '', AppliesTo: t.AppliesTo ?? 'Both' }) }}
@@ -279,33 +280,33 @@ export function CloseReply({ kind, vars, category, value, onChange, className = 
           )}
 
           <form onSubmit={saveTemplate} className="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-3">
-            <p className="text-xs font-semibold">{tplEdit ? 'แก้ไขข้อความ' : 'เพิ่มข้อความใหม่'}</p>
+            <p className="text-xs font-semibold">{tplEdit ? L('แก้ไขข้อความ', 'Edit template') : L('เพิ่มข้อความใหม่', 'New template')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div className="sm:col-span-2">
                 <input required value={tplForm.Title} onChange={e => setTplForm(f => ({ ...f, Title: e.target.value }))}
-                  className={inputCx} placeholder="ชื่อข้อความ เช่น ปิดงาน — แก้ไขเรียบร้อย" />
+                  className={inputCx} placeholder={L('ชื่อข้อความ เช่น ปิดงาน — แก้ไขเรียบร้อย', 'Template name, e.g. Closed — resolved')} />
               </div>
               <select value={tplForm.AppliesTo} onChange={e => setTplForm(f => ({ ...f, AppliesTo: e.target.value }))} className={inputCx}>
-                <option value="Both">ใช้ได้ทั้งคู่</option>
-                <option value="Ticket">เฉพาะ Ticket</option>
-                <option value="Incident">เฉพาะ Incident</option>
+                <option value="Both">{L('ใช้ได้ทั้งคู่', 'Both')}</option>
+                <option value="Ticket">{L('เฉพาะ Ticket', 'Ticket only')}</option>
+                <option value="Incident">{L('เฉพาะ Incident', 'Incident only')}</option>
               </select>
             </div>
             <textarea value={tplForm.Body} onChange={e => setTplForm(f => ({ ...f, Body: e.target.value }))}
-              rows={10} className={inputCx + ' font-mono text-[13px]'} placeholder="เนื้อความ..." />
+              rows={10} className={inputCx + ' font-mono text-[13px]'} placeholder={L('เนื้อความ...', 'Body...')} />
             <p className="text-[11px] text-gray-400">
-              ตัวแปรที่ใช้ได้: {CLOSE_VARS.map(v => `{{${v.key}}}`).join(' · ')}
+              {L('ตัวแปรที่ใช้ได้', 'Available variables')}: {CLOSE_VARS.map(v => `{{${v.key}}}`).join(' · ')}
               <br />
-              บรรทัดที่มีแต่ตัวแปรว่าง จะถูกตัดทิ้งอัตโนมัติ — เช่นไม่ได้แนบบทความ บรรทัดลิงก์จะไม่ค้างเป็นช่องว่าง
+              {L('บรรทัดที่มีแต่ตัวแปรว่าง จะถูกตัดทิ้งอัตโนมัติ — เช่นไม่ได้แนบบทความ บรรทัดลิงก์จะไม่ค้างเป็นช่องว่าง', 'Lines containing only empty variables are removed automatically — e.g. with no article attached, the link line won\'t leave a blank')}
             </p>
             <div className="flex gap-2">
               <Button type="submit" size="sm" className="flex-1 justify-center">
-                <Plus size={13} /> {tplEdit ? 'บันทึก' : 'เพิ่ม'}
+                <Plus size={13} /> {tplEdit ? L('บันทึก', 'Save') : L('เพิ่ม', 'Add')}
               </Button>
               {tplEdit && (
                 <Button type="button" size="sm" variant="ghost"
                   onClick={() => { setTplEdit(null); setTplForm({ Title: '', Body: '', AppliesTo: 'Both' }) }}>
-                  ยกเลิก
+                  {L('ยกเลิก', 'Cancel')}
                 </Button>
               )}
             </div>

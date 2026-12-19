@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
-import { label as xlabel } from '../../i18n/labels'
+import { label as xlabel, L } from '../../i18n/labels'
 import { dfLocale } from '../../utils/dateUtils'
 import { HudDate, HudTime } from '../common/HudPickers'
 import { meetingBody } from '../../utils/meetingBody'
@@ -37,7 +37,7 @@ function parseGraphDate(dateTime: string, timeZone: string): Date {
 }
 
 function timeLabel(ev: OutlookEvent): string {
-  if (ev.isAllDay) return 'ทั้งวัน'
+  if (ev.isAllDay) return L('ทั้งวัน', 'All day')
   const s = format(parseGraphDate(ev.start.dateTime, ev.start.timeZone), 'HH:mm')
   const e = format(parseGraphDate(ev.end.dateTime, ev.end.timeZone), 'HH:mm')
   return `${s} – ${e}`
@@ -60,7 +60,7 @@ function EventCard({ ev }: { ev: OutlookEvent }) {
             onClick={e => e.stopPropagation()}
             className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-md px-2 py-0.5 transition-colors"
           >
-            <Video size={10} /> Join
+            <Video size={10} /> {L('เข้าร่วม', 'Join')}
           </a>
         )}
       </div>
@@ -263,7 +263,7 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
     e.preventDefault()
     if (!user) return
     if (taskForm.taskType === 'project' && !taskForm.projectId) {
-      addToast('error', 'กรุณาเลือกโครงการ')
+      addToast('error', L('กรุณาเลือกโครงการ', 'Please select a project'))
       return
     }
     setSaving(true)
@@ -298,10 +298,10 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
         attendees:       [...internalEmails, ...customerEmails, ...taskForm.externalAttendees.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean)],
         isOnlineMeeting: taskForm.isOnlineMeeting,
       })
-      addToast('success', taskForm.taskType === 'project' ? 'สร้าง Task และเพิ่มใน Calendar แล้ว' : 'เพิ่มนัดหมายใน Calendar แล้ว')
+      addToast('success', taskForm.taskType === 'project' ? L('สร้าง Task และเพิ่มใน Calendar แล้ว', 'Task created and added to Calendar') : L('เพิ่มนัดหมายใน Calendar แล้ว', 'Meeting added to Calendar'))
       closeTask()
     } catch {
-      addToast('error', 'เกิดข้อผิดพลาด กรุณาลองใหม่')
+      addToast('error', L('เกิดข้อผิดพลาด กรุณาลองใหม่', 'Something went wrong. Please try again.'))
     } finally { setSaving(false) }
   }
 

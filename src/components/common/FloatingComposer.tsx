@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { GripHorizontal, Minus, PanelBottom, PictureInPicture2, MessageSquare } from 'lucide-react'
+import { L } from '../../i18n/labels'
 
 // กล่องพิมพ์คอมเมนต์แบบลอย — ลากไปวางตรงไหนก็ได้ เลื่อนอ่านคอมเมนต์เก่าได้อิสระโดยกล่องไม่หาย
 // จำตำแหน่ง / ขนาด / โหมด (ลอย หรือ ติดท้ายรายการ) ไว้ในเครื่อง ใช้ร่วมกันทุกหน้า (Ticket, Incident, โครงการ)
@@ -60,8 +61,8 @@ export function FloatingComposer({ title, children }: { title: string; children:
     return (
       <div className="sticky bottom-0 z-10 pt-2 border-t border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur">
         <div className="flex justify-end">
-          <button type="button" onClick={() => save({ ...st, float: true, min: false })} title="แยกเป็นกล่องลอย ลากไปวางตรงไหนก็ได้"
-            className="inline-flex items-center gap-1.5 mb-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white shadow hover:bg-primary-700 hover:shadow-md ring-2 ring-primary-500/30 transition"><PictureInPicture2 size={13} /> ลอยกล่องพิมพ์</button>
+          <button type="button" onClick={() => save({ ...st, float: true, min: false })} title={L('แยกเป็นกล่องลอย ลากไปวางตรงไหนก็ได้', 'Pop out as a floating box you can drag anywhere')}
+            className="inline-flex items-center gap-1.5 mb-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white shadow hover:bg-primary-700 hover:shadow-md ring-2 ring-primary-500/30 transition"><PictureInPicture2 size={13} /> {L('ลอยกล่องพิมพ์', 'Float composer')}</button>
         </div>
         {children}
       </div>
@@ -73,8 +74,8 @@ export function FloatingComposer({ title, children }: { title: string; children:
     <>
       {/* ที่ว่างท้ายรายการ — บอกว่ากล่องพิมพ์ลอยอยู่ และเรียกกลับมาได้ */}
       <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-center gap-3 text-[11px] text-gray-400">
-        <span className="inline-flex items-center gap-1"><MessageSquare size={12} /> กล่องพิมพ์คอมเมนต์ลอยอยู่บนหน้าจอ</span>
-        {st.min && <button type="button" onClick={() => save({ ...st, min: false })} className="px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white shadow hover:bg-primary-700">เปิดกล่อง</button>}
+        <span className="inline-flex items-center gap-1"><MessageSquare size={12} /> {L('กล่องพิมพ์คอมเมนต์ลอยอยู่บนหน้าจอ', 'Comment composer is floating on screen')}</span>
+        {st.min && <button type="button" onClick={() => save({ ...st, min: false })} className="px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white shadow hover:bg-primary-700">{L('เปิดกล่อง', 'Open box')}</button>}
       </div>
       {createPortal(
         <div ref={box}
@@ -86,12 +87,12 @@ export function FloatingComposer({ title, children }: { title: string; children:
             className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs cursor-move select-none ${hud ? 'bg-slate-900 text-cyan-200 border-b border-cyan-400/30 font-mono' : 'bg-primary-600 text-white'}`}>
             <GripHorizontal size={13} className="opacity-70" />
             <span className="truncate flex-1 font-medium">💬 {title}</span>
-            <button type="button" title={st.min ? 'กางออก' : 'ย่อเก็บ'} onClick={() => save({ ...st, min: !st.min })} className="p-0.5 rounded hover:bg-black/20"><Minus size={13} /></button>
-            <button type="button" title="กลับไปติดท้ายรายการคอมเมนต์" onClick={() => save({ ...st, float: false })} className="p-0.5 rounded hover:bg-black/20"><PanelBottom size={13} /></button>
+            <button type="button" title={st.min ? L('กางออก', 'Expand') : L('ย่อเก็บ', 'Minimize')} onClick={() => save({ ...st, min: !st.min })} className="p-0.5 rounded hover:bg-black/20"><Minus size={13} /></button>
+            <button type="button" title={L('กลับไปติดท้ายรายการคอมเมนต์', 'Dock back below the comments')} onClick={() => save({ ...st, float: false })} className="p-0.5 rounded hover:bg-black/20"><PanelBottom size={13} /></button>
           </div>
           {/* ย่อเก็บแล้วยังคงฟอร์มไว้ (ซ่อน) — ข้อความที่พิมพ์ค้างไม่หาย */}
           <div className={st.min ? 'hidden' : 'p-3 max-h-[60vh] overflow-y-auto'}>{children}</div>
-          {!st.min && <div onPointerDown={e => drag(e, 'size')} title="ลากเพื่อปรับความกว้าง"
+          {!st.min && <div onPointerDown={e => drag(e, 'size')} title={L('ลากเพื่อปรับความกว้าง', 'Drag to resize width')}
             className="absolute right-0 bottom-0 w-4 h-4 cursor-ew-resize"
             style={{ background: 'linear-gradient(135deg, transparent 50%, rgba(148,163,184,.6) 50%)' }} />}
         </div>,

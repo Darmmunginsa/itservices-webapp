@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { BellRing, Bell } from 'lucide-react'
 import { createCalendarEvent, rescheduleCalendarEvent, deleteCalendarEvent } from '../../services/graph'
 import { useAppStore } from '../../store/useAppStore'
+import { L } from '../../i18n/labels'
 
 // ปุ่มกระดิ่งบน Task → สร้างนัดใน Outlook Calendar ของตัวเอง (มีเด้งเตือน) แล้วเลื่อน/ยกเลิกได้ตลอด
 // จำว่า Task ไหนผูกกับนัดไหนไว้ในเครื่อง (localStorage) — นัดจริงอยู่ใน Outlook ลากเลื่อนที่นั่นก็ได้
@@ -12,7 +13,7 @@ const KEY = 'taskReminders'
 type Rec = { id: string; at: string; rem: number }
 const load = (): Record<string, Rec> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } }
 const save = (m: Record<string, Rec>) => localStorage.setItem(KEY, JSON.stringify(m))
-const REMS: [number, string][] = [[0, 'ตอนถึงเวลา'], [5, '5 นาที'], [15, '15 นาที'], [30, '30 นาที'], [60, '1 ชม.'], [1440, '1 วัน']]
+const rems = (): [number, string][] => [[0, L('ตอนถึงเวลา', 'At time')], [5, L('5 นาที', '5 min')], [15, L('15 นาที', '15 min')], [30, L('30 นาที', '30 min')], [60, L('1 ชม.', '1 hr')], [1440, L('1 วัน', '1 day')]]
 const pad = (n: number) => String(n).padStart(2, '0')
 const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 
@@ -23,7 +24,7 @@ function defaultAt(due?: string) {
   return local(d)
 }
 
-export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLabel = 'วันครบกำหนด', leadDays = 0, kindLabel = 'Task' }: {
+export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLabel, leadDays = 0, kindLabel = 'Task' }: {
   taskId: number; title: string; due?: string; projectName?: string
   /** ใช้ key อื่นแทน taskId เช่น 'cert-12' เพื่อไม่ชนกับ Task */
   storeKey?: string; dueLabel?: string
@@ -57,30 +58,30 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
     const end = `${local(endD)}:00`
     try {
       if (rec && await rescheduleCalendarEvent(rec.id, start, end, rem)) {
-        put({ ...rec, at, rem }); addToast('success', 'เลื่อนนัดใน Calendar แล้ว')
+        put({ ...rec, at, rem }); addToast('success', L('เลื่อนนัดใน Calendar แล้ว', 'Calendar event rescheduled'))
       } else {
         const ev = await createCalendarEvent({
           subject: `🔔 ${title}`, start, end, reminderMinutes: rem, showAs: 'free',
-          body: `${kindLabel}: ${title}${due && kindLabel !== 'Task' ? `\n${dueLabel}: ${new Date(due).toLocaleDateString(uiLocale())}` : ''}${projectName ? `\nโครงการ: ${projectName}` : ''}\n${window.location.href}`,
+          body: `${kindLabel}: ${title}${due && kindLabel !== 'Task' ? `\n${dueLabel ?? 'วันครบกำหนด'}: ${new Date(due).toLocaleDateString(uiLocale())}` : ''}${projectName ? `\nโครงการ: ${projectName}` : ''}\n${window.location.href}`,
         })
-        put({ id: ev.id, at, rem }); addToast('success', 'เพิ่มเข้า Calendar แล้ว')
+        put({ id: ev.id, at, rem }); addToast('success', L('เพิ่มเข้า Calendar แล้ว', 'Added to Calendar'))
       }
       setPos(null)
     } catch (err) {
-      addToast('error', `เพิ่มเข้า Calendar ไม่สำเร็จ: ${(err as Error).message}`)
+      addToast('error', L(`เพิ่มเข้า Calendar ไม่สำเร็จ: ${(err as Error).message}`, `Failed to add to Calendar: ${(err as Error).message}`))
     } finally { setBusy(false) }
   }
   async function cancel() {
     if (!rec) return
     setBusy(true)
     try { await deleteCalendarEvent(rec.id) } catch { /* ลบไปแล้วใน Outlook */ }
-    put(undefined); setBusy(false); setPos(null); addToast('success', 'ยกเลิกการเตือนแล้ว')
+    put(undefined); setBusy(false); setPos(null); addToast('success', L('ยกเลิกการเตือนแล้ว', 'Reminder cancelled'))
   }
 
   const label = rec ? new Date(rec.at).toLocaleString(uiLocale(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   return (
     <>
-      <button type="button" onClick={open} title={rec ? `เตือน ${label} — คลิกเพื่อเลื่อน` : 'ตั้งเตือนเข้า Calendar'}
+      <button type="button" onClick={open} title={rec ? L(`เตือน ${label} — คลิกเพื่อเลื่อน`, `Reminder ${label} — click to reschedule`) : L('ตั้งเตือนเข้า Calendar', 'Set a Calendar reminder')}
         className={`flex-shrink-0 flex items-center gap-1 rounded px-1 py-0.5 text-[11px] ${rec ? 'text-amber-500 hover:bg-amber-500/10' : 'text-gray-300 dark:text-gray-600 hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
         {rec ? <BellRing size={13} /> : <Bell size={13} />}
         {rec && <span>{label}</span>}
@@ -91,18 +92,18 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
             className="hpk-pop absolute w-[300px] p-4 space-y-3 text-xs">
             <span className="hpk-c tl" /><span className="hpk-c br" />
             <div className="flex items-center justify-between gap-2">
-              <p className="hpk-title font-mono tracking-wider text-[13px] flex items-center gap-1.5"><BellRing size={14} /> {rec ? 'RESCHEDULE' : 'REMIND'}</p>
+              <p className="hpk-title font-mono tracking-wider text-[13px] flex items-center gap-1.5"><BellRing size={14} /> {rec ? L('เลื่อนนัด', 'RESCHEDULE') : L('ตั้งเตือน', 'REMIND')}</p>
               <span className="hpk-chip rounded px-2 py-0.5 font-mono">{at ? new Date(at).toLocaleString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {quick(due, dueLabel, leadDays).map(q => (
+              {quick(due, dueLabel ?? L('วันครบกำหนด', 'Due date'), leadDays).map(q => (
                 <button key={q.n} type="button" onClick={() => setAt(q.v)} className={`hpk-day rounded px-2.5 py-1 ${at === q.v ? 'on' : 'hpk-chip'}`}>{q.n}</button>
               ))}
             </div>
             <HudCalendar key={at.slice(0, 7)} selected={new Set([at.slice(0, 10)])} onPick={d => setAt(`${d}T${at.slice(11) || '09:00'}`)}
               min={local(new Date()).slice(0, 10)} marks={due ? new Set([local(new Date(due)).slice(0, 10)]) : undefined} />
             <div>
-              <p className="hpk-dim mb-1 font-mono text-[10px] tracking-widest">TIME</p>
+              <p className="hpk-dim mb-1 font-mono text-[10px] tracking-widest">{L('เวลา', 'TIME')}</p>
               <div className="flex items-center gap-1.5">
                 {['09:00', '13:00', '16:00'].map(t => (
                   <button key={t} type="button" onClick={() => setAt(`${at.slice(0, 10)}T${t}`)} className={`hpk-day rounded px-2 py-1 font-mono ${at.slice(11) === t ? 'on' : 'hpk-chip'}`}>{t}</button>
@@ -111,16 +112,16 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
               </div>
             </div>
             <div>
-              <p className="hpk-dim mb-1 font-mono text-[10px] tracking-widest">ALERT BEFORE</p>
+              <p className="hpk-dim mb-1 font-mono text-[10px] tracking-widest">{L('เตือนก่อน', 'ALERT BEFORE')}</p>
               <div className="flex flex-wrap gap-1">
-                {REMS.map(([v, n]) => (
+                {rems().map(([v, n]) => (
                   <button key={v} type="button" onClick={() => setRem(v)} className={`hpk-day rounded px-2 py-1 ${rem === v ? 'on' : 'hpk-chip'}`}>{n}</button>
                 ))}
               </div>
             </div>
             <div className="flex gap-2 pt-1">
-              <button type="button" disabled={busy || !at} onClick={submit} className="hpk-go flex-1 rounded py-2 font-bold disabled:opacity-40">{busy ? '…' : rec ? 'เลื่อนนัด' : 'เพิ่มเข้า Calendar'}</button>
-              {rec && <button type="button" disabled={busy} onClick={cancel} className="rounded border border-rose-400/60 text-rose-300 px-3 py-2 hover:bg-rose-500/15">ยกเลิก</button>}
+              <button type="button" disabled={busy || !at} onClick={submit} className="hpk-go flex-1 rounded py-2 font-bold disabled:opacity-40">{busy ? '…' : rec ? L('เลื่อนนัด', 'Reschedule') : L('เพิ่มเข้า Calendar', 'Add to Calendar')}</button>
+              {rec && <button type="button" disabled={busy} onClick={cancel} className="rounded border border-rose-400/60 text-rose-300 px-3 py-2 hover:bg-rose-500/15">{L('ยกเลิก', 'Cancel')}</button>}
             </div>
           </div>
         </div>,
@@ -130,22 +131,22 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
   )
 }
 
-function quick(due?: string, dueLabel = 'วันครบกำหนด', leadDays = 0) {
+function quick(due: string | undefined, dueLabel: string, leadDays = 0) {
   const at = (d: Date, h: number) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return local(x) }
   const now = new Date()
   const inHour = new Date(now.getTime() + 3600000); inHour.setMinutes(inHour.getMinutes() < 30 ? 30 : 60, 0, 0)
   const tmr = new Date(now); tmr.setDate(tmr.getDate() + 1)
   const mon = new Date(now); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7))
   const list = [
-    { n: 'อีก 1 ชม.', v: local(inHour) },
-    ...(now.getHours() < 15 ? [{ n: 'บ่ายนี้', v: at(now, 16) }] : []),
-    { n: 'พรุ่งนี้เช้า', v: at(tmr, 9) },
-    { n: 'จันทร์หน้า', v: at(mon, 9) },
+    { n: L('อีก 1 ชม.', 'In 1 hr'), v: local(inHour) },
+    ...(now.getHours() < 15 ? [{ n: L('บ่ายนี้', 'This afternoon'), v: at(now, 16) }] : []),
+    { n: L('พรุ่งนี้เช้า', 'Tomorrow morning'), v: at(tmr, 9) },
+    { n: L('จันทร์หน้า', 'Next Monday'), v: at(mon, 9) },
   ]
   if (due) {
     const d = new Date(due)
     if (!isNaN(+d)) {
-      for (const n of leadDays ? [leadDays, 7] : []) { const x = new Date(d.getTime() - n * 86400000); if (x > now) list.push({ n: `ก่อน ${n} วัน`, v: at(x, 9) }) }
+      for (const n of leadDays ? [leadDays, 7] : []) { const x = new Date(d.getTime() - n * 86400000); if (x > now) list.push({ n: L(`ก่อน ${n} วัน`, `${n} days before`), v: at(x, 9) }) }
       list.push({ n: dueLabel, v: at(d, 9) })
     }
   }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { label } from '../i18n/labels'
+import { label, L } from '../i18n/labels'
 import { uiLocale } from '../utils/dateUtils'
 import { useSearchParams } from 'react-router-dom'
 import { SLA_OPTIONS, SLA_BY_SEVERITY, computeSlaDue } from '../utils/sla'
@@ -154,7 +154,7 @@ export default function Submit() {
       return await spCreate(list, { ...payload, ...rep })
     } catch {
       const created = await spCreate(list, payload)
-      addToast('error', `บันทึกแล้ว แต่เก็บคนแจ้งสำรองไม่ได้ — ต้องเพิ่มคอลัมน์ ${REPORTER_COLUMNS[kind]} ก่อน`)
+      addToast('error', L(`บันทึกแล้ว แต่เก็บคนแจ้งสำรองไม่ได้ — ต้องเพิ่มคอลัมน์ ${REPORTER_COLUMNS[kind]} ก่อน`, `Saved, but the alternate reporter could not be stored — add the ${REPORTER_COLUMNS[kind]} column first`))
       return created
     }
   }
@@ -262,9 +262,9 @@ export default function Submit() {
           // CC = ผู้รับผิดชอบ + ผู้แจ้ง + ลูกค้าใน loop (ลูกค้าหลักอยู่ที่ To แล้ว service ตัดซ้ำให้)
           [form.assignedEmail, user.email, ...calCustomerEmails].filter(Boolean) as string[],  // CC
         )
-        const mailWarn = mailFailText(`สร้าง Ticket ${ticketNum} แล้ว`, mailRes, 'ticket_created', 'ลูกค้ายังไม่ได้รับเมล')
+        const mailWarn = mailFailText(L(`สร้าง Ticket ${ticketNum} แล้ว`, `Ticket ${ticketNum} created`), mailRes, 'ticket_created', L('ลูกค้ายังไม่ได้รับเมล', 'the customer has not received an email'))
         if (mailWarn) addToast('error', mailWarn)
-        else addToast('success', `สร้าง Ticket สำเร็จ (${ticketNum})`)
+        else addToast('success', L(`สร้าง Ticket สำเร็จ (${ticketNum})`, `Ticket created (${ticketNum})`))
 
       } else if (type === 'Task') {
         const dueDate = computedDueDate()
@@ -334,12 +334,12 @@ export default function Submit() {
           const warn = mail.sent ? null : assignFailMessage(mail.reason, mail.detail)
           if (warn) addToast('error', warn)
         }
-        addToast('success', 'สร้าง Task สำเร็จ')
+        addToast('success', L('สร้าง Task สำเร็จ', 'Task created'))
 
       } else if (type === 'Incident') {
         // กันอีกชั้น — ถ้า required ของฟอร์มถูกข้ามไปได้ ก็ยังต้องไม่มี Incident ที่ไม่มีโครงการ
         if (!form.projectId) {
-          addToast('error', 'ต้องเลือกโครงการที่เกี่ยวข้องก่อนจึงจะบันทึก Incident ได้')
+          addToast('error', L('ต้องเลือกโครงการที่เกี่ยวข้องก่อนจึงจะบันทึก Incident ได้', 'Select a related project before saving the Incident'))
           setLoading(false)
           return
         }
@@ -381,7 +381,7 @@ export default function Submit() {
               }),
               isOnlineMeeting,
             })
-          } catch { addToast('error', 'บันทึก Incident แล้ว แต่สร้างนัดหมายไม่สำเร็จ') }
+          } catch { addToast('error', L('บันทึก Incident แล้ว แต่สร้างนัดหมายไม่สำเร็จ', 'Incident saved, but the calendar event could not be created')) }
         }
         if (trackItem && createdInc?.id) {
           await spCreate('HD_Tracking', {
@@ -428,16 +428,16 @@ export default function Submit() {
           })
           if (plan.to.length > 0) {
             const res = await sendTemplateEmail('incident_created', plan.vars, plan.to, plan.cc)
-            const warn = mailFailText('บันทึกแล้ว', res, 'incident_created', 'ผู้รับผิดชอบยังไม่รู้เรื่อง')
+            const warn = mailFailText(L('บันทึกแล้ว', 'Saved'), res, 'incident_created', L('ผู้รับผิดชอบยังไม่รู้เรื่อง', 'the assignee has not been notified'))
             if (warn) addToast('error', warn)
           }
         }
-        addToast('success', 'บันทึก Incident สำเร็จ')
+        addToast('success', L('บันทึก Incident สำเร็จ', 'Incident saved'))
       }
 
       resetAll()
     } catch {
-      addToast('error', 'เกิดข้อผิดพลาด กรุณาลองใหม่')
+      addToast('error', L('เกิดข้อผิดพลาด กรุณาลองใหม่', 'Something went wrong, please try again'))
     } finally {
       setLoading(false)
     }
@@ -492,22 +492,22 @@ export default function Submit() {
   function renderReporter() {
     return (
       <div className="rounded-xl border border-dashed border-gray-200 dark:border-gray-700 p-3 space-y-2">
-        <label className={lx}>🙋 คนแจ้งสำรอง (ลูกค้า / คนนอกที่แจ้งเรื่องมา)</label>
+        <label className={lx}>🙋 {L('คนแจ้งสำรอง (ลูกค้า / คนนอกที่แจ้งเรื่องมา)', 'Alternate reporter (customer / external person)')}</label>
         <SearchSelect
           options={contractOptions}
           value={contracts.some(c => c.Title === form.customerName) ? form.customerName : ''}
           onChange={selectCustomer}
-          placeholder="เลือกจากทะเบียนลูกค้า…"
-          emptyLabel={`-- ไม่ระบุ (แจ้งเอง: ${user?.displayName ?? ''}) --`}
+          placeholder={L('เลือกจากทะเบียนลูกค้า…', 'Choose from customer registry…')}
+          emptyLabel={L(`-- ไม่ระบุ (แจ้งเอง: ${user?.displayName ?? ''}) --`, `-- None (reported by: ${user?.displayName ?? ''}) --`)}
         />
         <div className="grid grid-cols-2 gap-2">
           <input value={form.customerName} onChange={e => set('customerName', e.target.value)}
-            placeholder="หรือพิมพ์ชื่อ" className={cx} />
+            placeholder={L('หรือพิมพ์ชื่อ', 'Or type a name')} className={cx} />
           <input type="email" value={form.customerEmail} onChange={e => set('customerEmail', e.target.value)}
-            placeholder="อีเมล (จะได้รับเมลแจ้งด้วย)" className={cx} />
+            placeholder={L('อีเมล (จะได้รับเมลแจ้งด้วย)', 'Email (will also get notifications)')} className={cx} />
         </div>
         <p className="text-[11px] text-gray-400">
-          ว่างไว้ = คุณเป็นผู้แจ้งเอง · ระบุแล้วคนนี้จะขึ้นเป็น "แจ้งแทน" และได้เมลตอนเปิด/มอบหมาย/ปิดงาน
+          {L('ว่างไว้ = คุณเป็นผู้แจ้งเอง · ระบุแล้วคนนี้จะขึ้นเป็น "แจ้งแทน" และได้เมลตอนเปิด/มอบหมาย/ปิดงาน', 'Leave blank = you are the reporter · If set, this person shows as "on behalf of" and gets emails on open/assign/close')}
         </p>
       </div>
     )
@@ -523,9 +523,9 @@ export default function Submit() {
   function renderCustomerLoop() {
     return (
       <div>
-        <label className={lx}>🔔 ลูกค้าใน loop (ได้เมลแจ้ง + นัดหมาย)</label>
+        <label className={lx}>🔔 {L('ลูกค้าใน loop (ได้เมลแจ้ง + นัดหมาย)', 'Customers in the loop (emails + meeting invites)')}</label>
         <SearchMultiSelect
-          label="ลูกค้า"
+          label={L('ลูกค้า', 'Customers')}
           options={contractEmailOptions}
           groups={customerGroups}
           onToggleGroup={g => setCalCustomerEmails(prev => toggleGroup(
@@ -537,10 +537,10 @@ export default function Submit() {
         />
         <p className="text-[11px] text-gray-400 mt-1 truncate">
           {calCustomerEmails.length > 0
-            ? `จะได้เมล: ${calCustomerEmails.join(', ')}`
+            ? L(`จะได้เมล: ${calCustomerEmails.join(', ')}`, `Will be emailed: ${calCustomerEmails.join(', ')}`)
             : form.projectId
-              ? 'โครงการนี้ยังไม่มีลูกค้าผูกไว้ — เลือกเพิ่มได้ หรือเว้นไว้'
-              : 'เลือกโครงการแล้วลูกค้าของโครงการจะถูกเลือกไว้ให้'}
+              ? L('โครงการนี้ยังไม่มีลูกค้าผูกไว้ — เลือกเพิ่มได้ หรือเว้นไว้', 'No customers linked to this project — add some or leave blank')
+              : L('เลือกโครงการแล้วลูกค้าของโครงการจะถูกเลือกไว้ให้', 'Pick a project and its customers will be preselected')}
         </p>
       </div>
     )
@@ -585,11 +585,11 @@ export default function Submit() {
           <label className={lx}>
             {t('submit.internalAttendees')}
             {directory.length > 0 && (
-              <span className="ml-1 font-normal text-gray-400">· ทั้งองค์กร {internalPeopleOptions.length} คน</span>
+              <span className="ml-1 font-normal text-gray-400">· {L(`ทั้งองค์กร ${internalPeopleOptions.length} คน`, `${internalPeopleOptions.length} people in org`)}</span>
             )}
           </label>
           <SearchMultiSelect
-            label="Internal"
+            label={L('ภายใน', 'Internal')}
             options={internalPeopleOptions}
             selected={calInternalEmails}
             onToggle={v => setCalInternalEmails(prev =>
@@ -600,13 +600,13 @@ export default function Submit() {
           {dirState === 'need-consent' && (
             <button type="button" onClick={() => { setDirState('loading'); loadDirectory(true) }}
               className="text-xs text-primary-600 hover:underline mt-1">
-              + แสดงรายชื่อทุกคนในองค์กร (ต้องกดยินยอมครั้งเดียว)
+              + {L('แสดงรายชื่อทุกคนในองค์กร (ต้องกดยินยอมครั้งเดียว)', 'Show everyone in the organization (one-time consent required)')}
             </button>
           )}
-          {dirState === 'loading' && <p className="text-xs text-gray-400 mt-1">กำลังโหลดรายชื่อ...</p>}
+          {dirState === 'loading' && <p className="text-xs text-gray-400 mt-1">{L('กำลังโหลดรายชื่อ...', 'Loading directory...')}</p>}
           {dirState === 'error' && (
             <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">
-              โหลดรายชื่อทั้งองค์กรไม่สำเร็จ — ยังเลือกจากทีมซัพพอร์ตได้ตามปกติ
+              {L('โหลดรายชื่อทั้งองค์กรไม่สำเร็จ — ยังเลือกจากทีมซัพพอร์ตได้ตามปกติ', 'Could not load the organization directory — you can still pick from the support team')}
             </p>
           )}
           {calInternalEmails.length > 0 && (
@@ -625,7 +625,7 @@ export default function Submit() {
 
         {buildCalendarAttendees().length > 0 && (
           <p className="text-xs text-primary-600">
-            รวม {buildCalendarAttendees().length} ผู้เข้าร่วม
+            {L(`รวม ${buildCalendarAttendees().length} ผู้เข้าร่วม`, `${buildCalendarAttendees().length} attendees total`)}
           </p>
         )}
       </div>
@@ -661,7 +661,7 @@ export default function Submit() {
             <div>
               <label className={lx}>{t('submit.title')} *</label>
               <input required value={form.title} onChange={e => set('title', e.target.value)}
-                className={cx} placeholder={type === 'Incident' ? 'อธิบายปัญหา / ชื่อ Incident...' : 'ระบุหัวข้อ...'} />
+                className={cx} placeholder={type === 'Incident' ? L('อธิบายปัญหา / ชื่อ Incident...', 'Describe the problem / Incident title...') : L('ระบุหัวข้อ...', 'Enter a subject...')} />
             </div>
             {/* Task ใช้ช่อง "Task Note" แทน — ซ่อนช่องนี้เพื่อไม่ให้ซ้ำซ้อน */}
             {type !== 'Task' && (
@@ -677,7 +677,7 @@ export default function Submit() {
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className={lx}>Priority</label>
+                    <label className={lx}>{L('ความสำคัญ', 'Priority')}</label>
                     <OptionSelect category="TicketPriority" defaults={['Low', 'Medium', 'High', 'Critical']} value={form.priority} onChange={v => set('priority', v)} className={cx} />
                   </div>
                   <div>
@@ -718,13 +718,13 @@ export default function Submit() {
                     value={form.assignedEmail}
                     onChange={selectAgent}
                     placeholder={t('submit.searchAgent')}
-                    emptyLabel="-- ยังไม่ Assign --"
+                    emptyLabel={L('-- ยังไม่ Assign --', '-- Unassigned --')}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className={lx}>Due Date</label>
+                    <label className={lx}>{L('กำหนดส่ง', 'Due Date')}</label>
                     <input type="date" value={form.dueDate} onChange={e => set('dueDate', e.target.value)}
                       disabled={!!form.daysCount} className={cx} />
                   </div>
@@ -735,7 +735,7 @@ export default function Submit() {
                   </div>
                 </div>
                 {form.daysCount && Number(form.daysCount) > 0 && (
-                  <p className="text-xs text-primary-600">📅 Due date: {computedDueDate()}</p>
+                  <p className="text-xs text-primary-600">📅 {L('กำหนดส่ง', 'Due date')}: {computedDueDate()}</p>
                 )}
 
                 <div className="space-y-2 pt-1">
@@ -785,11 +785,11 @@ export default function Submit() {
                       value={form.assignedEmail}
                       onChange={selectAgent}
                       placeholder={t('submit.searchAgent')}
-                      emptyLabel="-- ยังไม่ Assign --"
+                      emptyLabel={L('-- ยังไม่ Assign --', '-- Unassigned --')}
                     />
                   </div>
                   <div>
-                    <label className={lx}>Due Date</label>
+                    <label className={lx}>{L('กำหนดส่ง', 'Due Date')}</label>
                     <input type="date" value={form.dueDate} onChange={e => set('dueDate', e.target.value)}
                       disabled={!!form.daysCount} className={cx} />
                   </div>
@@ -801,11 +801,11 @@ export default function Submit() {
                     value={form.daysCount} onChange={e => set('daysCount', e.target.value)} className={cx} />
                 </div>
                 {form.daysCount && Number(form.daysCount) > 0 && (
-                  <p className="text-xs text-primary-600">📅 Due date: {computedDueDate()}</p>
+                  <p className="text-xs text-primary-600">📅 {L('กำหนดส่ง', 'Due date')}: {computedDueDate()}</p>
                 )}
 
                 <div>
-                  <label className={lx}>Task Note</label>
+                  <label className={lx}>{L('บันทึก Task', 'Task Note')}</label>
                   <textarea value={form.taskNote} onChange={e => set('taskNote', e.target.value)}
                     className={cx} rows={3} placeholder={t('submit.taskNotePlaceholder')} />
                 </div>
@@ -887,17 +887,17 @@ export default function Submit() {
                     {/* Incident ต้องมีโครงการเสมอ — ปัญหาที่ไม่รู้ว่าของงานไหน ตามต่อไม่ได้
                         และหลุดจากรายงานทั้งหมดที่จัดกลุ่มตามโครงการ */}
                     <select required value={form.projectId} onChange={e => selectProject(e.target.value)} className={cx}>
-                      <option value="">— เลือกโครงการ —</option>
+                      <option value="">{L('— เลือกโครงการ —', '— Select project —')}</option>
                       {filteredProjects.map(p => <option key={p.id} value={String(p.id)}>{p.Title}{p.Status !== 'Active' ? ` [${label(p.Status)}]` : ''}{p.Company ? ` (${p.Company})` : ''}</option>)}
                     </select>
                     {projects.length > 0 && filteredProjects.length === 0 && (
                       <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">
-                        ไม่มีโครงการที่ยัง Active — เอาเครื่องหมายถูก "เฉพาะที่ Active" ออกเพื่อเลือกโครงการอื่น
+                        {L('ไม่มีโครงการที่ยัง Active — เอาเครื่องหมายถูก "เฉพาะที่ Active" ออกเพื่อเลือกโครงการอื่น', 'No active projects — untick "Active only" to choose another project')}
                       </p>
                     )}
                     {projects.length === 0 && (
                       <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">
-                        ยังไม่มีโครงการในระบบ — ต้องสร้างโครงการก่อนจึงจะแจ้ง Incident ได้
+                        {L('ยังไม่มีโครงการในระบบ — ต้องสร้างโครงการก่อนจึงจะแจ้ง Incident ได้', 'No projects yet — create a project before reporting an Incident')}
                       </p>
                     )}
                   </div>
@@ -913,7 +913,7 @@ export default function Submit() {
                     value={form.assignedEmail}
                     onChange={selectAgent}
                     placeholder={t('submit.searchAgent')}
-                    emptyLabel="-- ยังไม่ Assign --"
+                    emptyLabel={L('-- ยังไม่ Assign --', '-- Unassigned --')}
                   />
                 </div>
 
@@ -922,7 +922,7 @@ export default function Submit() {
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input type="checkbox" checked={trackItem} onChange={e => setTrackItem(e.target.checked)}
                       className="rounded accent-primary-600" />
-                    <span className="text-sm text-gray-600 dark:text-gray-400">📌 Track Incident นี้</span>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">📌 {L('Track Incident นี้', 'Track this Incident')}</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input type="checkbox" checked={addCalendar} onChange={e => setAddCalendar(e.target.checked)}

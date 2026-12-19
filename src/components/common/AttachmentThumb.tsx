@@ -3,6 +3,7 @@ import { spAttachmentBlob, spEnsurePdf } from '../../services/sharepoint'
 import { browserCanRender } from '../../utils/fileSniff'
 import { previewKind, prettySize, extOf, type PreviewKind } from '../../utils/filePreview'
 import { FileViewer } from './FileViewer'
+import { L } from '../../i18n/labels'
 
 interface Props {
   listName: string
@@ -16,13 +17,13 @@ const IMG_RE = /\.(png|jpe?g|jfif|gif|webp|bmp|svg|avif|heic|heif|tiff?|ico)$/i
 
 /** ไอคอนบนแผ่นไฟล์ — บอกชนิดได้ตั้งแต่ยังไม่คลิก */
 const TILE: Record<PreviewKind, { icon: string; label: string }> = {
-  image:  { icon: '🖼️', label: 'ดูรูป' },
-  pdf:    { icon: '📕', label: 'ดู PDF' },
-  video:  { icon: '▶️', label: 'เล่นวิดีโอ' },
-  audio:  { icon: '🎵', label: 'เล่นเสียง' },
-  text:   { icon: '📄', label: 'อ่านในหน้า' },
-  office: { icon: '📘', label: 'ดูเป็น PDF' },
-  none:   { icon: '📎', label: 'ดาวน์โหลด' },
+  image:  { icon: '🖼️', get label() { return L('ดูรูป', 'View image') } },
+  pdf:    { icon: '📕', get label() { return L('ดู PDF', 'View PDF') } },
+  video:  { icon: '▶️', get label() { return L('เล่นวิดีโอ', 'Play video') } },
+  audio:  { icon: '🎵', get label() { return L('เล่นเสียง', 'Play audio') } },
+  text:   { icon: '📄', get label() { return L('อ่านในหน้า', 'Read inline') } },
+  office: { icon: '📘', get label() { return L('ดูเป็น PDF', 'View as PDF') } },
+  none:   { icon: '📎', get label() { return L('ดาวน์โหลด', 'Download') } },
 }
 
 /**
@@ -80,7 +81,7 @@ export function AttachmentThumb({ listName, itemId, fileName }: Props) {
   // โหลดไม่ได้ — บอกไปตรง ๆ ดีกว่าโชว์กรอบว่างที่ทำอะไรไม่ได้
   if (err) {
     return (
-      <span title="ดึงไฟล์แนบไม่สำเร็จ — ลองรีเฟรชหน้า หรืออาจไม่มีสิทธิ์เข้าถึง"
+      <span title={L('ดึงไฟล์แนบไม่สำเร็จ — ลองรีเฟรชหน้า หรืออาจไม่มีสิทธิ์เข้าถึง', 'Could not load attachment — try refreshing, or you may lack access')}
         className="flex items-center gap-1 text-xs text-gray-400 px-2 py-1 bg-gray-50 dark:bg-gray-800 rounded-lg">
         ⚠ {fileName}
       </span>
@@ -119,7 +120,7 @@ export function AttachmentThumb({ listName, itemId, fileName }: Props) {
       setPdf({ key })
       spEnsurePdf(listName, itemId, fileName, file.blob)
         .then(b => setPdf({ key, url: URL.createObjectURL(b), size: b.size }))
-        .catch(e => setPdf({ key, error: e instanceof Error ? e.message : 'แปลงเป็น PDF ไม่สำเร็จ' }))
+        .catch(e => setPdf({ key, error: e instanceof Error ? e.message : L('แปลงเป็น PDF ไม่สำเร็จ', 'PDF conversion failed') }))
     }
     return (
       <>
@@ -140,7 +141,7 @@ export function AttachmentThumb({ listName, itemId, fileName }: Props) {
 
   if (kind === 'none' || kind === 'office') {
     const why = unsupportedImage || cantRender
-      ? 'เบราว์เซอร์เปิดรูปชนิดนี้ไม่ได้ — ดาวน์โหลดไปเปิดในเครื่อง'
+      ? L('เบราว์เซอร์เปิดรูปชนิดนี้ไม่ได้ — ดาวน์โหลดไปเปิดในเครื่อง', "Browser can't display this image type — download to open locally")
       : label
     return (
       <a href={url} download={fileName} rel="noopener noreferrer" title={why}

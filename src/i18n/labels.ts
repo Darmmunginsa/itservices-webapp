@@ -59,3 +59,11 @@ export function label(v: string | null | undefined): string {
   if (!p) return v
   return useAppStore.getState().lang === 'en' ? p.en : p.th
 }
+
+/**
+ * ข้อความ 2 ภาษาแบบ inline — ใช้กับข้อความบนหน้าจอที่ไม่ได้อยู่ใน translations.ts
+ * L('บันทึก', 'Save') → ตามภาษาที่เลือก (ทั้งแอปวาดใหม่เมื่อสลับภาษา จึงไม่ต้องเป็น hook)
+ */
+export function L(th: string, en: string): string {
+  return useAppStore.getState().lang === 'en' ? en : th
+}

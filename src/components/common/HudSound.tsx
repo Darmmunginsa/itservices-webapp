@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
+import { L } from '../../i18n/labels'
 
 // เสียง "ติ๊ก" เบา ๆ เวลาเมาส์ผ่านปุ่ม/การ์ด/แถวใน HUD — สังเคราะห์ด้วย Web Audio ไม่ต้องโหลดไฟล์เสียง
 const KEY = 'hudSoundLv'
 const LEVELS = [0, 0.12, 0.35, 0.8]   // ปิด / เบา / กลาง / ดัง
-const NAMES = ['ปิด', 'เบา', 'กลาง', 'ดัง']
+const names = () => [L('ปิด', 'Off'), L('เบา', 'Low'), L('กลาง', 'Medium'), L('ดัง', 'Loud')]
 let ctx: AudioContext | null = null
 let last = 0
 
@@ -51,7 +52,7 @@ export function HudSound({ root }: { root: React.RefObject<HTMLElement | null> }
     return () => { el.removeEventListener('pointerover', over); window.removeEventListener('pointerdown', unlock) }
   }, [on, lv, root])
   return (
-    <button type="button" title={`เสียงเมื่อชี้: ${NAMES[lv]} (คลิกเพื่อเปลี่ยน)`}
+    <button type="button" title={L(`เสียงเมื่อชี้: ${names()[lv]} (คลิกเพื่อเปลี่ยน)`, `Hover sound: ${names()[lv]} (click to change)`)}
       onClick={() => { const n = (lv + 1) % LEVELS.length; setLv(n); if (n) { last = 0; tick(LEVELS[n]) } }}
       className={`flex items-center gap-1 p-1.5 rounded hover:bg-cyan-400/10 ${on ? 'text-cyan-300' : 'text-cyan-300/40'}`}>
       {on ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}

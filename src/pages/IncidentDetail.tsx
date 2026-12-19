@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { label } from '../i18n/labels'
+import { label, L } from '../i18n/labels'
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Edit2, FolderOpen, Pin, Trash2, UserCheck, X } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -142,7 +142,7 @@ export default function IncidentDetail() {
     if (plan.to.length === 0) return
     const res = await sendTemplateEmail(eventKey, plan.vars, plan.to, plan.cc)
     // เงียบไม่ได้ — คนกดจะเชื่อว่าคนที่เกี่ยวข้องรู้เรื่องแล้ว และต้องบอกเหตุจริง
-    const warn = mailFailText(`บันทึกแล้ว (เมล${label})`, res, eventKey, 'ผู้เกี่ยวข้องยังไม่รู้เรื่อง')
+    const warn = mailFailText(L(`บันทึกแล้ว (เมล${label})`, `Saved (${label} email)`), res, eventKey, L('ผู้เกี่ยวข้องยังไม่รู้เรื่อง', 'stakeholders have not been notified'))
     if (warn) addToast('error', warn)
   }
 
@@ -162,7 +162,7 @@ export default function IncidentDetail() {
       if (closing && !inc.ResolvedDate) payload.ResolvedDate = new Date().toISOString()
       await spUpdate('PM_Incidents', inc.id, payload)
       setInc(prev => prev ? { ...prev, ...payload, Status: status, Resolution: note } as ProjectIncident : prev)
-      addToast('success', 'อัปเดตสถานะแล้ว')
+      addToast('success', L('อัปเดตสถานะแล้ว', 'Status updated'))
 
       const requester = inc.Author?.EMail || inc.CreatedByEmail
       if (requester && requester.toLowerCase() !== (user?.email?.toLowerCase() ?? '')) {
@@ -175,10 +175,10 @@ export default function IncidentDetail() {
         })
       }
       if (justResolved(status, inc.Status)) {
-        await mail('incident_resolved', 'แจ้งปิดเคส', { status, resolution: note })
+        await mail('incident_resolved', L('แจ้งปิดเคส', 'resolved notice'), { status, resolution: note })
       } else if (status !== inc.Status) {
         // เปลี่ยนสถานะที่ไม่ใช่ปิด (เช่น Open → In Progress) — ผู้แจ้งควรรู้ว่าเคสเดินอยู่
-        await mail('incident_status_changed', 'แจ้งสถานะ', { status, resolution: note })
+        await mail('incident_status_changed', L('แจ้งสถานะ', 'status notice'), { status, resolution: note })
       }
       if (justResolved(status, inc.Status)) {
         celebrate()
@@ -188,7 +188,7 @@ export default function IncidentDetail() {
           CLOSE_EXIT_MS,
         )
       }
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSaving(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSaving(false) }
   }
 
   async function reassign() {
@@ -218,14 +218,14 @@ export default function IncidentDetail() {
         })
       }
       if (justAssigned(newAssignedEmail, prevEmail)) {
-        await mail('incident_assigned', 'แจ้งผู้รับผิดชอบ', {
+        await mail('incident_assigned', L('แจ้งผู้รับผิดชอบ', 'assignee notice'), {
           assignedEmail: newAssignedEmail,
           assignedName: agent?.Title,
         })
       }
-      addToast('success', `มอบหมายให้ ${agent?.Title ?? newAssignedEmail} แล้ว`)
+      addToast('success', L(`มอบหมายให้ ${agent?.Title ?? newAssignedEmail} แล้ว`, `Assigned to ${agent?.Title ?? newAssignedEmail}`))
       setNewAssignedEmail('')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setReassigning(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setReassigning(false) }
   }
 
   /** แก้ SLA ระหว่างทาง — เส้นตายนับจากเวลาเปิดเคสเดิม ไม่ใช่เวลาที่มากดแก้ */
@@ -236,8 +236,8 @@ export default function IncidentDetail() {
     try {
       await spUpdate('PM_Incidents', inc.id, { SLAHours: h, SLADue: computeSlaDue(h, inc.Created) })
       setInc(prev => prev ? { ...prev, SLAHours: h ?? undefined, SLADue: computeSlaDue(h, inc.Created) ?? undefined } : prev)
-      addToast('success', 'อัปเดต SLA แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingSla(false) }
+      addToast('success', L('อัปเดต SLA แล้ว', 'SLA updated'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSavingSla(false) }
   }
 
   function openEdit() {
@@ -265,18 +265,18 @@ export default function IncidentDetail() {
       await spUpdate('PM_Incidents', inc.id, payload)
       setInc(prev => prev ? { ...prev, ...payload } as ProjectIncident : prev)
       setEditing(false)
-      addToast('success', 'บันทึกการแก้ไขแล้ว')
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ') } finally { setSavingEdit(false) }
+      addToast('success', L('บันทึกการแก้ไขแล้ว', 'Changes saved'))
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ', 'Save failed')) } finally { setSavingEdit(false) }
   }
 
   async function removeIncident() {
     if (!inc) return
-    if (!window.confirm(`ลบ Incident "${inc.Title}"?\n\nคอมเมนต์และไฟล์แนบของเคสนี้จะเข้าถึงไม่ได้อีก`)) return
+    if (!window.confirm(L(`ลบ Incident "${inc.Title}"?\n\nคอมเมนต์และไฟล์แนบของเคสนี้จะเข้าถึงไม่ได้อีก`, `Delete Incident "${inc.Title}"?\n\nIts comments and attachments will no longer be accessible.`))) return
     try {
       await spDelete('PM_Incidents', inc.id)
-      addToast('success', 'ลบ Incident แล้ว')
+      addToast('success', L('ลบ Incident แล้ว', 'Incident deleted'))
       navigate(inc.ProjectID ? `/projects/${inc.ProjectID}` : '/my-work')
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   async function pinToFocus() {
@@ -290,12 +290,12 @@ export default function IncidentDetail() {
         FocusedEmail: user.email,
         Status: inc.Status,
       })
-      addToast('success', 'Pin ไว้ใน Focus Items แล้ว')
-    } catch { addToast('error', 'ไม่สามารถ Pin ได้') }
+      addToast('success', L('Pin ไว้ใน Focus Items แล้ว', 'Pinned to Focus Items'))
+    } catch { addToast('error', L('ไม่สามารถ Pin ได้', 'Could not pin')) }
   }
 
   if (loading) return <div className="p-6"><Skeleton className="h-96" /></div>
-  if (!inc) return <div className="p-6 text-gray-400">ไม่พบ Incident นี้</div>
+  if (!inc) return <div className="p-6 text-gray-400">{L('ไม่พบ Incident นี้', 'Incident not found')}</div>
 
   const closing = CLOSED.includes(newStatus)
   const ic = 'w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500'
@@ -332,7 +332,7 @@ export default function IncidentDetail() {
                 info.state === 'running' && (info.hoursLeft ?? 99) < 2
                   ? SLA_STATE_META.overdue.cls : SLA_STATE_META[info.state].cls}`}>
                 ⏱ {info.hoursLeft !== null ? slaCountdown(info.hoursLeft) : SLA_STATE_META[info.state].label}
-                {info.due && <span className="font-normal opacity-80"> · ครบกำหนด {info.due.toLocaleString(uiLocale())}</span>}
+                {info.due && <span className="font-normal opacity-80"> · {L('ครบกำหนด', 'Due')} {info.due.toLocaleString(uiLocale())}</span>}
               </div>
             )}
 
@@ -343,22 +343,22 @@ export default function IncidentDetail() {
                 <p className="text-xs text-gray-400 truncate">{inc.Author?.EMail || inc.CreatedByEmail}</p>
                 {/* คนนอกที่แจ้งเรื่องมา — เจ้าของปัญหาจริง ไม่ใช่คนกดสร้าง */}
                 {reporterLine(inc.ReporterName, inc.ReporterEmail) && (
-                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5 truncate" title="คนแจ้งสำรอง (คนนอกที่แจ้งเรื่องมา)">
-                    🙋 แจ้งแทน: {reporterLine(inc.ReporterName, inc.ReporterEmail)}
+                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5 truncate" title={L('คนแจ้งสำรอง (คนนอกที่แจ้งเรื่องมา)', 'Alternate reporter (external person who reported it)')}>
+                    🙋 {L('แจ้งแทน', 'On behalf of')}: {reporterLine(inc.ReporterName, inc.ReporterEmail)}
                   </p>
                 )}
               </div>
               <div>
-                <p className="text-xs text-gray-400">Assigned</p>
+                <p className="text-xs text-gray-400">{L('ผู้รับผิดชอบ', 'Assigned')}</p>
                 <p className="font-medium">{inc.AssignedTo || '-'}</p>
                 <p className="text-xs text-gray-400 truncate">{inc.AssignedEmail}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-400">วันที่เกิดเหตุ</p>
+                <p className="text-xs text-gray-400">{L('วันที่เกิดเหตุ', 'Incident date')}</p>
                 <p className="font-medium">{inc.IncidentDate ? formatDate(inc.IncidentDate) : '-'}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-400">ปิดเมื่อ</p>
+                <p className="text-xs text-gray-400">{L('ปิดเมื่อ', 'Resolved on')}</p>
                 <p className="font-medium">{inc.ResolvedDate ? formatDate(inc.ResolvedDate) : '-'}</p>
               </div>
             </div>
@@ -370,18 +370,18 @@ export default function IncidentDetail() {
                   <FolderOpen size={13} /> {project.Title}
                 </Link>
               )}
-              <button type="button" onClick={pinToFocus} title="Pin ไว้ใน Focus Items"
+              <button type="button" onClick={pinToFocus} title={L('Pin ไว้ใน Focus Items', 'Pin to Focus Items')}
                 className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-primary-600">
                 <Pin size={13} /> Pin
               </button>
               {isAgent && (
-                <button type="button" onClick={openEdit} title="แก้ไขรายละเอียดเคส"
+                <button type="button" onClick={openEdit} title={L('แก้ไขรายละเอียดเคส', 'Edit case details')}
                   className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-primary-600">
                   <Edit2 size={13} /> {tr('common.edit')}
                 </button>
               )}
               {isBossAdmin && (
-                <button type="button" onClick={removeIncident} title="ลบเคสนี้"
+                <button type="button" onClick={removeIncident} title={L('ลบเคสนี้', 'Delete this case')}
                   className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-red-500 hover:text-red-600">
                   <Trash2 size={13} /> {tr('assets.delete')}
                 </button>
@@ -391,7 +391,7 @@ export default function IncidentDetail() {
             {editing && (
               <form onSubmit={saveEdit} className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 space-y-2">
                 <input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  placeholder="ชื่อเคส" className={ic} />
+                  placeholder={L('ชื่อเคส', 'Case title')} className={ic} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <OptionSelect category="IncidentSeverity" defaults={['Low', 'Medium', 'High', 'Critical']}
                     value={form.severity} onChange={v => setForm(f => ({ ...f, severity: v }))} className={ic} />
@@ -399,9 +399,9 @@ export default function IncidentDetail() {
                     onChange={e => setForm(f => ({ ...f, incidentDate: e.target.value }))} className={ic} />
                 </div>
                 <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                  rows={4} placeholder="รายละเอียด" className={ic} />
+                  rows={4} placeholder={L('รายละเอียด', 'Details')} className={ic} />
                 <div className="flex gap-2">
-                  <Button size="sm" type="submit" disabled={savingEdit}>{savingEdit ? 'กำลังบันทึก...' : tr('common.save')}</Button>
+                  <Button size="sm" type="submit" disabled={savingEdit}>{savingEdit ? L('กำลังบันทึก...', 'Saving...') : tr('common.save')}</Button>
                   <Button size="sm" variant="secondary" type="button" onClick={() => setEditing(false)}>
                     <X size={13} /> {tr('common.cancel')}
                   </Button>
@@ -424,17 +424,17 @@ export default function IncidentDetail() {
           {/* ผู้แจ้งที่ไม่ใช่ agent — เดิมไม่มีปุ่มอะไรเลย ต้องรอทีมมาปิดให้ */}
           {!isAgent && isRequester && (
             <Card>
-              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">เคสของคุณ</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">{L('เคสของคุณ', 'Your case')}</p>
               <p className="text-xs text-gray-400 mb-3">
-                สถานะตอนนี้: <span className="font-medium text-gray-600 dark:text-gray-300">{label(inc.Status)}</span>
-                {CLOSED.includes(inc.Status) && ' — ทีมแจ้งว่าแก้ไขแล้ว'}
+                {L('สถานะตอนนี้', 'Current status')}: <span className="font-medium text-gray-600 dark:text-gray-300">{label(inc.Status)}</span>
+                {CLOSED.includes(inc.Status) && L(' — ทีมแจ้งว่าแก้ไขแล้ว', ' — the team reports it as resolved')}
               </p>
               <div className="space-y-2">
                 {incidentRequesterActions(inc.Status).map(act => (
                   <div key={act.status} className="space-y-1.5">
                     {act.askNote && (
                       <textarea value={requesterNote} onChange={e => setRequesterNote(e.target.value)} rows={2}
-                        placeholder="บอกทีมหน่อยว่ายังติดอะไร / เกิดอะไรขึ้นอีก"
+                        placeholder={L('บอกทีมหน่อยว่ายังติดอะไร / เกิดอะไรขึ้นอีก', 'Tell the team what is still wrong / what happened again')}
                         className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     )}
                     <Button size="sm" variant={act.tone === 'green' ? 'primary' : 'outline'} disabled={saving}
@@ -455,14 +455,14 @@ export default function IncidentDetail() {
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-gray-400 mt-3">ปิดเคสแล้วเปิดกลับได้ถ้าปัญหากลับมา — ประวัติอยู่ที่เดียว</p>
+              <p className="text-[11px] text-gray-400 mt-3">{L('ปิดเคสแล้วเปิดกลับได้ถ้าปัญหากลับมา — ประวัติอยู่ที่เดียว', 'You can reopen a closed case if the problem returns — history stays in one place')}</p>
             </Card>
           )}
 
           {/* ── จัดการเคส ── */}
           {isAgent && (
             <Card>
-              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">จัดการเคส</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">{L('จัดการเคส', 'Manage case')}</p>
 
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <select value={newStatus} onChange={e => setNewStatus(e.target.value as ProjectIncident['Status'])}
@@ -470,7 +470,7 @@ export default function IncidentDetail() {
                   {STATUSES.map(s => <option key={s} value={s}>{label(s)}</option>)}
                 </select>
                 <Button size="sm" onClick={() => updateStatus()} disabled={saving || (newStatus === inc.Status && resolution === (inc.Resolution ?? ''))}>
-                  {saving ? 'กำลังบันทึก...' : tr('ticket.updateStatus')}
+                  {saving ? L('กำลังบันทึก...', 'Saving...') : tr('ticket.updateStatus')}
                 </Button>
               </div>
 
@@ -502,14 +502,14 @@ export default function IncidentDetail() {
                 <span className="text-xs text-gray-500">SLA</span>
                 <select value={slaHours} onChange={e => setSlaHours(e.target.value)}
                   className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
-                  <option value="">ไม่กำหนด</option>
+                  <option value="">{L('ไม่กำหนด', 'None')}</option>
                   {SLA_OPTIONS.map(o => <option key={o.hours} value={o.hours}>{o.labelTh}</option>)}
                 </select>
                 <Button size="sm" variant="outline" onClick={saveSla}
                   disabled={savingSla || slaHours === (inc.SLAHours ? String(inc.SLAHours) : '')}>
-                  {savingSla ? '...' : 'บันทึก SLA'}
+                  {savingSla ? '...' : L('บันทึก SLA', 'Save SLA')}
                 </Button>
-                <span className="text-xs text-gray-400">นับจากเวลาที่เปิดเคส</span>
+                <span className="text-xs text-gray-400">{L('นับจากเวลาที่เปิดเคส', 'Counted from case open time')}</span>
               </div>
 
               {/* มอบหมายใหม่ */}
@@ -520,7 +520,7 @@ export default function IncidentDetail() {
                     onChange={setNewAssignedEmail} placeholder={tr('submit.searchAgent')} />
                 </div>
                 <Button size="sm" variant="outline" onClick={reassign} disabled={reassigning || !newAssignedEmail}>
-                  {reassigning ? '...' : 'มอบหมาย'}
+                  {reassigning ? '...' : L('มอบหมาย', 'Assign')}
                 </Button>
               </div>
             </Card>
@@ -542,8 +542,8 @@ export default function IncidentDetail() {
           {commentsMissing ? (
             <Card>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                ยังไม่ได้สร้างลิสต์ <code className="text-xs">PM_IncidentComments</code> ใน SharePoint —
-                ดูขั้นตอนใน <code className="text-xs">docs/Incident-Workspace.md</code>
+                {L('ยังไม่ได้สร้างลิสต์', 'The list')} <code className="text-xs">PM_IncidentComments</code> {L('ใน SharePoint —', 'has not been created in SharePoint —')}
+                {L('ดูขั้นตอนใน', 'see the steps in')} <code className="text-xs">docs/Incident-Workspace.md</code>
               </p>
             </Card>
           ) : (

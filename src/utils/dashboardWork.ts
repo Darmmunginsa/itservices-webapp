@@ -1,3 +1,4 @@
+import { L } from '../i18n/labels'
 // รวม Ticket / Incident / Task ให้อยู่ในรูปเดียวกัน สำหรับหน้า Agent Dashboard
 //
 // เดิมหน้านี้เห็นแค่ Ticket ซึ่งเป็นแค่ส่วนเดียวของงานที่คนหนึ่งถืออยู่จริง
@@ -272,8 +273,8 @@ export function submittedSummary(rows: WorkRow[]): SubmittedSummary {
 
 /** ป้ายความคืบหน้าหนึ่งคำ — อ่านทีเดียวรู้ว่างานชิ้นนี้ค้างที่ขั้นไหน */
 export function progressLabel(r: WorkRow): { text: string; tone: 'gray' | 'orange' | 'amber' | 'blue' | 'green' } {
-  if (isDone(r.status)) return { text: 'เสร็จแล้ว', tone: 'green' }
-  if (!r.assignedEmail) return { text: 'ยังไม่มีผู้รับผิดชอบ', tone: 'orange' }
-  if (r.waitingAck) return { text: 'รอรับงาน', tone: 'amber' }
-  return { text: 'กำลังทำ', tone: 'blue' }
+  if (isDone(r.status)) return { text: L('เสร็จแล้ว', 'Done'), tone: 'green' }
+  if (!r.assignedEmail) return { text: L('ยังไม่มีผู้รับผิดชอบ', 'Unassigned'), tone: 'orange' }
+  if (r.waitingAck) return { text: L('รอรับงาน', 'Awaiting ack'), tone: 'amber' }
+  return { text: L('กำลังทำ', 'In progress'), tone: 'blue' }
 }

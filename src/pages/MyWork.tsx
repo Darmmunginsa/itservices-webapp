@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react'
-import { label } from '../i18n/labels'
+import { label, L } from '../i18n/labels'
 import { Link } from 'react-router-dom'
 import { useHudNavigate, HudOpenContext } from '../utils/hudNav'
 import { Search, Pin, CheckCircle2, AlertTriangle } from 'lucide-react'
@@ -109,9 +109,9 @@ export default function MyWork() {
         FocusedBy: user.displayName, FocusedEmail: user.email,
         Status: '', DueDate: undefined,
       }])
-      addToast('success', 'Pin ไว้ใน Focus Items แล้ว')
+      addToast('success', L('Pin ไว้ใน Focus Items แล้ว', 'Pinned to Focus Items'))
     } catch {
-      addToast('error', 'ไม่สามารถ Pin ได้')
+      addToast('error', L('ไม่สามารถ Pin ได้', 'Could not pin'))
     }
   }
 
@@ -126,9 +126,9 @@ export default function MyWork() {
         AcknowledgedDate: new Date().toISOString(),
       })
       setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, IsAcknowledged: true } : t))
-      addToast('success', 'รับทราบ Ticket แล้ว')
+      addToast('success', L('รับทราบ Ticket แล้ว', 'Ticket acknowledged'))
     } catch {
-      addToast('error', 'เกิดข้อผิดพลาด')
+      addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong'))
     }
   }
 
@@ -200,7 +200,7 @@ export default function MyWork() {
           <span className="text-base flex-shrink-0">{getDueDateEmoji(color)}</span>
           <Link to={`/tickets/${t.id}`} state={{ from: '/my-work' }} className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{t.Title}</Link>
           <PopOutButton kind="ticket" id={t.id} title={`${t.TicketNumber ?? ''} ${t.Title}`.trim()} />
-          {!inHud && <button onClick={() => pinFocus('Ticket', t)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Ticket|${t.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>}
+          {!inHud && <button onClick={() => pinFocus('Ticket', t)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Ticket|${t.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title={L('ปักหมุด', 'Pin')}><Pin size={14} /></button>}
         </div>
         <span className="text-xs text-gray-400">{t.TicketNumber}</span>
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
@@ -225,7 +225,7 @@ export default function MyWork() {
             : <p className="text-sm font-medium text-gray-900 dark:text-gray-100 flex-1 leading-snug">{task.Title}</p>}
           {task.ProjectID ? <PopOutButton kind="task" id={task.id} projectId={task.ProjectID} title={task.Title} /> : null}
           {!task.IsCompleted && <TaskReminder taskId={task.id} title={task.Title} due={task.DueDate} />}
-          {!inHud && <button onClick={() => pinFocus('Task', task)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Task|${task.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>}
+          {!inHud && <button onClick={() => pinFocus('Task', task)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Task|${task.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title={L('ปักหมุด', 'Pin')}><Pin size={14} /></button>}
         </div>
         {task.TaskNote && <p className="text-xs text-gray-500 italic line-clamp-2">{task.TaskNote}</p>}
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
@@ -251,7 +251,7 @@ export default function MyWork() {
           <Link to={`/incidents/${inc.id}`} state={{ from: '/my-work' }}
             className="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 flex-1 leading-snug">{inc.Title}</Link>
           <PopOutButton kind="incident" id={inc.id} title={inc.Title} />
-          {!inHud && <button onClick={() => pinFocus('Incident', inc)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Incident|${inc.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title="Pin"><Pin size={14} /></button>}
+          {!inHud && <button onClick={() => pinFocus('Incident', inc)} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 ${pinnedSet.has(`Incident|${inc.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`} title={L('ปักหมุด', 'Pin')}><Pin size={14} /></button>}
         </div>
         {inc.Description && <p className="text-xs text-gray-500 line-clamp-2">{inc.Description}</p>}
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
@@ -292,7 +292,7 @@ export default function MyWork() {
     return <span className={`text-xs px-1.5 py-0.5 rounded ${getDueDateBadgeClass(color)}`}>{getDueDateEmoji(color)} {formatDate(date)}</span>
   }
   const pinCell = (type: string, item: { id: number; Title: string }, onPin: () => void) => (
-    <button onClick={e => { e.stopPropagation(); onPin() }} title="Pin"
+    <button onClick={e => { e.stopPropagation(); onPin() }} title={L('ปักหมุด', 'Pin')}
       className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${pinnedSet.has(`${type}|${item.Title}`) ? 'text-primary-600' : 'text-gray-300 hover:text-primary-600'}`}>
       <Pin size={13} />
     </button>
@@ -324,8 +324,8 @@ export default function MyWork() {
       render: t => <span className="text-xs text-gray-500 italic line-clamp-1 max-w-xs">{t.TaskNote || '—'}</span> },
     { key: 'status', label: tr('common.status'), sortValue: t => (t.IsCompleted ? 1 : 0),
       render: t => t.IsCompleted
-        ? <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">เสร็จแล้ว</Badge>
-        : <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">กำลังทำ</Badge> },
+        ? <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">{L('เสร็จแล้ว', 'Done')}</Badge>
+        : <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">{L('กำลังทำ', 'In progress')}</Badge> },
     { key: 'due', label: tr('common.dueDate'), sortValue: t => t.DueDate ?? '',
       render: t => dueCell(t.DueDate, t.IsCompleted) },
     { key: 'remind', label: '', align: 'right', render: t => t.IsCompleted ? null : <span onClick={e => e.stopPropagation()} className="inline-flex"><TaskReminder taskId={t.id} title={t.Title} due={t.DueDate} /></span> },
@@ -337,7 +337,7 @@ export default function MyWork() {
       render: i => <span className="font-medium text-gray-900 dark:text-gray-100">{i.Title}</span> },
     { key: 'desc', label: tr('common.note'), sortValue: i => i.Description ?? '',
       render: i => <span className="text-xs text-gray-500 line-clamp-1 max-w-xs">{i.Description || '—'}</span> },
-    { key: 'severity', label: 'Severity', sortValue: i => i.Severity ?? '',
+    { key: 'severity', label: L('ความรุนแรง', 'Severity'), sortValue: i => i.Severity ?? '',
       render: i => <Badge className={getSeverityColor(i.Severity)}>{label(i.Severity)}</Badge> },
     { key: 'status', label: tr('common.status'), sortValue: i => i.Status ?? '',
       render: i => <Badge className={getStatusColor(i.Status)}>{label(i.Status)}</Badge> },
@@ -347,20 +347,20 @@ export default function MyWork() {
   ]
 
   const TICKET_COLS = [
-    { key: 'Open', label: 'Open', color: 'bg-blue-500' },
-    { key: 'In Progress', label: 'In Progress', color: 'bg-amber-500' },
-    { key: 'Pending', label: 'Pending', color: 'bg-purple-500' },
-    { key: 'Resolved', label: 'Resolved', color: 'bg-green-500' },
-    { key: 'Closed', label: 'Closed', color: 'bg-gray-400' },
+    { key: 'Open', label: label('Open'), color: 'bg-blue-500' },
+    { key: 'In Progress', label: label('In Progress'), color: 'bg-amber-500' },
+    { key: 'Pending', label: label('Pending'), color: 'bg-purple-500' },
+    { key: 'Resolved', label: label('Resolved'), color: 'bg-green-500' },
+    { key: 'Closed', label: label('Closed'), color: 'bg-gray-400' },
   ]
   const INCIDENT_COLS = [
-    { key: 'Open', label: 'Open', color: 'bg-red-500' },
-    { key: 'In Progress', label: 'In Progress', color: 'bg-amber-500' },
-    { key: 'Resolved', label: 'Resolved', color: 'bg-green-500' },
+    { key: 'Open', label: label('Open'), color: 'bg-red-500' },
+    { key: 'In Progress', label: label('In Progress'), color: 'bg-amber-500' },
+    { key: 'Resolved', label: label('Resolved'), color: 'bg-green-500' },
   ]
   const TASK_COLS = [
-    { key: 'open', label: 'กำลังทำ', color: 'bg-blue-500' },
-    { key: 'done', label: 'เสร็จแล้ว', color: 'bg-green-500' },
+    { key: 'open', label: L('กำลังทำ', 'In progress'), color: 'bg-blue-500' },
+    { key: 'done', label: L('เสร็จแล้ว', 'Done'), color: 'bg-green-500' },
   ]
 
   return (
@@ -408,14 +408,14 @@ export default function MyWork() {
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
               className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
               <option value="">{tr('common.allStatus')}</option>
-              {['Open', 'In Progress', 'Pending', 'Resolved', 'Closed'].map(s => <option key={s}>{s}</option>)}
+              {['Open', 'In Progress', 'Pending', 'Resolved', 'Closed'].map(s => <option key={s} value={s}>{label(s)}</option>)}
             </select>
           )}
           {tab === 'incidents' && (
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
               className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
               <option value="">{tr('common.allStatus')}</option>
-              {['Open', 'In Progress', 'Resolved'].map(s => <option key={s}>{s}</option>)}
+              {['Open', 'In Progress', 'Resolved'].map(s => <option key={s} value={s}>{label(s)}</option>)}
             </select>
           )}
 

@@ -6,6 +6,7 @@ import {
   idleStatus, countdown, shouldBump, readLastActivity,
   IDLE_LIMIT_MS, WARN_BEFORE_MS,
 } from '../../utils/idleSession'
+import { L } from '../../i18n/labels'
 
 /** แชร์เวลาขยับล่าสุดข้ามแท็บ — ทำงานอยู่แท็บเดียวไม่ควรถูกตัดเพราะอีกแท็บนิ่ง */
 const KEY = 'hdLastActivity'
@@ -125,15 +126,15 @@ export function SessionGuard({
           <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
             <ShieldAlert size={22} className="text-red-600 dark:text-red-400" />
           </div>
-          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">เซสชันหมดอายุแล้ว</h2>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{L('เซสชันหมดอายุแล้ว', 'Session expired')}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1.5">
-            สิทธิ์เข้าถึงข้อมูลหมดอายุ ข้อมูลที่เห็นอยู่อาจไม่ครบหรือไม่อัปเดต
+            {L('สิทธิ์เข้าถึงข้อมูลหมดอายุ ข้อมูลที่เห็นอยู่อาจไม่ครบหรือไม่อัปเดต', 'Your access has expired. The data shown may be incomplete or out of date.')}
           </p>
           <p className="text-xs text-gray-400 mt-2 mb-4">
-            เข้าสู่ระบบใหม่เพื่อใช้งานต่อ — ที่พิมพ์ค้างไว้ยังไม่ได้บันทึกจะหายไป
+            {L('เข้าสู่ระบบใหม่เพื่อใช้งานต่อ — ที่พิมพ์ค้างไว้ยังไม่ได้บันทึกจะหายไป', 'Sign in again to continue — any unsaved text will be lost')}
           </p>
           <Button className="w-full" onClick={signOutNow}>
-            <LogOut size={14} /> เข้าสู่ระบบใหม่
+            <LogOut size={14} /> {L('เข้าสู่ระบบใหม่', 'Sign in again')}
           </Button>
         </div>
       </div>,
@@ -150,22 +151,22 @@ export function SessionGuard({
         <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
           <Clock size={22} className="text-amber-600 dark:text-amber-400" />
         </div>
-        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">ยังอยู่ไหมครับ</h2>
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{L('ยังอยู่ไหมครับ', 'Are you still there?')}</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1.5">
-          ไม่มีการใช้งานมา {Math.round((limitMs - warnMs) / 60_000)} นาที
-          ระบบจะออกจากระบบให้อัตโนมัติในอีก {Math.round(warnMs / 60_000)} นาที
+          {L(`ไม่มีการใช้งานมา ${Math.round((limitMs - warnMs) / 60_000)} นาที ระบบจะออกจากระบบให้อัตโนมัติในอีก ${Math.round(warnMs / 60_000)} นาที`,
+            `No activity for ${Math.round((limitMs - warnMs) / 60_000)} min. You'll be signed out automatically in ${Math.round(warnMs / 60_000)} min.`)}
         </p>
         <p className="text-3xl font-bold text-amber-600 dark:text-amber-400 tabular-nums my-3">
           {countdown(status.remainingMs)}
         </p>
         {/* งานที่พิมพ์ค้างไว้จะหายไปพร้อมกัน — ต้องบอกก่อน ไม่ใช่ให้รู้ตอนหาย */}
         <p className="text-xs text-gray-400 mb-4">
-          ถ้ามีข้อความที่พิมพ์ค้างไว้ยังไม่ได้บันทึก กด "อยู่ต่อ" แล้วบันทึกก่อนครับ
+          {L('ถ้ามีข้อความที่พิมพ์ค้างไว้ยังไม่ได้บันทึก กด "อยู่ต่อ" แล้วบันทึกก่อนครับ', 'If you have unsaved text, click "Stay" and save it first.')}
         </p>
         <div className="flex gap-2">
-          <Button className="flex-1" onClick={() => bump(true)}>อยู่ต่อ</Button>
+          <Button className="flex-1" onClick={() => bump(true)}>{L('อยู่ต่อ', 'Stay')}</Button>
           <Button variant="secondary" onClick={signOutNow}>
-            <LogOut size={14} /> ออกเลย
+            <LogOut size={14} /> {L('ออกเลย', 'Sign out')}
           </Button>
         </div>
       </div>

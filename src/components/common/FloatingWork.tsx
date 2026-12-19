@@ -7,6 +7,7 @@ import { useInFloat } from '../../utils/floatContext'
 import { useAppStore } from '../../store/useAppStore'
 import { popoutUrl } from '../../utils/popout'
 import { spUpdate } from '../../services/sharepoint'
+import { L } from '../../i18n/labels'
 
 /** ปิดหน้าต่างของแผ่นกระดานจด = เลิก Pin */
 function unpinClip(id: number) {
@@ -14,14 +15,14 @@ function unpinClip(id: number) {
 }
 
 const ICON: Record<FloatKind, typeof Ticket> = { ticket: Ticket, incident: AlertTriangle, task: ListChecks, clip: Pin }
-const LABEL: Record<FloatKind, string> = { ticket: 'Ticket', incident: 'Incident', task: 'Task', clip: 'แปะไว้' }
+const LABEL: Record<FloatKind, string> = { ticket: 'Ticket', incident: 'Incident', task: 'Task', get clip() { return L('แปะไว้', 'Pinned') } }
 
 /** ปุ่มเปิดเป็นหน้าต่างลอย — ใส่ได้ทุกที่ที่มี Ticket / Incident / Task */
 export function PopOutButton({ kind, id, title, projectId, size = 14, className = '' }: { kind: FloatKind; id: number; title: string; projectId?: number; size?: number; className?: string }) {
   const open = useFloatStore(s => s.open)
   if (useInFloat()) return null
   return (
-    <button type="button" title="เปิดเป็นหน้าต่างลอย — ทำงานคู่กับหน้าอื่นได้"
+    <button type="button" title={L('เปิดเป็นหน้าต่างลอย — ทำงานคู่กับหน้าอื่นได้', 'Open as a floating window — work alongside other pages')}
       onClick={e => { e.preventDefault(); e.stopPropagation(); open({ kind, id, title, projectId }) }}
       className={`inline-flex items-center gap-1 p-1 rounded-md text-gray-400 hover:text-primary-600 hover:bg-gray-100 dark:hover:bg-gray-800 ${className}`}>
       <PictureInPicture2 size={size} />
@@ -117,13 +118,13 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
             style={{ top: peek.top, right: peek.right, height: peek.h, maxWidth: 'min(42rem, 70vw)' }}>
             <Icon size={13} className="shrink-0" /><span className="truncate">{w.title}</span>
           </div>, document.body)}
-        <button type="button" title={w.min ? 'กางออก' : 'ย่อเก็บ'} onClick={() => patch(w.key, { min: !w.min })} className="p-0.5 rounded hover:bg-black/15">{w.min ? <Maximize2 size={13} /> : <Minus size={13} />}</button>
-        <button type="button" title="เปิดเต็มหน้า" onClick={() => { navigate(path); close(w.key) }} className="p-0.5 rounded hover:bg-black/15"><ExternalLink size={13} /></button>
-        <button type="button" title={w.kind === 'clip' ? 'ปิด (เลิก Pin)' : 'ปิด'} onClick={() => { close(w.key); if (w.kind === 'clip') unpinClip(w.id) }} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
+        <button type="button" title={w.min ? L('กางออก', 'Expand') : L('ย่อเก็บ', 'Minimize')} onClick={() => patch(w.key, { min: !w.min })} className="p-0.5 rounded hover:bg-black/15">{w.min ? <Maximize2 size={13} /> : <Minus size={13} />}</button>
+        <button type="button" title={L('เปิดเต็มหน้า', 'Open full page')} onClick={() => { navigate(path); close(w.key) }} className="p-0.5 rounded hover:bg-black/15"><ExternalLink size={13} /></button>
+        <button type="button" title={w.kind === 'clip' ? L('ปิด (เลิก Pin)', 'Close (unpin)') : L('ปิด', 'Close')} onClick={() => { close(w.key); if (w.kind === 'clip') unpinClip(w.id) }} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
       </div>
       {!w.min && <>
         <iframe ref={frame} src={src} title={w.title} onLoad={applyZoom} className={`flex-1 w-full border-0 ${hud ? 'bg-slate-950' : 'bg-white dark:bg-gray-950'}`} />
-        <div onPointerDown={e => drag(e, 'size')} title="ลากเพื่อย่อ/ขยาย"
+        <div onPointerDown={e => drag(e, 'size')} title={L('ลากเพื่อย่อ/ขยาย', 'Drag to resize')}
           className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize"
           style={{ background: 'linear-gradient(135deg, transparent 50%, rgba(148,163,184,.7) 50%)' }} />
       </>}
