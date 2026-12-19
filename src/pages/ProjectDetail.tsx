@@ -195,6 +195,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
   const canSeeSecure = user?.role === 'Admin' || project?.CreatedByEmail === user?.email
   // สิทธิ์ "แก้ไข" หน้าโครงการที่ Admin ติ๊กให้รายคน (หน้าสิทธิ์การเข้าถึง) — ไม่ผูกกับ role อย่างเดียว
   const canEditProjects = useCanEdit('projects', ['Agent', 'Supervisor', 'Boss', 'Admin'])
+  const canEditAssets = useCanEdit('assets', ['Admin', 'Boss'])   // แนบไฟล์อุปกรณ์ — สิทธิ์เดียวกับหน้า IT Assets
   const isBossAdmin = ['Boss', 'Admin'].includes(user?.role ?? '')
 
   // ── สิทธิ์เข้าดูโปรเจกต์: Admin/Boss ∪ ผู้สร้าง ∪ สมาชิกที่ถูก invite (PM_ProjectMembers) ──
@@ -1800,9 +1801,9 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               })()}
               {viewAsset.AccessMethod && <div className="col-span-2"><p className="text-xs text-gray-400">Access / URL</p><p className="break-all">{viewAsset.AccessMethod}</p></div>}
               {liveNote && <div className="col-span-2"><p className="text-xs text-gray-400">{tr('common.note')}</p><p className="whitespace-pre-wrap text-xs">{liveNote}</p></div>}
-              {/* ไฟล์แนบของอุปกรณ์ — ชุดเดียวกับหน้า IT Assets (ดูอย่างเดียว แก้ไขที่หน้า IT Assets) */}
+              {/* ไฟล์แนบของอุปกรณ์ — ชุดเดียวกับหน้า IT Assets (คนที่แก้หน้า IT Assets ได้ เพิ่ม/ลบไฟล์ได้ตรงนี้) */}
               <div className="col-span-2 pt-2 border-t border-gray-100 dark:border-gray-800">
-                <AttachmentSection key={viewAsset.id} listName="IT_Assets" itemId={viewAsset.id} readOnly />
+                <AttachmentSection key={viewAsset.id} listName="IT_Assets" itemId={viewAsset.id} readOnly={!canEditAssets} />
               </div>
             </div>
           )

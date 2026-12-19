@@ -148,8 +148,12 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit) }
   }, [])
   const location = useLocation()
+  const selIdRef = useRef<number | undefined>(undefined)
+  const visibleIds = useRef<Set<number>>(new Set())
   // แผงซ้อน: จำ location.key ตอนเปิดไว้ — หน้าในแผงสั่ง navigate กลับมา (เช่นปิด Ticket) key เปลี่ยน แผงก็ปิดเอง
-  const [peek, setPeek] = useState<{ path: string; key: string } | null>(null)
+  const [peek, setPeek] = useState<{ path: string; key: string; follow?: boolean } | null>(null)
+  // สลับโครงการตาม Ticket/Incident ที่เปิด → URL เปลี่ยน key ใหม่ แต่แผงซ้อนต้องเปิดค้างไว้
+  useEffect(() => { setPeek(pk => (pk?.follow ? { path: pk.path, key: location.key } : pk)) }, [location.key]) // eslint-disable-line react-hooks/set-state-in-effect
   const peekOpen = peek && peek.key === location.key ? peek.path : null
   const here = location.pathname + location.search
   function catchLinks(e: React.MouseEvent) {
@@ -164,6 +168,18 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
     const proj = path.match(/^\/projects\/(\d+)/)
     if (proj) { setPeek(null); setCounts({}); pick({ p: proj[1], tool: 'tasks' }); return }
     setPeek(PEEK.some(r => r.test(path)) ? { path, key: location.key } : null)
+    // Ticket / Incident ที่ผูกกับโครงการ → เลือกการ์ดโครงการนั้นด้วย (ถ้าผู้ใช้เห็นโครงการนั้น)
+    const m = path.match(/^\/(tickets|incidents)\/(\d+)/)
+    if (m) {
+      const list = m[1] === 'tickets' ? 'HD_Tickets' : 'PM_Incidents'
+      spGet<{ ProjectID?: number }>(list, `Id eq ${m[2]}`, 'Id,ProjectID', undefined, 1).then(r => {
+        const pid = r[0]?.ProjectID
+        if (!pid || pid === selIdRef.current || !visibleIds.current.has(pid)) return
+        setPeek(pk => (pk && pk.path === path ? { ...pk, follow: true } : pk))
+        setCounts({})
+        pick({ p: String(pid), tool: m[1] })
+      }).catch(() => {})
+    }
   }
   const peekLoc = peekOpen ? {
     pathname: location.pathname.replace(/\/$/, '') + peekOpen.split('?')[0], search: peekOpen.includes('?') ? `?${peekOpen.split('?')[1]}` : '',
@@ -227,6 +243,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
 
   const selId = Number(params.get('p')) || rows[0]?.p.id
   const sel = rows.find(r => r.p.id === selId) ?? rows[0]
+  selIdRef.current = sel?.p.id
+  visibleIds.current = new Set(rows.map(r => r.p.id))
   const ql = q.trim().toLowerCase()
   const shown = ql ? rows.filter(r => `${r.p.Title} ${r.p.Company ?? ''} ${r.p.ProjectGroup ?? ''}`.toLowerCase().includes(ql)) : rows
   const avg = rows.length ? Math.round(rows.reduce((s, r) => s + r.progress, 0) / rows.length) : 0
