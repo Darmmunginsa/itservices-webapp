@@ -29,6 +29,7 @@ function toForm(p: Portal): Form {
 
 export default function Portals() {
   const { addToast } = useAppStore()
+  const roleAdmin = useAppStore(s => s.user?.role === 'Admin')   // หมายเหตุของ Portal เห็นเฉพาะ Admin
   const tr = useT()
   const isAdmin = useCanEdit('portals', ['Agent', 'Supervisor', 'Boss', 'Admin'])
   const [portals, setPortals] = useState<Portal[]>([])
@@ -180,7 +181,7 @@ export default function Portals() {
                         <div className="space-y-1 text-xs text-gray-600 dark:text-gray-300">
                           {p.URL && <p className="flex items-center gap-1.5"><ExternalLink size={12} className="text-gray-400" /> <a href={p.URL} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-primary-600 hover:underline truncate">{p.URL}</a></p>}
                           {p.Username && <p className="flex items-center gap-1.5"><User size={12} className="text-gray-400" /> <span className="truncate">{p.Username}</span></p>}
-                          {p.Note && <p className="text-gray-500 line-clamp-2 pt-1">{p.Note}</p>}
+                          {roleAdmin && p.Note && <p className="text-gray-500 line-clamp-2 pt-1">{p.Note}</p>}
                         </div>
                         {/* VM/asset ที่ผูกกับ portal นี้ */}
                         {linked.length > 0 && (
@@ -255,7 +256,7 @@ export default function Portals() {
               <p className="text-[11px] text-gray-400">{tr('portals.noPassword')}</p>
             </div>
 
-            {view.Note && (
+            {roleAdmin && view.Note && (
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{tr('common.note')}</p>
                 <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3">{view.Note}</p>
@@ -308,8 +309,8 @@ export default function Portals() {
             <OptionSelect category="PortalCategory" defaults={['Vendor', 'Cloud', 'Internal', 'อื่นๆ']} value={form.Category} onChange={v => set('Category', v)} className={inputClass} /></div>
           <div><label className={labelClass}>{tr('portals.username')}</label>
             <input value={form.Username} onChange={e => set('Username', e.target.value)} className={inputClass} placeholder={tr('portals.usernamePlaceholder')} /></div>
-          <div><label className={labelClass}>{tr('common.note')}</label>
-            <textarea value={form.Note} onChange={e => set('Note', e.target.value)} rows={2} className={inputClass} /></div>
+          {roleAdmin && <div><label className={labelClass}>{tr('common.note')}</label>
+            <textarea value={form.Note} onChange={e => set('Note', e.target.value)} rows={2} className={inputClass} /></div>}
           <Button type="submit" disabled={saving} className="w-full justify-center">{saving ? tr('common.saving') : editing ? tr('common.saveEdit') : tr('portals.add')}</Button>
         </form>
       </Modal>

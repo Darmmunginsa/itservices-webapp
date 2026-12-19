@@ -396,7 +396,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                           <span className="font-mono">{pt.Username}</span>
                           <button type="button" title="คัดลอก" onClick={() => { navigator.clipboard?.writeText(pt.Username ?? ''); addToast('success', 'คัดลอกชื่อผู้ใช้แล้ว') }}
                             className="text-gray-400 hover:text-cyan-300"><Copy size={12} /></button></dd></>}
-                        {pt?.Note && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="whitespace-pre-wrap break-words">{pt.Note}</dd></>}
+                        {isAdmin && pt?.Note && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="whitespace-pre-wrap break-words">{pt.Note}</dd></>}
                         {!pt && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="text-gray-400">มีแค่ลิงก์ ยังไม่ได้ผูกกับรายการในหน้า Portal</dd></>}
                       </dl>
                     )}

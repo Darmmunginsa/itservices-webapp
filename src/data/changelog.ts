@@ -14,8 +14,9 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
-    version: '1.1.1-beta.1', channel: 'beta', date: '2026-12-19', title: 'หมายเหตุของ Asset เห็นเฉพาะ Admin',
-    items: ['หมายเหตุของ Asset ซ่อนสำหรับผู้ที่ไม่ใช่ Admin ทุกจุด: หน้า IT Assets (รายละเอียด, ฟอร์มเพิ่ม/แก้ไข, Export Excel), ป๊อปอัปอุปกรณ์ในโครงการ, VM/Certificate Inventory, ตะกร้า (Lot) และชิ้นส่วน (Parts)'],
+    version: '1.1.1-beta.2', channel: 'beta', date: '2026-12-19', title: 'หมายเหตุของ Asset และ Portal เห็นเฉพาะ Admin',
+    items: ['หมายเหตุของ Asset ซ่อนสำหรับผู้ที่ไม่ใช่ Admin ทุกจุด: หน้า IT Assets (รายละเอียด, ฟอร์มเพิ่ม/แก้ไข, Export Excel), ป๊อปอัปอุปกรณ์ในโครงการ, VM/Certificate Inventory, ตะกร้า (Lot) และชิ้นส่วน (Parts)',
+      'หมายเหตุของ Portal ซ่อนสำหรับผู้ที่ไม่ใช่ Admin: หน้า Portals (การ์ด, รายละเอียด, ฟอร์ม) และรายละเอียด Portal ใน VM Inventory'],
   },
   {
     version: '1.1.0', channel: 'release', date: '2026-12-19', title: 'HUD, ปฏิทินรวม, ธีมใหม่ และระบบเวอร์ชัน (รวม 1.1.0-beta.1 – beta.4)',
