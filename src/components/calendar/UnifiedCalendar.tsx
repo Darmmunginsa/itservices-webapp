@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Modal } from '../common/Modal'
+import { HudDate, HudTime } from '../common/HudPickers'
 import { createPortal } from 'react-dom'
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
   addMonths, subMonths, isSameMonth, isToday, differenceInCalendarDays,
 } from 'date-fns'
 import { th } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, Plus, X, Video, MapPin, CalendarDays, Plane, Server, PartyPopper, Loader2, ListChecks } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Video, MapPin, CalendarDays, Plane, Server, PartyPopper, Loader2, ListChecks } from 'lucide-react'
 import { getCalendarRange, createCalendarEvent, type OutlookEvent } from '../../services/graph'
 import { spGet } from '../../services/sharepoint'
 import type { Holiday, LeaveRequest } from '../../types/common'
@@ -254,20 +256,28 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
             , document.body)}
 
       {/* นัดด่วน */}
-      {quick && createPortal(
-        <div className="fixed inset-0 z-[10000] bg-black/40 flex items-center justify-center p-4" onClick={() => setQuick(null)}>
-          <div onClick={e => e.stopPropagation()} className="ucal-pop w-full max-w-sm rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl p-4 space-y-3 text-xs">
-            <div className="flex items-center justify-between"><p className="font-semibold text-sm">📅 นัดหมายใหม่ (Outlook)</p><button type="button" onClick={() => setQuick(null)}><X size={16} /></button></div>
-            <input autoFocus value={quick.title} onChange={e => setQuick({ ...quick, title: e.target.value })} onKeyDown={e => e.key === 'Enter' && saveQuick()}
-              placeholder="ชื่อนัด" className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 py-2 text-sm" />
+      <Modal hud open={!!quick} onClose={() => setQuick(null)} title="นัดหมายใหม่ · OUTLOOK" size="sm">
+        {quick && (
+          <div className="space-y-3">
+            <div><label className="block mb-1">ชื่อนัด</label>
+              <input autoFocus value={quick.title} onChange={e => setQuick({ ...quick, title: e.target.value })} onKeyDown={e => e.key === 'Enter' && saveQuick()}
+                placeholder="เช่น ประชุมติดตามงาน" className="w-full rounded-lg border px-3 py-2 text-sm" /></div>
+            <div><label className="block mb-1">วันที่</label>
+              <HudDate value={quick.start.slice(0, 10)} onChange={v => setQuick({ ...quick, start: `${v}T${quick.start.slice(11)}`, end: `${v}T${quick.end.slice(11)}` })} /></div>
             <div className="grid grid-cols-2 gap-2">
-              <label>เริ่ม<input type="datetime-local" value={quick.start} onChange={e => setQuick({ ...quick, start: e.target.value })} className="mt-0.5 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-2 py-1.5" /></label>
-              <label>จบ<input type="datetime-local" value={quick.end} onChange={e => setQuick({ ...quick, end: e.target.value })} className="mt-0.5 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-2 py-1.5" /></label>
+              <div><label className="block mb-1">เริ่ม</label>
+                <HudTime value={quick.start.slice(11)} onChange={v => {
+                  const [h, m] = v.split(':').map(Number), d = quick.start.slice(0, 10)
+                  setQuick({ ...quick, start: `${d}T${v}`, end: quick.end.slice(11) <= v ? `${d}T${String(Math.min(h + 1, 23)).padStart(2, '0')}:${String(m).padStart(2, '0')}` : quick.end })
+                }} /></div>
+              <div><label className="block mb-1">จบ</label>
+                <HudTime value={quick.end.slice(11)} onChange={v => setQuick({ ...quick, end: `${quick.end.slice(0, 10)}T${v}` })} /></div>
             </div>
-            <button type="button" disabled={saving || !quick.title.trim()} onClick={saveQuick}
-              className="w-full rounded-lg bg-amber-500 hover:bg-amber-600 text-white py-2 font-semibold disabled:opacity-50">{saving ? 'กำลังบันทึก…' : 'เพิ่มนัด (เตือนก่อน 15 นาที)'}</button>
+            <button type="submit" disabled={saving || !quick.title.trim()} onClick={saveQuick}
+              className="w-full py-2.5 text-sm disabled:opacity-40">{saving ? 'กำลังบันทึก…' : 'เพิ่มนัด · เตือนก่อน 15 นาที'}</button>
           </div>
-        </div>, document.body)}
+        )}
+      </Modal>
 
       {/* ฟอร์มเดิม (Task+นัด / ขอลา) — เปิดเฉพาะฟอร์ม ไม่มีปฏิทินเก่าซ้อน */}
       {tool === 'task' && <OutlookCalendar formOnly={{ date: new Date(sel), onClose: () => { setTool(null); loadMeets() } }} />}

@@ -131,3 +131,23 @@ body.hud-on .ucal-plus{background:rgba(6,22,38,.9);color:#67e8f9;border:1px soli
 .hud-form button[class*="border"]:not([type=submit]):hover{border-color:#22d3ee!important;box-shadow:0 0 10px rgba(34,211,238,.3)}
 .hud-form [class*="text-gray-9"],.hud-form [class*="text-gray-8"],.hud-form [class*="text-gray-7"]{color:#e0f2fe!important}
 .hud-form [class*="text-gray-5"],.hud-form [class*="text-gray-4"]{color:rgba(165,243,252,.6)!important}
+
+/* ── ตัวเลือกวัน/เวลาแบบ HUD ── */
+.hpk-field{border-color:rgba(148,163,184,.4);background:transparent;transition:border-color .15s,box-shadow .15s}
+.hpk-field:hover{border-color:#22d3ee}
+.hud-form .hpk-field,.hud-on .hpk-field{border-color:rgba(34,211,238,.3);background:rgba(1,6,14,.75);color:#e0f2fe}
+.hud-form .hpk-field:hover,.hud-on .hpk-field:hover{border-color:#22d3ee;box-shadow:0 0 12px rgba(34,211,238,.3)}
+.hpk-ic{color:#22d3ee}
+.hpk-pop{background:linear-gradient(165deg,rgba(6,24,42,.98),rgba(2,9,18,.98));border:1px solid rgba(34,211,238,.5);color:#e0f2fe;border-radius:6px;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));box-shadow:0 0 30px rgba(34,211,238,.3);animation:hf-in .18s ease-out}
+.hpk-c{position:absolute;width:10px;height:10px;border:0 solid #22d3ee}.hpk-c.tl{top:4px;left:4px;border-width:2px 0 0 2px}.hpk-c.br{bottom:4px;right:4px;border-width:0 2px 2px 0}
+.hpk-title{color:#a5f3fc;text-shadow:0 0 8px rgba(34,211,238,.5)}
+.hpk-dim{color:rgba(165,243,252,.5)}
+.hpk-nav{color:#67e8f9}.hpk-nav:hover{background:rgba(34,211,238,.12)}
+.hpk-day{color:#cfefff;border:1px solid transparent;transition:all .12s}
+.hpk-day:hover:not(.off){border-color:rgba(34,211,238,.6);background:rgba(34,211,238,.1);box-shadow:0 0 8px rgba(34,211,238,.3)}
+.hpk-day.today{border-color:rgba(251,191,36,.7);color:#fcd34d}
+.hpk-day.on{background:linear-gradient(135deg,#0891b2,#22d3ee);color:#021018;font-weight:700;box-shadow:0 0 12px rgba(34,211,238,.6)}
+.hpk-day.off{opacity:.25;cursor:not-allowed}
+.hpk-chip{border:1px solid rgba(34,211,238,.35);color:#67e8f9}.hpk-chip:hover:not(:disabled){background:rgba(34,211,238,.15);box-shadow:0 0 10px rgba(34,211,238,.3)}.hpk-chip:disabled{opacity:.3}
+.hpk-in{background:rgba(1,6,14,.75);border-color:rgba(34,211,238,.3);color:#e0f2fe;color-scheme:dark}

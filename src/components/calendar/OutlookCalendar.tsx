@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
+import { HudDate, HudTime } from '../common/HudPickers'
 import { meetingBody } from '../../utils/meetingBody'
 import { appLink } from '../../utils/emailTemplate'
 import {
@@ -416,31 +417,15 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
           {/* Date + Time */}
           <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
             <span className="text-base">🗓</span>
-            <input
-              required
-              type="date"
-              value={taskForm.date}
-              onChange={e => setTaskForm(f => ({ ...f, date: e.target.value }))}
-              className="border-0 bg-transparent focus:outline-none text-gray-700 dark:text-gray-300 cursor-pointer"
-            />
+            <HudDate value={taskForm.date} onChange={v => setTaskForm(f => ({ ...f, date: v }))} className="max-w-[16rem]" />
           </div>
 
           <div className="flex items-center gap-3 text-sm">
             <span className="text-base">🕐</span>
             <div className="flex items-center gap-2">
-              <input
-                type="time"
-                value={taskForm.startTime}
-                onChange={e => setTaskForm(f => ({ ...f, startTime: e.target.value }))}
-                className="border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
-              />
+              <HudTime value={taskForm.startTime} onChange={v => setTaskForm(f => ({ ...f, startTime: v }))} className="w-28" />
               <span className="text-gray-400">–</span>
-              <input
-                type="time"
-                value={taskForm.endTime}
-                onChange={e => setTaskForm(f => ({ ...f, endTime: e.target.value }))}
-                className="border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
-              />
+              <HudTime value={taskForm.endTime} onChange={v => setTaskForm(f => ({ ...f, endTime: v }))} className="w-28" />
             </div>
           </div>
 

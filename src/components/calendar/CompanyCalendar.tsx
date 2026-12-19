@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { HudDate } from '../common/HudPickers'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isToday, getDay, addDays } from 'date-fns'
 import { th } from 'date-fns/locale'
@@ -422,10 +423,9 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
             {!leaveMulti && (
               <div>
                 <label className={labelCx}>{tr('cc.leaveEnd')}</label>
-                <input type="date" value={leaveForm.endDate}
+                <HudDate value={leaveForm.endDate} placeholder="วันเดียว (ไม่ต้องเลือก)"
                   min={selectedDay ? format(selectedDay, 'yyyy-MM-dd') : undefined}
-                  onChange={e => setLeaveForm(f => ({ ...f, endDate: e.target.value }))}
-                  className={inputCx} />
+                  onChange={v => setLeaveForm(f => ({ ...f, endDate: v }))} />
               </div>
             )}
             <div>
