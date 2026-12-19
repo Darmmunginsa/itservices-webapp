@@ -15,7 +15,7 @@ import { spGet, spCreate } from '../../services/sharepoint'
 import { createCalendarEvent } from '../../services/graph'
 import { Modal } from '../common/Modal'
 import { Button } from '../common/Button'
-import { SearchMultiSelect } from '../common/SearchSelect'
+import { SearchMultiSelect, SearchSelect } from '../common/SearchSelect'
 import type { OutlookEvent } from '../../services/graph'
 import type { Project } from '../../types/project'
 import type { AgentProfile } from '../../types/common'
@@ -387,19 +387,12 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-base">📁</span>
-                <select
-                  required
-                  value={taskForm.projectId}
-                  onChange={e => setTaskForm(f => ({ ...f, projectId: e.target.value }))}
-                  className="flex-1 border-0 border-b-2 border-gray-200 dark:border-gray-700 bg-transparent focus:outline-none focus:border-primary-500 text-sm text-gray-700 dark:text-gray-300 py-1"
-                >
-                  <option value="">{tr('cal.selectProject')}</option>
-                  {(activeProjectsOnly ? projects.filter(p => p.Status === 'Active') : projects).map(p => (
-                    <option key={p.id} value={String(p.id)}>
-                      {p.Title}{p.Status !== 'Active' ? ` [${p.Status}]` : ''}{p.Company ? ` (${p.Company})` : ''}
-                    </option>
-                  ))}
-                </select>
+                <SearchSelect className="flex-1 min-w-0" value={taskForm.projectId} placeholder={tr('cal.selectProject')}
+                  onChange={v => setTaskForm(f => ({ ...f, projectId: v }))}
+                  options={(activeProjectsOnly ? projects.filter(p => p.Status === 'Active') : projects).map(p => ({
+                    value: String(p.id),
+                    label: `${p.Title}${p.Status !== 'Active' ? ` [${p.Status}]` : ''}${p.Company ? ` (${p.Company})` : ''}`,
+                  }))} />
               </div>
             </div>
           )}
