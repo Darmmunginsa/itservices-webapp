@@ -1,5 +1,5 @@
 import { useCanEdit } from '../hooks/useCanEdit'
-import { label } from '../i18n/labels'
+import { L, label } from '../i18n/labels'
 import { NoteGate } from '../components/common/NoteGate'
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom'
@@ -230,13 +230,13 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     try {
       const children = await countProjectChildren(project.id)
       const detail = children.length
-        ? '\n\nข้อมูลที่จะถูกลบไปด้วย:\n' + children.map(c => `• ${c.list}: ${c.count} รายการ`).join('\n')
+        ? L('\n\nข้อมูลที่จะถูกลบไปด้วย:\n', '\n\nData that will also be deleted:\n') + children.map(c => L(`• ${c.list}: ${c.count} รายการ`, `• ${c.list}: ${c.count} items`)).join('\n')
         : ''
-      if (!window.confirm(`ลบโครงการ "${project.Title}" ?${detail}\n\n⚠ การลบนี้กู้คืนไม่ได้`)) { setDeletingProject(false); return }
+      if (!window.confirm(L(`ลบโครงการ "${project.Title}" ?${detail}\n\n⚠ การลบนี้กู้คืนไม่ได้`, `Delete project "${project.Title}"?${detail}\n\n⚠ This cannot be undone`))) { setDeletingProject(false); return }
       const n = await deleteProjectCascade(project.id)
-      addToast('success', `ลบโครงการแล้ว${n ? ` (พร้อมข้อมูลย่อย ${n} รายการ)` : ''}`)
+      addToast('success', L(`ลบโครงการแล้ว${n ? ` (พร้อมข้อมูลย่อย ${n} รายการ)` : ''}`, `Project deleted${n ? ` (with ${n} related items)` : ''}`))
       navigate('/projects')
-    } catch { addToast('error', 'ลบไม่สำเร็จ — อาจไม่มีสิทธิ์ลบใน SharePoint') }
+    } catch { addToast('error', L('ลบไม่สำเร็จ — อาจไม่มีสิทธิ์ลบใน SharePoint', 'Delete failed — you may lack delete permission in SharePoint')) }
     finally { setDeletingProject(false) }
   }
   const canManageTeam = isBossAdmin || isOwner || isMember   // สมาชิกทุกคนเชิญเพื่อนร่วมทีมต่อได้
@@ -313,7 +313,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     const agent = agents.find(a => a.EmailText === inviteEmail)
     if (!agent) return
     if (members.some(m => m.AgentEmail === inviteEmail)) {
-      addToast('info', 'สมาชิกนี้อยู่ในทีมแล้ว'); return
+      addToast('info', L('สมาชิกนี้อยู่ในทีมแล้ว', 'This member is already on the team')); return
     }
     setInviting(true)
     try {
@@ -333,16 +333,16 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       })
       setInviteEmail('')
       loadMembers()
-      addToast('success', `เพิ่ม ${agent.Title} เข้าทีมแล้ว`)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setInviting(false) }
+      addToast('success', L(`เพิ่ม ${agent.Title} เข้าทีมแล้ว`, `Added ${agent.Title} to the team`))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setInviting(false) }
   }
 
   async function removeMember(member: ProjectMember) {
     try {
       await spDelete('PM_ProjectMembers', member.id)
       setMembers(prev => prev.filter(m => m.id !== member.id))
-      addToast('success', `ลบ ${member.Title} ออกจากทีมแล้ว`)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L(`ลบ ${member.Title} ออกจากทีมแล้ว`, `Removed ${member.Title} from the team`))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   useEffect(() => {
@@ -387,7 +387,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
   // ── Asset linking ───────────────────────────────────────────────────────────
   async function linkAsset(asset: Asset) {
     if (!id) return
-    if (linkedAssets.some(la => la.AssetID === asset.id)) { addToast('info', 'อุปกรณ์นี้ผูกอยู่แล้ว'); return }
+    if (linkedAssets.some(la => la.AssetID === asset.id)) { addToast('info', L('อุปกรณ์นี้ผูกอยู่แล้ว', 'This device is already linked')); return }
     try {
       const res = await spCreate('PM_ProjectAssets', {
         Title: asset.Title,
@@ -397,15 +397,15 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         AssetCode: asset.AssetCode || '',
       })
       setLinkedAssets(prev => [...prev, { id: res.id, ProjectID: Number(id), AssetID: asset.id, AssetTitle: asset.Title, AssetCode: asset.AssetCode || '', Title: asset.Title }])
-      addToast('success', `ผูก ${asset.Title} แล้ว`)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L(`ผูก ${asset.Title} แล้ว`, `Linked ${asset.Title}`))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
   async function unlinkAsset(la: ProjectAsset) {
     try {
       await spDelete('PM_ProjectAssets', la.id)
       setLinkedAssets(prev => prev.filter(x => x.id !== la.id))
-      addToast('success', 'นำอุปกรณ์ออกแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('นำอุปกรณ์ออกแล้ว', 'Device removed'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   // ── Project Edit ────────────────────────────────────────────────────────────
@@ -449,8 +449,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       } catch { /* อ่านรายการไฟล์ไม่ได้ — ไม่เป็นไร ไอคอนใหม่ใช้ได้อยู่ */ }
       pf('icon', `${IMG_PREFIX}${storedName}`)
       clearProjectIconCache(project.id)
-      addToast('success', 'อัปโหลดไอคอนแล้ว — กดบันทึกเพื่อยืนยัน')
-    } catch { addToast('error', 'อัปโหลดไอคอนไม่สำเร็จ') }
+      addToast('success', L('อัปโหลดไอคอนแล้ว — กดบันทึกเพื่อยืนยัน', 'Icon uploaded — click Save to confirm'))
+    } catch { addToast('error', L('อัปโหลดไอคอนไม่สำเร็จ', 'Icon upload failed')) }
     finally { setIconUploading(false) }
   }
 
@@ -488,17 +488,17 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           try { await spDeleteAttachment('PM_Projects', project.id, oldFile) } catch { /* ไม่มีไฟล์เดิม — ข้าม */ }
         }
         try { await spUpdate('PM_Projects', project.id, { Icon: projectForm.icon || null }) }
-        catch { addToast('info', 'บันทึกไอคอนไม่ได้ — ต้องเพิ่มคอลัมน์ Icon (Single line of text) ใน PM_Projects ก่อน') }
+        catch { addToast('info', L('บันทึกไอคอนไม่ได้ — ต้องเพิ่มคอลัมน์ Icon (Single line of text) ใน PM_Projects ก่อน', 'Could not save icon — add an Icon column (Single line of text) to PM_Projects first')) }
         clearProjectIconCache(project.id)
       }
       if ((projectForm.accent ?? '') !== (project.AccentColor ?? '')) {
         try { await spUpdate('PM_Projects', project.id, { AccentColor: projectForm.accent || null }) }
-        catch { addToast('info', 'บันทึกสีขอบไม่ได้ — ต้องเพิ่มคอลัมน์ AccentColor (Single line of text) ใน PM_Projects ก่อน') }
+        catch { addToast('info', L('บันทึกสีขอบไม่ได้ — ต้องเพิ่มคอลัมน์ AccentColor (Single line of text) ใน PM_Projects ก่อน', 'Could not save accent color — add an AccentColor column (Single line of text) to PM_Projects first')) }
       }
-      addToast('success', 'อัปเดตโครงการแล้ว')
+      addToast('success', L('อัปเดตโครงการแล้ว', 'Project updated'))
       setShowEditProject(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingProject(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSavingProject(false) }
   }
 
   // ── Acknowledge / Complete ──────────────────────────────────────────────────
@@ -512,7 +512,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       })
       setTasks(prev => prev.map(t => t.id === task.id
         ? { ...t, IsAcknowledged: true, AcknowledgedBy: user.displayName } : t))
-      addToast('success', 'รับทราบ Task แล้ว')
+      addToast('success', L('รับทราบ Task แล้ว', 'Task acknowledged'))
       // แจ้งคนสั่งงาน — เหมือนที่กล่องรอรับงานและหน้า Ticket ทำ
       const res = await notifyAcknowledged({
         kind: 'Task', id: task.id, title: task.Title,
@@ -524,7 +524,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       })
       const msg = res.sent ? null : ackFailMessage(res.reason, res.detail)
       if (msg) addToast('error', msg)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   async function completeTask(task: Task) {
@@ -533,7 +533,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       setTasks(prev => prev.map(t => t.id === task.id ? { ...t, IsCompleted: !t.IsCompleted } : t))
       // ติ๊กเสร็จเท่านั้น — ติ๊กกลับเป็นยังไม่เสร็จไม่ใช่เรื่องน่าฉลอง
       if (!task.IsCompleted) celebrate()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   // ── Task CRUD ───────────────────────────────────────────────────────────────
@@ -591,10 +591,10 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         const handedOver = norm(taskForm.assignedEmail) !== norm(editingTask.AssignedEmail)
         if (handedOver) Object.assign(payload, ackFieldsFor(taskForm.assignedEmail, user?.email))
         await spUpdate('PM_Tasks', editingTask.id, payload)
-        addToast('success', 'อัปเดต Task แล้ว')
+        addToast('success', L('อัปเดต Task แล้ว', 'Task updated'))
       } else {
         const created = await spCreate('PM_Tasks', { ...payload, ProjectID: Number(id), IsCompleted: false, IsAcknowledged: false })
-        addToast('success', 'เพิ่ม Task แล้ว')
+        addToast('success', L('เพิ่ม Task แล้ว', 'Task added'))
 
         // เพิ่มนัดหมาย Outlook Calendar (+ Teams ถ้าติ๊ก)
         if (addCalendar && taskForm.calendarDate) {
@@ -612,7 +612,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               }),
               isOnlineMeeting,
             })
-          } catch { addToast('error', 'สร้าง Task แล้ว แต่สร้างนัดหมายไม่สำเร็จ') }
+          } catch { addToast('error', L('สร้าง Task แล้ว แต่สร้างนัดหมายไม่สำเร็จ', 'Task created, but creating the appointment failed')) }
         }
 
         // Track Task
@@ -642,16 +642,16 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       }
       setShowTaskModal(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingTask(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSavingTask(false) }
   }
 
   async function deleteTask(taskId: number) {
-    if (!window.confirm('ลบ Task นี้?')) return
+    if (!window.confirm(L('ลบ Task นี้?', 'Delete this Task?'))) return
     try {
       await spDelete('PM_Tasks', taskId)
       setTasks(prev => prev.filter(t => t.id !== taskId))
-      addToast('success', 'ลบ Task แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบ Task แล้ว', 'Task deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   // ── Note CRUD ───────────────────────────────────────────────────────────────
@@ -679,25 +679,25 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     try {
       if (editingNote) {
         await spUpdate('PM_Notes', editingNote.id, payload)
-        addToast('success', 'อัปเดต Note แล้ว')
+        addToast('success', L('อัปเดต Note แล้ว', 'Note updated'))
       } else {
         await spCreate('PM_Notes', { ...payload, ProjectID: Number(id), NoteBy: user.displayName })
-        addToast('success', 'บันทึก Note แล้ว')
+        addToast('success', L('บันทึก Note แล้ว', 'Note saved'))
       }
       setNoteTitle('')
       setNoteText('')
       setShowNoteModal(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   async function deleteNote(noteId: number) {
-    if (!window.confirm('ลบ Note นี้?')) return
+    if (!window.confirm(L('ลบ Note นี้?', 'Delete this Note?'))) return
     try {
       await spDelete('PM_Notes', noteId)
       setNotes(prev => prev.filter(n => n.id !== noteId))
-      addToast('success', 'ลบ Note แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบ Note แล้ว', 'Note deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   // ── Incident CRUD ───────────────────────────────────────────────────────────
@@ -731,7 +731,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     })
     if (plan.to.length === 0) return   // ไม่มีใครให้ส่ง — ไม่ใช่ความผิดพลาด
     const res = await sendTemplateEmail(eventKey, plan.vars, plan.to, plan.cc)
-    const warn = mailFailText(`บันทึกแล้ว (เมล${label})`, res, eventKey, 'ผู้เกี่ยวข้องยังไม่รู้เรื่อง')
+    const warn = mailFailText(L(`บันทึกแล้ว (เมล${label})`, `Saved (email: ${label})`), res, eventKey, L('ผู้เกี่ยวข้องยังไม่รู้เรื่อง', 'stakeholders have not been notified'))
     if (warn) addToast('error', warn)
   }
 
@@ -768,12 +768,12 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           Object.assign(payload, ackFieldsFor(incidentForm.assignedAgentEmail, user?.email))
         }
         await spUpdate('PM_Incidents', editingIncident.id, payload)
-        addToast('success', 'อัปเดต Incident แล้ว')
+        addToast('success', L('อัปเดต Incident แล้ว', 'Incident updated'))
         // ส่งเฉพาะจังหวะที่เปลี่ยนจริง — บันทึกซ้ำแล้วเมลออกทุกครั้ง คนจะเลิกอ่าน
         if (justResolved(incidentForm.status, editingIncident.Status)) {
-          void mailIncident('incident_resolved', 'แจ้งปิดเคส')
+          void mailIncident('incident_resolved', L('แจ้งปิดเคส', 'case closed notice'))
         } else if (justAssigned(incidentForm.assignedAgentEmail, editingIncident.AssignedEmail)) {
-          void mailIncident('incident_assigned', 'แจ้งผู้รับผิดชอบ')
+          void mailIncident('incident_assigned', L('แจ้งผู้รับผิดชอบ', 'assignee notice'))
         }
         // แจ้ง Requester (ผู้แจ้ง) เมื่อสถานะเปลี่ยน (in-app)
         const requester = editingIncident.Author?.EMail || editingIncident.CreatedByEmail
@@ -788,8 +788,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         }
       } else {
         await spCreate('PM_Incidents', { ...payload, ProjectID: Number(id) })
-        addToast('success', 'บันทึก Incident แล้ว')
-        void mailIncident('incident_created', 'แจ้งเปิดเคส')
+        addToast('success', L('บันทึก Incident แล้ว', 'Incident saved'))
+        void mailIncident('incident_created', L('แจ้งเปิดเคส', 'case opened notice'))
         // แจ้ง Assigned เมื่อสร้าง Incident (in-app) — ยกเว้นคนสร้างเอง
         if (incidentForm.assignedAgentEmail && incidentForm.assignedAgentEmail.toLowerCase() !== actorEmail) {
           createNotification({
@@ -805,7 +805,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       if (incidentForm.status === 'Resolved' && editingIncident?.Status !== 'Resolved') celebrate()
       setShowIncidentModal(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingIncident(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSavingIncident(false) }
   }
 
   function openAddLink() {
@@ -838,23 +838,23 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     try {
       if (editingLink) {
         await spUpdate('PM_Links', editingLink.id, payload)
-        addToast('success', 'อัปเดต Link แล้ว')
+        addToast('success', L('อัปเดต Link แล้ว', 'Link updated'))
       } else {
         await spCreate('PM_Links', { ...payload, ProjectID: Number(id) })
-        addToast('success', 'เพิ่ม Link แล้ว')
+        addToast('success', L('เพิ่ม Link แล้ว', 'Link added'))
       }
       setShowLinkModal(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingLink(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) } finally { setSavingLink(false) }
   }
 
   async function deleteLink(linkId: number) {
-    if (!window.confirm('ลบ Link นี้?')) return
+    if (!window.confirm(L('ลบ Link นี้?', 'Delete this Link?'))) return
     try {
       await spDelete('PM_Links', linkId)
       setLinks(prev => prev.filter(l => l.id !== linkId))
-      addToast('success', 'ลบ Link แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบ Link แล้ว', 'Link deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
 
   function toggleExpand(key: string) {
@@ -917,7 +917,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             {task.DueDate && <p className="text-xs text-gray-500">{tr('common.dueDate')}: {formatDate(task.DueDate)}</p>}
             {task.AssignedTo && <p className="text-xs text-gray-500">{tr('pd.assignee')}: {task.AssignedTo}</p>}
             {reporterLine(task.ReporterName, task.ReporterEmail) && (
-              <p className="text-xs text-amber-700 dark:text-amber-300">🙋 แจ้งแทน: {reporterLine(task.ReporterName, task.ReporterEmail)}</p>
+              <p className="text-xs text-amber-700 dark:text-amber-300">🙋 {L('แจ้งแทน', 'Reported on behalf of')}: {reporterLine(task.ReporterName, task.ReporterEmail)}</p>
             )}
             {task.TaskNote && <p className="text-xs text-gray-600 dark:text-gray-300 italic">{task.TaskNote}</p>}
             <div className="flex items-center gap-1 flex-wrap">
@@ -964,7 +964,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 const meta = SLA_STATE_META[info.state]
                 const urgent = info.state === 'running' && (info.hoursLeft ?? 99) < 2
                 return (
-                  <span title={info.due ? `ครบกำหนด ${info.due.toLocaleString(uiLocale())}` : undefined}
+                  <span title={info.due ? L(`ครบกำหนด ${info.due.toLocaleString(uiLocale())}`, `Due ${info.due.toLocaleString(uiLocale())}`) : undefined}
                     className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${urgent ? SLA_STATE_META.overdue.cls : meta.cls}`}>
                     ⏱ {info.hoursLeft !== null ? slaCountdown(info.hoursLeft) : meta.label}
                   </span>
@@ -1045,8 +1045,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         FocusedBy: user.displayName, FocusedEmail: user.email,
         Status: '', DueDate: undefined,
       }])
-      addToast('success', 'Pin ไว้ใน Focus Items แล้ว')
-    } catch { addToast('error', 'ไม่สามารถ Pin ได้') }
+      addToast('success', L('Pin ไว้ใน Focus Items แล้ว', 'Pinned to Focus Items'))
+    } catch { addToast('error', L('ไม่สามารถ Pin ได้', 'Could not pin')) }
   }
 
   const pinnedSet = new Set(focusItems.map(f => `${f.FocusType}|${f.Title}`))
@@ -1061,7 +1061,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       if (existing) {
         await spDelete('HD_Focus', existing.id)
         setFocusItems(prev => prev.filter(f => f.id !== existing.id))
-        addToast('success', `เอาออกจาก ${target} แล้ว`)
+        addToast('success', L(`เอาออกจาก ${target} แล้ว`, `Removed from ${target}`))
       } else {
         const res = await spCreate('HD_Focus', {
           Title: project.Title, RefID: String(project.id), FocusType: 'Project',
@@ -1071,9 +1071,9 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           id: res.id, Title: project.Title, RefID: String(project.id),
           FocusType: 'Project', FocusedBy: user.displayName, FocusedEmail: user.email, Status: project.Status, PinTarget: target,
         }])
-        addToast('success', target === 'Navigator' ? 'Pin ไว้ที่เมนูซ้าย (Navigator) แล้ว' : 'Pin ไว้ที่ Focus แล้ว')
+        addToast('success', target === 'Navigator' ? L('Pin ไว้ที่เมนูซ้าย (Navigator) แล้ว', 'Pinned to the sidebar (Navigator)') : L('Pin ไว้ที่ Focus แล้ว', 'Pinned to Focus'))
       }
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }
   }
   const [pinMenuOpen, setPinMenuOpen] = useState(false)
 
@@ -1119,8 +1119,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             <Lock size={36} className="mx-auto text-gray-300 dark:text-gray-600 mb-4" />
             <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 mb-1">{project.Title}</h2>
             {project.Company && <p className="text-sm text-gray-500 mb-4">{project.Company}</p>}
-            <p className="text-sm text-gray-500">โปรเจกต์นี้เปิดให้เฉพาะสมาชิกที่ถูกเชิญ</p>
-            <p className="text-xs text-gray-400 mt-2">ติดต่อผู้สร้างโปรเจกต์เพื่อขอเข้าร่วมทีม</p>
+            <p className="text-sm text-gray-500">{L('โปรเจกต์นี้เปิดให้เฉพาะสมาชิกที่ถูกเชิญ', 'This project is open to invited members only')}</p>
+            <p className="text-xs text-gray-400 mt-2">{L('ติดต่อผู้สร้างโปรเจกต์เพื่อขอเข้าร่วมทีม', 'Contact the project creator to request access')}</p>
           </Card>
         </div>
       </div>
@@ -1151,7 +1151,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 <span className="w-5 h-5 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 flex items-center justify-center text-[9px] font-bold flex-shrink-0">
                   {(project.Author?.Title || project.CreatedByEmail || '—').charAt(0).toUpperCase()}
                 </span>
-                สร้างโดย {project.Author?.Title || project.CreatedByEmail || '—'}
+                {L('สร้างโดย', 'Created by')} {project.Author?.Title || project.CreatedByEmail || '—'}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -1187,7 +1187,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 </button>
               )}
               {canDeleteProject && (
-                <button onClick={handleDeleteProject} disabled={deletingProject} title="ลบโครงการ"
+                <button onClick={handleDeleteProject} disabled={deletingProject} title={L('ลบโครงการ', 'Delete project')}
                   className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-400 hover:text-red-500 transition-colors disabled:opacity-40">
                   <Trash2 size={14} />
                 </button>
@@ -1236,7 +1236,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">
             <div className="flex items-center gap-2 mb-2">
               <Lock size={14} className="text-gray-400" />
-              <span className="text-xs font-medium text-gray-500">Secure Note</span>
+              <span className="text-xs font-medium text-gray-500">{L('บันทึกลับ', 'Secure Note')}</span>
               {canSeeSecure && project.SecureNote && (
                 <button onClick={() => setShowSecure(s => !s)} className="ml-auto">
                   {showSecure ? <EyeOff size={14} className="text-gray-400" /> : <Eye size={14} className="text-gray-400" />}
@@ -1414,7 +1414,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           {(['tasks', 'tickets', 'notes', 'clips', 'incidents', 'links', 'refs', 'monitor', 'assets', 'files', 'customers', 'roles'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${tab === t ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
-              {t === 'tasks' ? `Tasks (${tasks.length})` : t === 'tickets' ? `🎫 Tickets (${tickets.length})` : t === 'notes' ? `Notes (${notes.length})` : t === 'incidents' ? `Incidents (${incidents.length})` : t === 'links' ? `Links (${links.filter(l => l.LinkType !== 'Dashboard').length})` : t === 'refs' ? `📚 อ้างอิง (${refCount})` : t === 'monitor' ? `📡 Monitor (${links.filter(l => l.LinkType === 'Dashboard').length})` : t === 'assets' ? `${tr('pd.devices')} (${linkedAssets.length})` : t === 'customers' ? '👥 ลูกค้า' : t === 'roles' ? `🎭 บทบาท (${members.length})` : t === 'clips' ? '📌 กระดานจด' : tr('ticket.attachments')}
+              {t === 'tasks' ? `Tasks (${tasks.length})` : t === 'tickets' ? `🎫 Tickets (${tickets.length})` : t === 'notes' ? `Notes (${notes.length})` : t === 'incidents' ? `Incidents (${incidents.length})` : t === 'links' ? `Links (${links.filter(l => l.LinkType !== 'Dashboard').length})` : t === 'refs' ? L(`📚 อ้างอิง (${refCount})`, `📚 References (${refCount})`) : t === 'monitor' ? `📡 Monitor (${links.filter(l => l.LinkType === 'Dashboard').length})` : t === 'assets' ? `${tr('pd.devices')} (${linkedAssets.length})` : t === 'customers' ? L('👥 ลูกค้า', '👥 Customers') : t === 'roles' ? L(`🎭 บทบาท (${members.length})`, `🎭 Roles (${members.length})`) : t === 'clips' ? L('📌 กระดานจด', '📌 Clipboard') : tr('ticket.attachments')}
             </button>
           ))}
         </div>}
@@ -1540,7 +1540,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4 items-start">
               {tickets.every(t => ['Resolved', 'Closed'].includes(t.Status))
-                ? <p className="text-center text-sm text-gray-400 py-10">ไม่มี Ticket ค้าง 🎉</p>
+                ? <p className="text-center text-sm text-gray-400 py-10">{L('ไม่มี Ticket ค้าง', 'No open Tickets')} 🎉</p>
                 : <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 {tickets.filter(t => !['Resolved', 'Closed'].includes(t.Status)).map(t => {
                   const color = getDueDateColor(t.DueDate, ['Resolved', 'Closed'].includes(t.Status))
@@ -1642,7 +1642,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               <Button size="sm" onClick={() => { setAssetSearch(''); setShowAssetPicker(true) }}><Plus size={14} /> {tr('pd.addDevice')}</Button>
             )}
             {hud && (
-              <Button size="sm" variant="outline" onClick={() => setShowInv(true)}><Monitor size={14} /> เปิดดู Inventory ที่นี่</Button>
+              <Button size="sm" variant="outline" onClick={() => setShowInv(true)}><Monitor size={14} /> {L('เปิดดู Inventory ที่นี่', 'View Inventory here')}</Button>
             )}
             </div>
             {linkedAssets.length === 0
@@ -1754,10 +1754,10 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               <div><p className="text-xs text-gray-400">{tr('common.category')}</p><p>{viewAsset.Category}</p></div>
               <div><p className="text-xs text-gray-400">{tr('assets.statusLabel')}</p><p>{label(viewAsset.Status)}</p></div>
               {viewAsset.IPAddress && <div><p className="text-xs text-gray-400">IP</p><p className="font-mono whitespace-pre-line">{viewAsset.IPAddress}</p></div>}
-              {viewAsset.SerialNumber && <div><p className="text-xs text-gray-400">Serial</p><p>{viewAsset.SerialNumber}</p></div>}
+              {viewAsset.SerialNumber && <div><p className="text-xs text-gray-400">{L('ซีเรียล', 'Serial')}</p><p>{viewAsset.SerialNumber}</p></div>}
               {viewAsset.OS && <div><p className="text-xs text-gray-400">OS</p><p>{viewAsset.OS}</p></div>}
-              {viewAsset.Vendor && <div><p className="text-xs text-gray-400">Vendor</p><p>{viewAsset.Vendor}</p></div>}
-              {viewAsset.Spec && <div className="col-span-2"><p className="text-xs text-gray-400">Spec</p><p>{viewAsset.Spec}</p></div>}
+              {viewAsset.Vendor && <div><p className="text-xs text-gray-400">{L('ผู้ขาย', 'Vendor')}</p><p>{viewAsset.Vendor}</p></div>}
+              {viewAsset.Spec && <div className="col-span-2"><p className="text-xs text-gray-400">{L('สเปก', 'Spec')}</p><p>{viewAsset.Spec}</p></div>}
               {viewAsset.AssignedTo && <div><p className="text-xs text-gray-400">{tr('assets.user')}</p><p>{viewAsset.AssignedTo}</p></div>}
               {viewAsset.PurchaseDate && <div><p className="text-xs text-gray-400">{tr('assets.purchaseDate')}</p><p>{formatDate(viewAsset.PurchaseDate)}</p></div>}
               {expiryDate && (
@@ -1828,15 +1828,15 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           </div>
           {/* ไอคอนโครงการ — ไม่เลือก = ใช้ไอคอนอัตโนมัติตามกลุ่มโครงการ */}
           <div>
-            <label className={lc}>ไอคอน</label>
+            <label className={lc}>{L('ไอคอน', 'Icon')}</label>
             <div className="flex flex-wrap gap-1.5">
               <button type="button" onClick={() => pf('icon', '')}
-                title="อัตโนมัติตามกลุ่มโครงการ"
+                title={L('อัตโนมัติตามกลุ่มโครงการ', 'Auto by project group')}
                 className={`w-9 h-9 rounded-lg border text-[10px] font-medium flex items-center justify-center transition-colors ${
                   !projectForm.icon
                     ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-600'
                     : 'border-gray-200 dark:border-gray-700 text-gray-400 hover:border-primary-300'}`}>
-                อัตโน
+                {L('อัตโน', 'Auto')}
               </button>
               {ICON_CHOICES.map(em => (
                 <button key={em} type="button" onClick={() => pf('icon', em)}
@@ -1851,31 +1851,31 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             {/* อัปโหลดรูปเป็นไอคอน (เช่น โลโก้ Grafana) — ย่อเป็น 64px อัตโนมัติ */}
             <div className="flex items-center gap-2 mt-2">
               <label className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs cursor-pointer hover:border-primary-300 transition-colors ${iconUploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                <ImagePlus size={13} /> {iconUploading ? 'กำลังอัปโหลด…' : 'อัปโหลดรูป'}
+                <ImagePlus size={13} /> {iconUploading ? L('กำลังอัปโหลด…', 'Uploading…') : L('อัปโหลดรูป', 'Upload image')}
                 <input type="file" accept="image/*" className="hidden"
                   onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadIcon(f) }} />
               </label>
               <span className="text-[11px] text-gray-400">
-                ตัวอย่าง:&nbsp;
+                {L('ตัวอย่าง:', 'Preview:')}&nbsp;
                 {isImageIcon(projectForm.icon)
                   ? <span className="inline-block align-middle"><ProjectIcon project={{ id: project.id, ProjectGroup: projectForm.projectGroup, Icon: projectForm.icon }} size={24} /></span>
                   : <span className="text-base align-middle">{projectForm.icon || projectIcon({ ProjectGroup: projectForm.projectGroup })}</span>}
-                {!projectForm.icon && ' (อัตโนมัติจากกลุ่มโครงการ)'}
+                {!projectForm.icon && L(' (อัตโนมัติจากกลุ่มโครงการ)', ' (auto from project group)')}
               </span>
             </div>
           </div>
           {/* สีขอบประจำโครงการ — มีผลกับเส้นขอบทั้งหน้าโครงการและ HUD */}
           <div>
-            <label className={lc}>สีขอบของโครงการ</label>
+            <label className={lc}>{L('สีขอบของโครงการ', 'Project accent color')}</label>
             <div className="flex flex-wrap items-center gap-1.5">
-              <button type="button" onClick={() => pf('accent', '')} title="ใช้สีปกติของระบบ"
-                className={`h-7 px-2 rounded-lg border text-[10px] ${!projectForm.accent ? 'border-primary-500 ring-2 ring-primary-500/30' : 'border-gray-200 dark:border-gray-700'}`}>ปกติ</button>
+              <button type="button" onClick={() => pf('accent', '')} title={L('ใช้สีปกติของระบบ', 'Use the default system color')}
+                className={`h-7 px-2 rounded-lg border text-[10px] ${!projectForm.accent ? 'border-primary-500 ring-2 ring-primary-500/30' : 'border-gray-200 dark:border-gray-700'}`}>{L('ปกติ', 'Default')}</button>
               {ACCENT_PRESETS.map(c => (
                 <button key={c} type="button" onClick={() => pf('accent', c)} title={c}
                   className={`w-7 h-7 rounded-full border-2 ${projectForm.accent === c ? 'border-gray-900 dark:border-white scale-110' : 'border-transparent'}`}
                   style={{ background: c, boxShadow: `0 0 8px ${c}80` }} />
               ))}
-              <label title="เลือกสีเอง" className="relative w-7 h-7 rounded-full border border-dashed border-gray-400 cursor-pointer overflow-hidden flex items-center justify-center text-[10px] text-gray-400"
+              <label title={L('เลือกสีเอง', 'Pick a custom color')} className="relative w-7 h-7 rounded-full border border-dashed border-gray-400 cursor-pointer overflow-hidden flex items-center justify-center text-[10px] text-gray-400"
                 style={projectForm.accent && !ACCENT_PRESETS.includes(projectForm.accent) ? { background: projectForm.accent } : undefined}>
                 +<input type="color" value={projectForm.accent || '#22d3ee'} onChange={e => pf('accent', e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
               </label>
@@ -1907,7 +1907,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             </div>
           </div>
           <div>
-            <label className={lc}>อ้างอิงใบเสนอราคา (SalePro) <span className="text-gray-400 font-normal">เลขที่ QT</span></label>
+            <label className={lc}>{L('อ้างอิงใบเสนอราคา (SalePro)', 'Quotation reference (SalePro)')} <span className="text-gray-400 font-normal">{L('เลขที่ QT', 'QT number')}</span></label>
             <input value={projectForm.quotationRef} onChange={e => pf('quotationRef', e.target.value)} className={`${ic} font-mono`} placeholder="QT-2026-06-001" />
           </div>
           <div>
@@ -1926,7 +1926,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 onChange={e => pf('daysCount', e.target.value)} className={ic} />
             </div>
           </div>
-          {projectEndDate && <p className="text-xs text-primary-600">📅 End date: {projectEndDate}</p>}
+          {projectEndDate && <p className="text-xs text-primary-600">📅 {L('วันสิ้นสุด', 'End date')}: {projectEndDate}</p>}
           <div>
             <label className={lc}>{tr('pd.detailNote')}</label>
             <textarea value={projectForm.comment} onChange={e => pf('comment', e.target.value)}
@@ -1969,7 +1969,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={lc}>Due Date</label>
+              <label className={lc}>{L('กำหนดส่ง', 'Due Date')}</label>
               <input type="date" value={taskForm.dueDate}
                 disabled={!!taskForm.daysCount}
                 onChange={e => setTaskForm(f => ({ ...f, dueDate: e.target.value }))}
@@ -1985,11 +1985,11 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           </div>
           {taskForm.daysCount && Number(taskForm.daysCount) > 0 && (
             <p className="text-xs text-primary-600">
-              📅 Due date: {(() => { const d = new Date(); d.setDate(d.getDate() + Number(taskForm.daysCount)); return d.toISOString().slice(0, 10) })()}
+              📅 {L('กำหนดส่ง', 'Due date')}: {(() => { const d = new Date(); d.setDate(d.getDate() + Number(taskForm.daysCount)); return d.toISOString().slice(0, 10) })()}
             </p>
           )}
           <div>
-            <label className={lc}>Task Note</label>
+            <label className={lc}>{L('บันทึก Task', 'Task Note')}</label>
             <textarea value={taskForm.taskNote}
               onChange={e => setTaskForm(f => ({ ...f, taskNote: e.target.value }))}
               rows={3} className={ic} placeholder={tr('pd.taskNotePlaceholder')} />
@@ -2113,17 +2113,17 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             </div>
           </div>
           <div>
-            <label className={lc}>SLA — ต้องแก้ให้จบภายใน</label>
+            <label className={lc}>{L('SLA — ต้องแก้ให้จบภายใน', 'SLA — must be resolved within')}</label>
             <select value={incidentForm.slaHours}
               onChange={e => setIncidentForm(f => ({ ...f, slaHours: e.target.value }))} className={ic}>
-              <option value="">ไม่กำหนด SLA</option>
+              <option value="">{L('ไม่กำหนด SLA', 'No SLA')}</option>
               {SLA_OPTIONS.map(o => <option key={o.hours} value={o.hours}>{o.labelTh}</option>)}
             </select>
             <p className="text-[11px] text-gray-400 mt-1">
-              นับจากเวลาที่เปิดเคส · SLA วัดที่ Incident เท่านั้น (Ticket = คำขอ ไม่ใช่ปัญหา)
+              {L('นับจากเวลาที่เปิดเคส · SLA วัดที่ Incident เท่านั้น (Ticket = คำขอ ไม่ใช่ปัญหา)', 'Counted from when the case is opened · SLA applies to Incidents only (Ticket = request, not a problem)')}
               {incidentForm.slaHours && !editingIncident && (() => {
                 const due = computeSlaDue(Number(incidentForm.slaHours))
-                return due ? ` · ครบกำหนด ${new Date(due).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}` : ''
+                return due ? L(` · ครบกำหนด ${new Date(due).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}`, ` · Due ${new Date(due).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}`) : ''
               })()}
             </p>
           </div>

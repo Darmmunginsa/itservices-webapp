@@ -14,6 +14,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.2-beta.3', channel: 'beta', date: '2026-12-20', title: 'โหมด EN/TH รอบ 3: หน้าโครงการ',
+    items: [
+      'แปลหน้ารายละเอียดโครงการ (แท็บ, ฟอร์ม, ป๊อปอัป, แจ้งเตือน) และหน้ารายการโครงการ (รวมหัวคอลัมน์ Kanban)',
+      'แปล VM / Certificate Inventory, กระดานจด, ข้อมูลลูกค้า, แหล่งอ้างอิง และบทบาทในโครงการ',
+      'ค่าที่เก็บใน SharePoint (ประเภทบันทึก Patch, ผล Imperva, หัวข้อกระดานจด) ยังคงเดิม',
+    ],
+  },
+  {
     version: '1.1.2-beta.2', channel: 'beta', date: '2026-12-20', title: 'โหมด EN/TH รอบ 2: หน้าที่ใช้ทุกวัน',
     items: [
       'แปลข้อความบนหน้าจอเป็น 2 ภาษา: เมนู/โปรไฟล์/มีอะไรใหม่, หน้าหลัก, งานของฉัน, My Tracking, Project HUD',

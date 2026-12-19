@@ -10,6 +10,7 @@ import { joinRich, splitRich, plainSnippet } from '../../utils/richComment'
 import { timeAgo } from '../../utils/dateUtils'
 import { useFloatStore } from '../../store/useFloatStore'
 import { ClipEditor } from './ClipEditor'
+import { L } from '../../i18n/labels'
 
 // กระดานจดชั่วคราว — แปะข้อมูลที่หามาระหว่างแก้ปัญหา (ตาราง/ข้อความจากเมล เว็บ Excel)
 // เก็บรูปแบบต้นฉบับแบบเดียวกับคอมเมนต์ · เห็นเฉพาะเจ้าของ · ใช้เสร็จลบทิ้ง หรือย้ายเข้า Note / Comment ของโครงการ
@@ -53,18 +54,18 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
     try {
       await spCreate('HD_Clips', { Title: title.trim() || plainSnippet(body, 80) || 'ข้อมูลที่แปะไว้', ClipText: body, ProjectID: projectId, OwnerEmail: user?.email, Pinned: false })
       setTitle(''); setText(''); rich.clear(); load()
-    } catch { addToast('error', 'บันทึกไม่ได้ — ต้องสร้างลิสต์ HD_Clips ก่อน') } finally { setSaving(false) }
+    } catch { addToast('error', L('บันทึกไม่ได้ — ต้องสร้างลิสต์ HD_Clips ก่อน', 'Cannot save — create the HD_Clips list first')) } finally { setSaving(false) }
   }
   async function togglePin(c: Clip) {
     setClips(p => p.map(x => x.id === c.id ? { ...x, Pinned: !c.Pinned } : x))
     // Pin = เปิดเป็นหน้าต่างลอยแบบ Ticket (อยู่ทุกหน้า ลาก/ย่อขยาย/ย่อเก็บได้) · เลิก Pin = ปิดหน้าต่าง
     if (c.Pinned) closeFloat(`clip-${c.id}`); else openFloat({ kind: 'clip', id: c.id, title: c.Title })
-    try { await spUpdate('HD_Clips', c.id, { Pinned: !c.Pinned }) } catch { addToast('error', 'Pin ไม่ได้'); load() }
+    try { await spUpdate('HD_Clips', c.id, { Pinned: !c.Pinned }) } catch { addToast('error', L('Pin ไม่ได้', 'Pin failed')); load() }
   }
   async function remove(c: Clip, silent = false) {
-    if (!silent && !confirm(`ลบ "${c.Title}" ?`)) return
+    if (!silent && !confirm(L(`ลบ "${c.Title}" ?`, `Delete "${c.Title}"?`))) return
     closeFloat(`clip-${c.id}`)
-    try { await spDelete('HD_Clips', c.id); setClips(p => p.filter(x => x.id !== c.id)); window.dispatchEvent(new Event('hd-clips-changed')) } catch { addToast('error', 'ลบไม่ได้') }
+    try { await spDelete('HD_Clips', c.id); setClips(p => p.filter(x => x.id !== c.id)); window.dispatchEvent(new Event('hd-clips-changed')) } catch { addToast('error', L('ลบไม่ได้', 'Delete failed')) }
   }
   async function moveTo(c: Clip, dest: 'note' | 'comment') {
     if (!user) return
@@ -73,22 +74,22 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
       if (dest === 'note') await spCreate('PM_Notes', { Title: c.Title, NoteText: c.ClipText ?? '', ProjectID: projectId, NoteBy: user.displayName })
       else await spCreate('PM_Comments', { ProjectID: projectId, Title: plainSnippet(c.ClipText ?? c.Title, 100) || c.Title, CommentText: c.ClipText ?? c.Title, CommentType: 'Internal', CommentDate: new Date().toISOString(), ParentID: 0 })
       await remove(c, true)
-      addToast('success', dest === 'note' ? 'ย้ายเข้า Notes แล้ว' : 'ย้ายเข้า Comment แล้ว')
+      addToast('success', dest === 'note' ? L('ย้ายเข้า Notes แล้ว', 'Moved to Notes') : L('ย้ายเข้า Comment แล้ว', 'Moved to Comment'))
       onMoved?.()
-    } catch { addToast('error', 'ย้ายไม่สำเร็จ') } finally { setBusy(null) }
+    } catch { addToast('error', L('ย้ายไม่สำเร็จ', 'Move failed')) } finally { setBusy(null) }
   }
 
   const sorted = [...clips].sort((a, b) => Number(!!b.Pinned) - Number(!!a.Pinned))
 
   return (
     <div className="space-y-3">
-      {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">ยังไม่มีลิสต์ <b>HD_Clips</b> ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned)</p>}
+      {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">{L('ยังไม่มีลิสต์', 'The list')} <b>HD_Clips</b> {L('ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned)', 'does not exist in SharePoint yet — create it, then refresh (columns: ClipText, ProjectID, OwnerEmail, Pinned)')}</p>}
       {/* ช่องแปะ — วางตารางจากเมล/Excel/เว็บ รูปแบบต้นฉบับจะถูกเก็บไว้ */}
       <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-3 space-y-2">
-        <div className="flex items-center gap-2 text-xs text-gray-500"><ClipboardPaste size={14} /> แปะข้อมูลชั่วคราว (เห็นเฉพาะคุณ) — วางตารางได้ รูปแบบไม่เพี้ยน</div>
-        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="หัวข้อ (ไม่ใส่ก็ได้)"
+        <div className="flex items-center gap-2 text-xs text-gray-500"><ClipboardPaste size={14} /> {L('แปะข้อมูลชั่วคราว (เห็นเฉพาะคุณ) — วางตารางได้ รูปแบบไม่เพี้ยน', 'Temporary scratch pad (only you can see it) — paste tables with formatting intact')}</div>
+        <input value={title} onChange={e => setTitle(e.target.value)} placeholder={L('หัวข้อ (ไม่ใส่ก็ได้)', 'Title (optional)')}
           className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 bg-white dark:bg-gray-900" />
-        <textarea value={text} onChange={e => setText(e.target.value)} rows={3} placeholder="วางหรือพิมพ์ที่นี่… (Ctrl+V)"
+        <textarea value={text} onChange={e => setText(e.target.value)} rows={3} placeholder={L('วางหรือพิมพ์ที่นี่… (Ctrl+V)', 'Paste or type here… (Ctrl+V)')}
           onPaste={e => { if (rich.capture(e.clipboardData.getData('text/html'))) e.preventDefault() }}
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add() } }}
           className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 resize-y" />
@@ -96,13 +97,13 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
         <div className="flex justify-end">
           <button onClick={add} disabled={saving || (!text.trim() && !rich.html)}
             className="px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-medium disabled:opacity-40 inline-flex items-center gap-1">
-            {saving ? <Loader2 size={12} className="animate-spin" /> : <Pin size={12} />} แปะไว้ <span className="opacity-60">Ctrl+Enter</span>
+            {saving ? <Loader2 size={12} className="animate-spin" /> : <Pin size={12} />} {L('แปะไว้', 'Pin it')} <span className="opacity-60">Ctrl+Enter</span>
           </button>
         </div>
       </div>
 
-      {loading ? <p className="text-sm text-gray-400 text-center py-6">กำลังโหลด…</p>
-        : sorted.length === 0 ? <p className="text-sm text-gray-400 text-center py-6">ยังไม่มีอะไรแปะไว้</p>
+      {loading ? <p className="text-sm text-gray-400 text-center py-6">{L('กำลังโหลด…', 'Loading…')}</p>
+        : sorted.length === 0 ? <p className="text-sm text-gray-400 text-center py-6">{L('ยังไม่มีอะไรแปะไว้', 'Nothing pinned yet')}</p>
         : <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
             {sorted.map(c => {
               const r = splitRich(c.ClipText)
@@ -112,15 +113,15 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
                     {c.Pinned && <Pin size={12} className="text-amber-500 fill-amber-500 shrink-0" />}
                     <p className="flex-1 min-w-0 text-sm font-semibold truncate">{c.Title}</p>
                     <span className="text-[10px] text-gray-400 shrink-0">{timeAgo(c.Created)}</span>
-                    <button onClick={() => setEditing(editing === c.id ? null : c.id)} title="แก้ไข" className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${editing === c.id ? 'text-primary-600' : 'text-gray-400'}`}><Pencil size={13} /></button>
-                    <button onClick={() => togglePin(c)} title={c.Pinned ? 'เลิก Pin' : 'Pin ไว้บนสุด'} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${c.Pinned ? 'text-amber-500' : 'text-gray-400'}`}><Pin size={13} /></button>
-                    <button onClick={() => moveTo(c, 'note')} disabled={busy === c.id} title="ย้ายเข้า Notes ของโครงการ" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><StickyNote size={13} /></button>
-                    <button onClick={() => moveTo(c, 'comment')} disabled={busy === c.id} title="ย้ายเข้า Comment ของโครงการ (ภายใน)" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><MessageSquare size={13} /></button>
-                    <button onClick={() => remove(c)} title="ลบ" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500"><Trash2 size={13} /></button>
+                    <button onClick={() => setEditing(editing === c.id ? null : c.id)} title={L('แก้ไข', 'Edit')} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${editing === c.id ? 'text-primary-600' : 'text-gray-400'}`}><Pencil size={13} /></button>
+                    <button onClick={() => togglePin(c)} title={c.Pinned ? L('เลิก Pin', 'Unpin') : L('Pin ไว้บนสุด', 'Pin to top')} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${c.Pinned ? 'text-amber-500' : 'text-gray-400'}`}><Pin size={13} /></button>
+                    <button onClick={() => moveTo(c, 'note')} disabled={busy === c.id} title={L('ย้ายเข้า Notes ของโครงการ', 'Move to project Notes')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><StickyNote size={13} /></button>
+                    <button onClick={() => moveTo(c, 'comment')} disabled={busy === c.id} title={L('ย้ายเข้า Comment ของโครงการ (ภายใน)', 'Move to project Comment (internal)')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><MessageSquare size={13} /></button>
+                    <button onClick={() => remove(c)} title={L('ลบ', 'Delete')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500"><Trash2 size={13} /></button>
                   </div>
                   {editing === c.id
                     ? <div className="p-3"><ClipEditor id={c.id} title={c.Title} text={c.ClipText} onDone={saved => { setEditing(null); if (saved) setClips(p => p.map(x => x.id === c.id ? { ...x, ...saved } : x)) }} /></div>
-                    : <div className="p-3 space-y-2 max-h-96 overflow-auto" onDoubleClick={() => setEditing(c.id)} title="ดับเบิลคลิกเพื่อแก้ไข">
+                    : <div className="p-3 space-y-2 max-h-96 overflow-auto" onDoubleClick={() => setEditing(c.id)} title={L('ดับเบิลคลิกเพื่อแก้ไข', 'Double-click to edit')}>
                         {r.plain && <SmartText text={r.plain} className="text-sm text-gray-700 dark:text-gray-300" />}
                         {r.html && <RichHtml html={r.html} />}
                       </div>}

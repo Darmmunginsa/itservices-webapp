@@ -1,3 +1,5 @@
+import { L } from '../i18n/labels'
+
 // ป้าย "มีอัปเดต" บนโปรเจกต์ที่ร่วมทีม
 //
 // ปัญหา: รายการโปรเจกต์ที่ร่วมทีมเป็นชิปเรียบ ๆ ไม่มีอะไรบอกว่าอันไหนขยับ
@@ -24,14 +26,14 @@ export interface ProjectActivity {
   kind: ActivityKind
 }
 
-const LABEL: Record<ActivityKind, string> = {
-  task: 'งานใหม่',
-  incident: 'เคสใหม่',
-  comment: 'คอมเมนต์ใหม่',
-  project: 'แก้ข้อมูล',
+const LABEL: Record<ActivityKind, () => string> = {
+  task: () => L('งานใหม่', 'New task'),
+  incident: () => L('เคสใหม่', 'New incident'),
+  comment: () => L('คอมเมนต์ใหม่', 'New comment'),
+  project: () => L('แก้ข้อมูล', 'Details edited'),
 }
 
-export const activityLabel = (kind: ActivityKind): string => LABEL[kind]
+export const activityLabel = (kind: ActivityKind): string => LABEL[kind]()
 
 const stamp = (r: ActivityRow): string => r.Modified || r.Created || ''
 

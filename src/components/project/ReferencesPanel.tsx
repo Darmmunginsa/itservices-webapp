@@ -9,6 +9,7 @@ import { spGet, spCreate, spUpdate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import { formatCitation, formatBibliography } from '../../utils/citation'
 import { ReferenceContent } from './ReferenceContent'
+import { L } from '../../i18n/labels'
 import { REF_TYPE_TH, REF_TYPE_ICON, type ProjectReference, type ProjectReferenceLink } from '../../types/reference'
 
 const LIST = 'PM_References'
@@ -84,18 +85,18 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
       })
       const next = [...links, { id: res.id, Title: r.Title, ProjectID: projectId, ReferenceID: r.id, Locator: r.Locator }]
       setLinks(next); onCount?.(next.length)
-      addToast('success', `ผูก "${r.Title}" แล้ว`)
-    } catch { addToast('error', 'ผูกไม่สำเร็จ') } finally { setBusy(false) }
+      addToast('success', L(`ผูก "${r.Title}" แล้ว`, `Linked "${r.Title}"`))
+    } catch { addToast('error', L('ผูกไม่สำเร็จ', 'Link failed')) } finally { setBusy(false) }
   }
 
   async function detach(l: ProjectReferenceLink) {
-    if (!window.confirm(`นำ "${l.Title}" ออกจากโครงการนี้?\n\n(ตัวแหล่งอ้างอิงยังอยู่ในคลัง ไม่ได้ถูกลบ)`)) return
+    if (!window.confirm(L(`นำ "${l.Title}" ออกจากโครงการนี้?\n\n(ตัวแหล่งอ้างอิงยังอยู่ในคลัง ไม่ได้ถูกลบ)`, `Remove "${l.Title}" from this project?\n\n(The reference stays in the library; it is not deleted)`))) return
     try {
       await spDelete(LINK_LIST, l.id)
       const next = links.filter(x => x.id !== l.id)
       setLinks(next); onCount?.(next.length)
-      addToast('success', 'นำออกแล้ว')
-    } catch { addToast('error', 'นำออกไม่สำเร็จ') }
+      addToast('success', L('นำออกแล้ว', 'Removed'))
+    } catch { addToast('error', L('นำออกไม่สำเร็จ', 'Remove failed')) }
   }
 
   function openCtx(l: ProjectReferenceLink) {
@@ -114,8 +115,8 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
       })
       setLinks(prev => prev.map(x => x.id === editLink.id ? { ...x, ...ctxForm } : x))
       setEditLink(null)
-      addToast('success', 'บันทึกแล้ว')
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ') } finally { setBusy(false) }
+      addToast('success', L('บันทึกแล้ว', 'Saved'))
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ', 'Save failed')) } finally { setBusy(false) }
   }
 
   async function copy(text: string, key: string) {
@@ -127,7 +128,7 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
         document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove()
       }
       setCopied(key); setTimeout(() => setCopied(''), 1500)
-    } catch { addToast('error', 'คัดลอกไม่สำเร็จ') }
+    } catch { addToast('error', L('คัดลอกไม่สำเร็จ', 'Copy failed')) }
   }
 
   // บรรณานุกรมของโครงการนี้ — ใช้ locator ของโครงการแทนค่าตั้งต้นจากคลัง
@@ -136,14 +137,14 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
 
   const inputCx = 'w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500'
 
-  if (loading) return <p className="text-center text-sm text-gray-400 py-10">กำลังโหลด...</p>
+  if (loading) return <p className="text-center text-sm text-gray-400 py-10">{L('กำลังโหลด...', 'Loading...')}</p>
 
   if (missing) {
     return (
       <div className="text-center py-12 text-gray-400">
         <BookOpen size={32} className="mx-auto mb-3 opacity-30" />
-        <p className="text-sm">ยังไม่มีคลังแหล่งอ้างอิง</p>
-        <p className="text-xs mt-1">สร้างลิสต์ <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_References</code> และ <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_ProjectReferences</code> ก่อน (ดู References-Setup.md)</p>
+        <p className="text-sm">{L('ยังไม่มีคลังแหล่งอ้างอิง', 'No reference library yet')}</p>
+        <p className="text-xs mt-1">{L('สร้างลิสต์', 'Create the lists')} <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_References</code> {L('และ', 'and')} <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_ProjectReferences</code> {L('ก่อน (ดู References-Setup.md)', 'first (see References-Setup.md)')}</p>
       </div>
     )
   }
@@ -151,23 +152,23 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {canEdit && <Button size="sm" onClick={() => { setPickSearch(''); setShowPicker(true) }}><Plus size={14} /> ผูกแหล่งอ้างอิง</Button>}
+        {canEdit && <Button size="sm" onClick={() => { setPickSearch(''); setShowPicker(true) }}><Plus size={14} /> {L('ผูกแหล่งอ้างอิง', 'Link reference')}</Button>}
         {rows.length > 0 && (
           <Button size="sm" variant="secondary" onClick={() => copy(bibliography(), '__all__')}>
             {copied === '__all__' ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
-            คัดลอกบรรณานุกรม
+            {L('คัดลอกบรรณานุกรม', 'Copy bibliography')}
           </Button>
         )}
         <Link to="/references" className="ml-auto text-xs text-primary-600 hover:underline inline-flex items-center gap-1">
-          จัดการคลังแหล่งอ้างอิง <ExternalLink size={11} />
+          {L('จัดการคลังแหล่งอ้างอิง', 'Manage reference library')} <ExternalLink size={11} />
         </Link>
       </div>
 
       {rows.length === 0 ? (
         <div className="text-center py-12 text-gray-400">
           <BookOpen size={30} className="mx-auto mb-3 opacity-30" />
-          <p className="text-sm">ยังไม่ได้ผูกแหล่งอ้างอิงกับโครงการนี้</p>
-          {canEdit && <p className="text-xs mt-1">กด "ผูกแหล่งอ้างอิง" เพื่อเลือกจากคลัง</p>}
+          <p className="text-sm">{L('ยังไม่ได้ผูกแหล่งอ้างอิงกับโครงการนี้', 'No references linked to this project yet')}</p>
+          {canEdit && <p className="text-xs mt-1">{L('กด "ผูกแหล่งอ้างอิง" เพื่อเลือกจากคลัง', 'Click "Link reference" to pick from the library')}</p>}
         </div>
       ) : (
         <div className="space-y-2">
@@ -181,48 +182,48 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{r?.Title ?? l.Title}</p>
                     {/* แหล่งถูกลบออกจากคลังไปแล้ว — บอกตรง ๆ ดีกว่าโชว์ชื่อเปล่า ๆ ให้เข้าใจผิดว่ายังมี */}
-                    {!r && <p className="text-xs text-amber-600 mt-0.5">แหล่งนี้ถูกลบออกจากคลังแล้ว — เหลือแต่ชื่อที่บันทึกไว้ตอนผูก</p>}
+                    {!r && <p className="text-xs text-amber-600 mt-0.5">{L('แหล่งนี้ถูกลบออกจากคลังแล้ว — เหลือแต่ชื่อที่บันทึกไว้ตอนผูก', 'This reference was deleted from the library — only the title saved when linking remains')}</p>}
                     {citation && citation !== `${r?.Title}.` && (
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 break-words">{citation}</p>
                     )}
                     {l.AppliedTo && (
-                      <p className="text-xs text-primary-600 dark:text-primary-400 mt-1">ใช้กับ: {l.AppliedTo}</p>
+                      <p className="text-xs text-primary-600 dark:text-primary-400 mt-1">{L('ใช้กับ:', 'Applied to:')} {l.AppliedTo}</p>
                     )}
                     {/* เนื้อหาโชว์บนการ์ดเลย — สรุปสาระ + คลิปที่เล่นได้ในหน้า */}
                     <ReferenceContent summary={r?.Summary} media={r?.Media} compact
                       files={r ? { listName: LIST, itemId: r.id, names: (r.AttachmentFiles ?? []).map(f => f.FileName) } : undefined} />
                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                      {r?.RefType && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{REF_TYPE_TH[r.RefType] ?? r.RefType}</Badge>}
+                      {r?.RefType && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{L(REF_TYPE_TH[r.RefType] ?? r.RefType, r.RefType)}</Badge>}
                       {l.Locator && <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{l.Locator}</Badge>}
                       {r?.URL && (
                         <a href={r.URL} target="_blank" rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs text-primary-600 hover:underline">
-                          เปิดลิงก์ <ExternalLink size={10} />
+                          {L('เปิดลิงก์', 'Open link')} <ExternalLink size={10} />
                         </a>
                       )}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     {citation && (
-                      <button onClick={() => copy(citation, String(l.id))} title="คัดลอกบรรทัดอ้างอิง"
+                      <button onClick={() => copy(citation, String(l.id))} title={L('คัดลอกบรรทัดอ้างอิง', 'Copy citation')}
                         className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600 transition-colors">
                         {copied === String(l.id) ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                       </button>
                     )}
                     {r && (
-                      <button onClick={() => setOpenId(open ? null : l.id)} title="อ่านสรุป / ไฟล์แนบ"
+                      <button onClick={() => setOpenId(open ? null : l.id)} title={L('อ่านสรุป / ไฟล์แนบ', 'Summary / attachments')}
                         className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${open ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`}>
                         <Paperclip size={13} />
                       </button>
                     )}
                     {canEdit && (
-                      <button onClick={() => openCtx(l)} title="แก้หน้าที่อ้างถึง / เรื่องที่ใช้"
+                      <button onClick={() => openCtx(l)} title={L('แก้หน้าที่อ้างถึง / เรื่องที่ใช้', 'Edit cited pages / usage')}
                         className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600 transition-colors">
                         <Pencil size={13} />
                       </button>
                     )}
                     {canEdit && (
-                      <button onClick={() => detach(l)} title="นำออกจากโครงการ"
+                      <button onClick={() => detach(l)} title={L('นำออกจากโครงการ', 'Remove from project')}
                         className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500 transition-colors">
                         <X size={14} />
                       </button>
@@ -243,17 +244,17 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
       )}
 
       {/* เลือกจากคลัง */}
-      <Modal open={showPicker} onClose={() => setShowPicker(false)} title="ผูกแหล่งอ้างอิงจากคลัง" size="lg">
+      <Modal open={showPicker} onClose={() => setShowPicker(false)} title={L('ผูกแหล่งอ้างอิงจากคลัง', 'Link reference from library')} size="lg">
         <div className="space-y-3">
           <div className="flex items-center gap-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2">
             <Search size={15} className="text-gray-400" />
             <input autoFocus value={pickSearch} onChange={e => setPickSearch(e.target.value)}
-              placeholder="ค้นหาในคลัง — ชื่อเรื่อง / ผู้แต่ง / หัวข้อ..."
+              placeholder={L('ค้นหาในคลัง — ชื่อเรื่อง / ผู้แต่ง / หัวข้อ...', 'Search library — title / author / topic...')}
               className="flex-1 bg-transparent text-sm focus:outline-none" />
           </div>
           {pickable.length === 0 ? (
             <p className="text-center text-sm text-gray-400 py-8">
-              {library.length === linkedIds.size ? 'ผูกครบทุกรายการในคลังแล้ว' : 'ไม่พบรายการที่ค้นหา'}
+              {library.length === linkedIds.size ? L('ผูกครบทุกรายการในคลังแล้ว', 'Every library item is already linked') : L('ไม่พบรายการที่ค้นหา', 'No matching items')}
             </p>
           ) : (
             <div className="max-h-[50vh] overflow-y-auto space-y-1.5">
@@ -272,31 +273,31 @@ export function ReferencesPanel({ projectId, canEdit, onCount }: Props) {
           )}
           <p className="text-[11px] text-gray-400 text-center">
             {pickMatches.length > PICK_LIMIT
-              ? `แสดง ${PICK_LIMIT} จาก ${pickMatches.length} รายการ — พิมพ์ค้นหาเพื่อแคบลง · `
+              ? L(`แสดง ${PICK_LIMIT} จาก ${pickMatches.length} รายการ — พิมพ์ค้นหาเพื่อแคบลง · `, `Showing ${PICK_LIMIT} of ${pickMatches.length} — type to narrow down · `)
               : ''}
-            ไม่มีที่ต้องการ? <Link to="/references" className="text-primary-600 hover:underline">เพิ่มเข้าคลังก่อน</Link>
+            {L('ไม่มีที่ต้องการ?', 'Not here?')} <Link to="/references" className="text-primary-600 hover:underline">{L('เพิ่มเข้าคลังก่อน', 'Add it to the library first')}</Link>
           </p>
         </div>
       </Modal>
 
       {/* บริบทเฉพาะโครงการนี้ */}
-      <Modal open={!!editLink} onClose={() => setEditLink(null)} title="บริบทในโครงการนี้" size="md">
+      <Modal open={!!editLink} onClose={() => setEditLink(null)} title={L('บริบทในโครงการนี้', 'Context in this project')} size="md">
         <form onSubmit={saveCtx} className="space-y-3">
           <p className="text-xs text-gray-400">
-            แก้เฉพาะโครงการนี้ ไม่กระทบรายการในคลังหรือโครงการอื่น
+            {L('แก้เฉพาะโครงการนี้ ไม่กระทบรายการในคลังหรือโครงการอื่น', 'Changes apply to this project only, not the library or other projects')}
           </p>
           <div>
-            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">ตำแหน่งที่อ้างถึง</label>
+            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{L('ตำแหน่งที่อ้างถึง', 'Cited location')}</label>
             <input value={ctxForm.Locator} onChange={e => setCtxForm(f => ({ ...f, Locator: e.target.value }))}
-              className={inputCx} placeholder="บทที่ 4 น.120-135" />
+              className={inputCx} placeholder={L('บทที่ 4 น.120-135', 'Ch. 4 pp.120-135')} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">ใช้กับเรื่องอะไรในโครงการนี้</label>
+            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{L('ใช้กับเรื่องอะไรในโครงการนี้', 'What it is used for in this project')}</label>
             <input value={ctxForm.AppliedTo} onChange={e => setCtxForm(f => ({ ...f, AppliedTo: e.target.value }))}
-              className={inputCx} placeholder="เช่น ใช้กำหนดเกณฑ์ SLO ของระบบลูกค้า" />
+              className={inputCx} placeholder={L('เช่น ใช้กำหนดเกณฑ์ SLO ของระบบลูกค้า', 'e.g. defining SLO criteria for the customer system')} />
           </div>
           <Button type="submit" disabled={busy} className="w-full justify-center">
-            {busy ? 'กำลังบันทึก...' : 'บันทึก'}
+            {busy ? L('กำลังบันทึก...', 'Saving...') : L('บันทึก', 'Save')}
           </Button>
         </form>
       </Modal>

@@ -3,6 +3,7 @@ import { Play, ExternalLink } from 'lucide-react'
 import { parseMediaLinks, youtubeThumb } from '../../utils/youtube'
 import { RichNote, type NoteFiles } from '../common/RichNote'
 import { parseSections } from '../../utils/richNote'
+import { L } from '../../i18n/labels'
 
 
 /**
@@ -62,7 +63,7 @@ export function ReferenceContent({ summary, media, compact, files }: {
             }
             return (
               <div key={l.url} className="space-y-1">
-                <button onClick={() => play(l.url)} title={`เล่น: ${l.label}`}
+                <button onClick={() => play(l.url)} title={L(`เล่น: ${l.label}`, `Play: ${l.label}`)}
                   className="group relative block w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800"
                   style={{ paddingTop: '56.25%' }}>
                   <img src={youtubeThumb(l.youtubeId)} alt=""
@@ -77,7 +78,7 @@ export function ReferenceContent({ summary, media, compact, files }: {
                 </button>
                 <div className="flex items-center gap-1">
                   <p className="text-[11px] text-gray-500 truncate flex-1" title={l.label}>{l.label}</p>
-                  <a href={l.url} target="_blank" rel="noopener noreferrer" title="เปิดใน YouTube"
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={L('เปิดใน YouTube', 'Open in YouTube')}
                     className="text-gray-400 hover:text-primary-600 flex-shrink-0">
                     <ExternalLink size={10} />
                   </a>

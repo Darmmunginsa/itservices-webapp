@@ -11,6 +11,7 @@ import {
   type MemberLike,
 } from '../../utils/projectRoles'
 import { ROLE_BADGE } from '../../utils/roleBadge'
+import { L } from '../../i18n/labels'
 
 interface Props {
   projectId: number
@@ -53,9 +54,9 @@ export function RolePanel({ projectId, members, canEdit, ownerEmail, ownerName, 
         Role: OWNER_DEFAULT_ROLE,
       })
       onSaved()
-      addToast('success', 'เพิ่มเจ้าของโครงการเข้าทีมแล้ว')
+      addToast('success', L('เพิ่มเจ้าของโครงการเข้าทีมแล้ว', 'Project owner added to the team'))
     } catch {
-      addToast('error', 'เพิ่มไม่สำเร็จ')
+      addToast('error', L('เพิ่มไม่สำเร็จ', 'Add failed'))
     } finally { setAddingOwner(false) }
   }
 
@@ -74,37 +75,39 @@ export function RolePanel({ projectId, members, canEdit, ownerEmail, ownerName, 
       })
       setEditing(null)
       onSaved()
-      addToast('success', 'บันทึกบทบาทแล้ว')
+      addToast('success', L('บันทึกบทบาทแล้ว', 'Role saved'))
     } catch {
       // คอลัมน์ยังไม่มีก็บันทึกไม่ได้ — บอกให้ตรงจุด ไม่ใช่ "เกิดข้อผิดพลาด"
-      addToast('error', 'บันทึกไม่สำเร็จ — ตรวจว่ามีคอลัมน์ Role และ Responsibility ใน PM_ProjectMembers แล้ว')
+      addToast('error', L('บันทึกไม่สำเร็จ — ตรวจว่ามีคอลัมน์ Role และ Responsibility ใน PM_ProjectMembers แล้ว', 'Save failed — check that PM_ProjectMembers has Role and Responsibility columns'))
     } finally { setSaving(false) }
   }
 
   const ic = 'w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500'
 
+  const ownerBanner = ownerMissing && canEdit && (
+    <div className="flex items-start justify-between gap-2 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs">
+      <span className="flex items-start gap-2">
+        <UserPlus size={14} className="flex-shrink-0 mt-0.5" />
+        <span>
+          {L('เจ้าของโครงการ', 'Project owner')} <strong>{ownerName || ownerEmail}</strong>{' '}
+          {L('ยังไม่อยู่ในทีม จึงไม่โผล่ในบทบาทและมุมมองบทบาท', 'is not in the team yet, so they don\'t appear in roles or the role view')}
+        </span>
+      </span>
+      <Button size="sm" onClick={addOwner} disabled={addingOwner} className="flex-shrink-0">
+        {addingOwner ? '...' : L('เพิ่มเข้าทีม', 'Add to team')}
+      </Button>
+    </div>
+  )
+
   if (team.length === 0) {
     return (
       <div className="space-y-3">
       {/* โครงการที่สร้างก่อนมีระบบนี้ — เจ้าของเข้าดูได้แต่ไม่ได้อยู่ในทีม จึงหายจากบทบาท */}
-      {ownerMissing && canEdit && (
-        <div className="flex items-start justify-between gap-2 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs">
-          <span className="flex items-start gap-2">
-            <UserPlus size={14} className="flex-shrink-0 mt-0.5" />
-            <span>
-              เจ้าของโครงการ <strong>{ownerName || ownerEmail}</strong> ยังไม่อยู่ในทีม
-              จึงไม่โผล่ในบทบาทและมุมมองบทบาท
-            </span>
-          </span>
-          <Button size="sm" onClick={addOwner} disabled={addingOwner} className="flex-shrink-0">
-            {addingOwner ? '...' : 'เพิ่มเข้าทีม'}
-          </Button>
-        </div>
-      )}
+      {ownerBanner}
 
         <Card>
           <p className="text-sm text-gray-400 text-center py-8">
-            ยังไม่มีใครในทีมโครงการนี้ — เชิญคนเข้าทีมก่อน แล้วค่อยกำหนดบทบาท
+            {L('ยังไม่มีใครในทีมโครงการนี้ — เชิญคนเข้าทีมก่อน แล้วค่อยกำหนดบทบาท', 'No one is on this project team yet — invite people first, then assign roles')}
           </p>
         </Card>
       </div>
@@ -114,26 +117,13 @@ export function RolePanel({ projectId, members, canEdit, ownerEmail, ownerName, 
   return (
     <div className="space-y-3">
       {/* โครงการที่สร้างก่อนมีระบบนี้ — เจ้าของเข้าดูได้แต่ไม่ได้อยู่ในทีม จึงหายจากบทบาท */}
-      {ownerMissing && canEdit && (
-        <div className="flex items-start justify-between gap-2 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs">
-          <span className="flex items-start gap-2">
-            <UserPlus size={14} className="flex-shrink-0 mt-0.5" />
-            <span>
-              เจ้าของโครงการ <strong>{ownerName || ownerEmail}</strong> ยังไม่อยู่ในทีม
-              จึงไม่โผล่ในบทบาทและมุมมองบทบาท
-            </span>
-          </span>
-          <Button size="sm" onClick={addOwner} disabled={addingOwner} className="flex-shrink-0">
-            {addingOwner ? '...' : 'เพิ่มเข้าทีม'}
-          </Button>
-        </div>
-      )}
+      {ownerBanner}
 
       {/* ไม่มีคนตัดสินใจคือช่องว่างที่ควรรู้ ไม่ใช่ปล่อยให้ค้นพบตอนมีปัญหา */}
       {noManager && (
         <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-xs">
           <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
-          <span>โครงการนี้ยังไม่มีใครเป็น <strong>Manager</strong> — ยังไม่มีคนตัดสินใจแทนทีม</span>
+          <span>{L('โครงการนี้ยังไม่มีใครเป็น', 'No one on this project is a')} <strong>Manager</strong> — {L('ยังไม่มีคนตัดสินใจแทนทีม', 'nobody makes decisions for the team yet')}</span>
         </div>
       )}
 
@@ -154,7 +144,7 @@ export function RolePanel({ projectId, members, canEdit, ownerEmail, ownerName, 
                       {current || UNASSIGNED_ROLE}
                     </Badge>
                     {canEdit && (
-                      <button type="button" onClick={() => open(m)} title="กำหนดบทบาท"
+                      <button type="button" onClick={() => open(m)} title={L('กำหนดบทบาท', 'Assign role')}
                         className="text-gray-300 hover:text-primary-600 transition-colors">
                         <Pencil size={13} />
                       </button>
@@ -168,21 +158,21 @@ export function RolePanel({ projectId, members, canEdit, ownerEmail, ownerName, 
                   <OptionSelect category="ProjectRole" defaults={[...PROJECT_ROLES]}
                     value={role} onChange={setRole} className={ic} />
                   <textarea value={resp} onChange={e => setResp(e.target.value)} rows={3}
-                    placeholder="รับผิดชอบอะไรในโครงการนี้ (เช่น ดูแล VDA รายวัน · อนุมัติการเปลี่ยนแปลง)"
+                    placeholder={L('รับผิดชอบอะไรในโครงการนี้ (เช่น ดูแล VDA รายวัน · อนุมัติการเปลี่ยนแปลง)', 'Responsibilities in this project (e.g. daily VDA care · approve changes)')}
                     className={ic} />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={() => save(m)} disabled={saving}>
-                      <Check size={13} /> {saving ? 'กำลังบันทึก...' : 'บันทึก'}
+                      <Check size={13} /> {saving ? L('กำลังบันทึก...', 'Saving...') : L('บันทึก', 'Save')}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => setEditing(null)}>
-                      <X size={13} /> ยกเลิก
+                      <X size={13} /> {L('ยกเลิก', 'Cancel')}
                     </Button>
                   </div>
                 </div>
               ) : m.Responsibility?.trim() ? (
                 <p className="mt-2 text-xs text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{m.Responsibility}</p>
               ) : (
-                <p className="mt-2 text-xs text-gray-400 italic">ยังไม่ได้ระบุความรับผิดชอบ</p>
+                <p className="mt-2 text-xs text-gray-400 italic">{L('ยังไม่ได้ระบุความรับผิดชอบ', 'No responsibilities specified')}</p>
               )}
             </Card>
           )
@@ -191,7 +181,7 @@ export function RolePanel({ projectId, members, canEdit, ownerEmail, ownerName, 
 
       <p className="text-xs text-gray-400 flex items-center gap-1.5">
         <Users size={12} />
-        ดูภาพรวมทุกคนทุกโครงการได้ที่หน้า <span className="font-medium">ผังองค์กร → มุมมองบทบาท</span>
+        {L('ดูภาพรวมทุกคนทุกโครงการได้ที่หน้า', 'See everyone across all projects at')} <span className="font-medium">{L('ผังองค์กร → มุมมองบทบาท', 'Org chart → Role view')}</span>
       </p>
     </div>
   )

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { label } from '../../i18n/labels'
+import { L, label } from '../../i18n/labels'
 import { NoteGate } from '../common/NoteGate'
 import { useNoteAccess } from '../../services/noteAccess'
 import { TaskReminder } from './TaskReminder'
@@ -44,8 +44,8 @@ function ageColor(now: number, last?: string) {
 }
 
 type SortKey = 'name' | 'owner' | 'os' | 'status' | 'patch' | 'logs' | 'issuer' | 'expiry' | 'imperva'
-const VM_COLS: [SortKey, string][] = [['name', 'เครื่อง'], ['owner', 'ผู้ดูแล'], ['os', 'OS'], ['status', 'สถานะ'], ['patch', 'Patch ล่าสุด'], ['logs', 'บันทึก']]
-const CERT_COLS: [SortKey, string][] = [['name', 'Certificate'], ['owner', 'ผู้ดูแล'], ['issuer', 'ผู้ออก'], ['expiry', 'หมดอายุ'], ['imperva', 'Imperva'], ['logs', 'บันทึก']]
+const VM_COLS = (): [SortKey, string][] => [['name', L('เครื่อง', 'Machine')], ['owner', L('ผู้ดูแล', 'Owner')], ['os', 'OS'], ['status', L('สถานะ', 'Status')], ['patch', L('Patch ล่าสุด', 'Last Patch')], ['logs', L('บันทึก', 'Logs')]]
+const CERT_COLS = (): [SortKey, string][] => [['name', 'Certificate'], ['owner', L('ผู้ดูแล', 'Owner')], ['issuer', L('ผู้ออก', 'Issuer')], ['expiry', L('หมดอายุ', 'Expiry')], ['imperva', 'Imperva'], ['logs', L('บันทึก', 'Logs')]]
 const CERT_TYPES = ['Renew', 'Imperva', 'Config', 'Other'] as const
 TYPE_COLOR.Renew = 'bg-emerald-500/15 text-emerald-400'
 TYPE_COLOR.Imperva = 'bg-sky-500/15 text-sky-300'
@@ -56,16 +56,17 @@ type InvAsset = Asset & { Imperva?: string }   // Imperva: 'Pass' | 'Fail' | '' 
 // วันที่เหลือก่อนหมดอายุ (ติดลบ = หมดแล้ว)
 const daysLeft = (now: number, exp?: string) => (exp ? Math.floor((new Date(exp).getTime() - now) / DAY) : null)
 function expiryView(d: number | null) {
-  if (d == null) return { text: 'ไม่ระบุ', cls: 'text-gray-400' }
-  if (d < 0) return { text: `หมดแล้ว ${-d} วัน`, cls: 'text-rose-400 font-semibold' }
-  if (d <= 30) return { text: `เหลือ ${d} วัน`, cls: 'text-rose-400' }
-  if (d <= 60) return { text: `เหลือ ${d} วัน`, cls: 'text-amber-300' }
-  return { text: `เหลือ ${d} วัน`, cls: 'text-emerald-400' }
+  if (d == null) return { text: L('ไม่ระบุ', 'Not set'), cls: 'text-gray-400' }
+  if (d < 0) return { text: L(`หมดแล้ว ${-d} วัน`, `Expired ${-d} days ago`), cls: 'text-rose-400 font-semibold' }
+  const left = L(`เหลือ ${d} วัน`, `${d} days left`)
+  if (d <= 30) return { text: left, cls: 'text-rose-400' }
+  if (d <= 60) return { text: left, cls: 'text-amber-300' }
+  return { text: left, cls: 'text-emerald-400' }
 }
 function ImpervaBadge({ v }: { v?: string }) {
-  if (v === 'Pass') return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400">✓ ผ่าน</span>
-  if (v === 'Fail') return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-400">✗ ไม่ผ่าน</span>
-  return <span className="px-1.5 py-0.5 rounded text-[10px] bg-gray-500/15 text-gray-400">? ยังไม่ตรวจ</span>
+  if (v === 'Pass') return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400">✓ {L('ผ่าน', 'Pass')}</span>
+  if (v === 'Fail') return <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-400">✗ {L('ไม่ผ่าน', 'Fail')}</span>
+  return <span className="px-1.5 py-0.5 rounded text-[10px] bg-gray-500/15 text-gray-400">? {L('ยังไม่ตรวจ', 'Not checked')}</span>
 }
 
 export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set<number>; onClose: () => void }) {
@@ -76,7 +77,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
   const [kind, setKind] = useState<Kind>('vm')
   const [impervaMissing, setImpervaMissing] = useState(false)
   const assets = useMemo(() => all.filter(a => (kind === 'cert' ? a.Category === 'Certificate' : a.Category === 'VM' || a.Category === 'Server')), [all, kind])
-  const COLS = kind === 'cert' ? CERT_COLS : VM_COLS
+  const COLS = kind === 'cert' ? CERT_COLS() : VM_COLS()
   // เรียงตาราง — กดหัวคอลัมน์ซ้ำเพื่อสลับ น้อย→มาก / มาก→น้อย
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: 'name', dir: 1 })
   const [logs, setLogs] = useState<PatchLog[]>([])
@@ -196,12 +197,12 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
       if (form.newOS.trim()) await spUpdate('IT_Assets', sel.id, { OS: form.newOS.trim() })
       // ต่ออายุ Certificate → แก้วันหมดอายุ · ตรวจ Imperva → เก็บผลล่าสุดไว้ที่ตัว Certificate
       if (form.type === 'Renew' && form.newExp) await spUpdate('IT_Assets', sel.id, { ExpiryDate: form.newExp })
-      if (form.type === 'Imperva') await spUpdate('IT_Assets', sel.id, { Imperva: form.imp }).catch(() => addToast('error', 'บันทึกผล Imperva ไม่ได้ — ยังไม่มีคอลัมน์ Imperva ใน IT_Assets'))
-      addToast('success', `บันทึก "${form.title.trim()}" แล้ว`)
+      if (form.type === 'Imperva') await spUpdate('IT_Assets', sel.id, { Imperva: form.imp }).catch(() => addToast('error', L('บันทึกผล Imperva ไม่ได้ — ยังไม่มีคอลัมน์ Imperva ใน IT_Assets', 'Cannot save Imperva result — IT_Assets has no Imperva column yet')))
+      addToast('success', L(`บันทึก "${form.title.trim()}" แล้ว`, `Saved "${form.title.trim()}"`))
       setForm({ ...blank, type: form.type })
       load()
     } catch {
-      addToast('error', logMissing ? `ยังไม่มีลิสต์ ${LOG_LIST} — ดูวิธีสร้างด้านบน` : 'บันทึกไม่สำเร็จ')
+      addToast('error', logMissing ? L(`ยังไม่มีลิสต์ ${LOG_LIST} — ดูวิธีสร้างด้านบน`, `List ${LOG_LIST} does not exist — see setup steps above`) : L('บันทึกไม่สำเร็จ', 'Save failed'))
     } finally { setSaving(false) }
   }
 
@@ -211,7 +212,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
     <div className="space-y-3">
       {/* แถบควบคุม */}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-cyan-300"><ArrowLeft size={14} /> กลับไปอุปกรณ์</button>
+        <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-cyan-300"><ArrowLeft size={14} /> {L('กลับไปอุปกรณ์', 'Back to devices')}</button>
         <div className="flex rounded-md border border-cyan-500/40 p-0.5 text-xs ml-2">
           {([['vm', 'VM / Server', Server], ['cert', 'Certificate', FileBadge]] as const).map(([k, label, Icon]) => (
             <button key={k} type="button" onClick={() => { setKind(k); setF(NO_F); setSelId(null); setSort({ k: k === 'cert' ? 'expiry' : 'name', dir: 1 }) }}
@@ -219,18 +220,18 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
           ))}
         </div>
         {kind === 'cert'
-          ? <span className="text-[11px] text-gray-400">{rows.length} ใบ{soon ? <> · <b className="text-rose-400">{soon}</b> ใบหมด/ใกล้หมด (≤30 วัน)</> : ''}{impFail ? <> · <b className="text-rose-400">{impFail}</b> ไม่ผ่าน Imperva</> : ''}</span>
-          : <span className="text-[11px] text-gray-400">{rows.length} เครื่อง{stale ? <> · <b className="text-amber-300">{stale}</b> เครื่องไม่ได้ Patch เกิน 30 วัน</> : ''}</span>}
+          ? <span className="text-[11px] text-gray-400">{rows.length} {L('ใบ', 'certs')}{soon ? <> · <b className="text-rose-400">{soon}</b> {L('ใบหมด/ใกล้หมด (≤30 วัน)', 'expired/expiring (≤30 days)')}</> : ''}{impFail ? <> · <b className="text-rose-400">{impFail}</b> {L('ไม่ผ่าน Imperva', 'failed Imperva')}</> : ''}</span>
+          : <span className="text-[11px] text-gray-400">{rows.length} {L('เครื่อง', 'machines')}{stale ? <> · <b className="text-amber-300">{stale}</b> {L('เครื่องไม่ได้ Patch เกิน 30 วัน', 'not patched in over 30 days')}</> : ''}</span>}
         <div className="ml-auto flex items-center gap-2">
           {isAdmin && <div className="flex rounded-md border border-gray-200 dark:border-gray-700 p-0.5 text-[11px]">
             {(['project', 'all'] as const).map(s => (
               <button key={s} type="button" onClick={() => setScope(s)}
-                className={`px-2 py-1 rounded ${scope === s ? 'bg-cyan-500/20 text-cyan-200' : 'text-gray-400'}`}>{s === 'project' ? `โครงการนี้ (${projectAssetIds.size})` : 'ทั้งหมด'}</button>
+                className={`px-2 py-1 rounded ${scope === s ? 'bg-cyan-500/20 text-cyan-200' : 'text-gray-400'}`}>{s === 'project' ? L(`โครงการนี้ (${projectAssetIds.size})`, `This project (${projectAssetIds.size})`) : L('ทั้งหมด', 'All')}</button>
             ))}
           </div>}
           <label className="relative">
             <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder={kind === 'cert' ? 'ชื่อ / โดเมน / ผู้ออก / ผู้ดูแล' : 'ชื่อ / IP / OS / ผู้ดูแล'} className={`${input} !w-48 pl-7 !py-1 text-xs`} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={kind === 'cert' ? L('ชื่อ / โดเมน / ผู้ออก / ผู้ดูแล', 'Name / domain / issuer / owner') : L('ชื่อ / IP / OS / ผู้ดูแล', 'Name / IP / OS / owner')} className={`${input} !w-48 pl-7 !py-1 text-xs`} />
           </label>
         </div>
       </div>
@@ -238,63 +239,63 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
       {/* ตัวกรอง */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {(kind === 'cert' ? [
-          ['owner', 'ผู้ดูแล', opts(a => a.AssignedTo || '—')],
-          ['issuer', 'ผู้ออก', opts(a => a.Vendor || '—')],
-          ['status', 'สถานะ', opts(a => a.Status)],
+          ['owner', L('ผู้ดูแล', 'Owner'), opts(a => a.AssignedTo || '—')],
+          ['issuer', L('ผู้ออก', 'Issuer'), opts(a => a.Vendor || '—')],
+          ['status', L('สถานะ', 'Status'), opts(a => a.Status)],
         ] as const : [
-          ['cat', 'ประเภท', opts(a => a.Category)],
-          ['owner', 'ผู้ดูแล', opts(a => a.AssignedTo || '—')],
+          ['cat', L('ประเภท', 'Type'), opts(a => a.Category)],
+          ['owner', L('ผู้ดูแล', 'Owner'), opts(a => a.AssignedTo || '—')],
           ['os', 'OS', opts(a => a.OS || '—')],
-          ['status', 'สถานะ', opts(a => a.Status)],
+          ['status', L('สถานะ', 'Status'), opts(a => a.Status)],
         ] as const).map(([k, head, list]) => (
           <select key={k} value={f[k]} onChange={e => setFilter(k, e.target.value)}
             className={`px-2 py-1 rounded-md border bg-white dark:bg-gray-900 max-w-[12rem] ${f[k] ? 'border-cyan-400 text-cyan-300' : 'border-gray-200 dark:border-gray-700'}`}>
-            <option value="">{head}: ทั้งหมด</option>
+            <option value="">{head}: {L('ทั้งหมด', 'All')}</option>
             {list.map(o => <option key={o} value={o}>{label(o)}</option>)}
           </select>
         ))}
         {kind === 'cert' ? <>
           <select value={f.exp} onChange={e => setFilter('exp', e.target.value)}
             className={`px-2 py-1 rounded-md border bg-white dark:bg-gray-900 ${f.exp ? 'border-cyan-400 text-cyan-300' : 'border-gray-200 dark:border-gray-700'}`}>
-            <option value="">หมดอายุ: ทั้งหมด</option>
-            <option value="expired">หมดแล้ว</option>
-            <option value="30">ภายใน 30 วัน</option>
-            <option value="60">31–60 วัน</option>
-            <option value="ok">เกิน 60 วัน</option>
-            <option value="none">ไม่ระบุวัน</option>
+            <option value="">{L('หมดอายุ: ทั้งหมด', 'Expiry: All')}</option>
+            <option value="expired">{L('หมดแล้ว', 'Expired')}</option>
+            <option value="30">{L('ภายใน 30 วัน', 'Within 30 days')}</option>
+            <option value="60">{L('31–60 วัน', '31–60 days')}</option>
+            <option value="ok">{L('เกิน 60 วัน', 'Over 60 days')}</option>
+            <option value="none">{L('ไม่ระบุวัน', 'No date')}</option>
           </select>
           <select value={f.imp} onChange={e => setFilter('imp', e.target.value)}
             className={`px-2 py-1 rounded-md border bg-white dark:bg-gray-900 ${f.imp ? 'border-cyan-400 text-cyan-300' : 'border-gray-200 dark:border-gray-700'}`}>
-            <option value="">Imperva: ทั้งหมด</option>
-            <option value="Pass">ผ่าน</option>
-            <option value="Fail">ไม่ผ่าน</option>
-            <option value="none">ยังไม่ตรวจ</option>
+            <option value="">Imperva: {L('ทั้งหมด', 'All')}</option>
+            <option value="Pass">{L('ผ่าน', 'Pass')}</option>
+            <option value="Fail">{L('ไม่ผ่าน', 'Fail')}</option>
+            <option value="none">{L('ยังไม่ตรวจ', 'Not checked')}</option>
           </select>
         </> :
         <select value={f.age} onChange={e => setFilter('age', e.target.value)}
           className={`px-2 py-1 rounded-md border bg-white dark:bg-gray-900 ${f.age ? 'border-cyan-400 text-cyan-300' : 'border-gray-200 dark:border-gray-700'}`}>
-          <option value="">Patch ล่าสุด: ทั้งหมด</option>
-          <option value="ok">ภายใน 30 วัน</option>
-          <option value="warn">30–90 วัน</option>
-          <option value="old">เกิน 90 วัน</option>
-          <option value="never">ยังไม่เคยบันทึก</option>
+          <option value="">{L('Patch ล่าสุด: ทั้งหมด', 'Last Patch: All')}</option>
+          <option value="ok">{L('ภายใน 30 วัน', 'Within 30 days')}</option>
+          <option value="warn">{L('30–90 วัน', '30–90 days')}</option>
+          <option value="old">{L('เกิน 90 วัน', 'Over 90 days')}</option>
+          <option value="never">{L('ยังไม่เคยบันทึก', 'Never logged')}</option>
         </select>}
         {activeFilters > 0 && (
           <button type="button" onClick={() => setF(NO_F)} className="inline-flex items-center gap-1 text-gray-400 hover:text-cyan-300">
-            <X size={12} /> ล้างตัวกรอง ({activeFilters})
+            <X size={12} /> {L('ล้างตัวกรอง', 'Clear filters')} ({activeFilters})
           </button>
         )}
       </div>
 
       {kind === 'cert' && impervaMissing && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-900/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-          ยังเก็บผลตรวจ Imperva ไม่ได้ — เพิ่มคอลัมน์ <b>Imperva</b> (Single line of text) ในลิสต์ <b>IT_Assets</b> ก่อน ส่วนวันหมดอายุและการต่ออายุใช้ได้แล้ว
+          {L('ยังเก็บผลตรวจ Imperva ไม่ได้ — เพิ่มคอลัมน์', 'Imperva results cannot be saved yet — add the column')} <b>Imperva</b> (Single line of text) {L('ในลิสต์', 'to the list')} <b>IT_Assets</b> {L('ก่อน ส่วนวันหมดอายุและการต่ออายุใช้ได้แล้ว', 'first. Expiry dates and renewals already work.')}
         </div>
       )}
       {logMissing && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-900/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-          ยังบันทึกประวัติไม่ได้ เพราะยังไม่มีลิสต์ <b>{LOG_LIST}</b> ใน SharePoint ไซต์ Helpdesk — สร้างลิสต์ชื่อนี้ แล้วเพิ่มคอลัมน์:
-          <b> AssetID</b> (Number) · <b>ChangeType</b>, <b>RefNo</b>, <b>DoneBy</b>, <b>DoneByEmail</b> (Single line of text) · <b>Detail</b> (Multiple lines, ข้อความธรรมดา) · <b>DoneDate</b> (Date)
+          {L('ยังบันทึกประวัติไม่ได้ เพราะยังไม่มีลิสต์', 'History cannot be saved because the list')} <b>{LOG_LIST}</b> {L('ใน SharePoint ไซต์ Helpdesk — สร้างลิสต์ชื่อนี้ แล้วเพิ่มคอลัมน์:', 'does not exist on the Helpdesk SharePoint site — create it, then add columns:')}
+          <b> AssetID</b> (Number) · <b>ChangeType</b>, <b>RefNo</b>, <b>DoneBy</b>, <b>DoneByEmail</b> (Single line of text) · <b>Detail</b> (Multiple lines, {L('ข้อความธรรมดา', 'plain text')}) · <b>DoneDate</b> (Date)
         </div>
       )}
 
@@ -316,8 +317,10 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
               })}</tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">กำลังโหลด…</td></tr>
-                : rows.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">{scope === 'project' ? `ไม่มี${kind === 'cert' ? ' Certificate' : ' VM / Server'} ที่ผูกกับโครงการนี้ ${isAdmin ? ' — ลองเลือก "ทั้งหมด"' : ''}` : 'ไม่พบรายการ'}</td></tr>
+              {loading ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">{L('กำลังโหลด…', 'Loading…')}</td></tr>
+                : rows.length === 0 ? <tr><td colSpan={6} className="text-center py-10 text-gray-400">{scope === 'project'
+                  ? L(`ไม่มี${kind === 'cert' ? ' Certificate' : ' VM / Server'} ที่ผูกกับโครงการนี้ ${isAdmin ? ' — ลองเลือก "ทั้งหมด"' : ''}`, `No ${kind === 'cert' ? 'Certificate' : 'VM / Server'} linked to this project${isAdmin ? ' — try "All"' : ''}`)
+                  : L('ไม่พบรายการ', 'No items found')}</td></tr>
                 : rows.map(a => {
                   const last = byAsset.get(a.id)?.[0]?.DoneDate
                   const on = a.id === selId
@@ -332,7 +335,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                           <td className="px-2.5 py-1.5 max-w-[9rem] truncate" title={a.AssignedTo}>{a.AssignedTo || '—'}</td>
                           <td className="px-2.5 py-1.5 max-w-[9rem] truncate" title={a.Vendor}>{a.Vendor || '—'}</td>
                           <td className="px-2.5 py-1.5 whitespace-nowrap"><div className="flex items-center gap-1.5"><div><p className={ev.cls}>{ev.text}</p>{a.ExpiryDate && <p className="text-[10px] text-gray-400">{formatDate(a.ExpiryDate)}</p>}</div>
-                            {a.ExpiryDate && <span onClick={e => e.stopPropagation()} className="inline-flex"><TaskReminder taskId={a.id} storeKey={`cert-${a.id}`} title={`ต่ออายุ Certificate ${a.Title}`} due={a.ExpiryDate} dueLabel="วันหมดอายุ" leadDays={30} kindLabel="Certificate" /></span>}</div></td>
+                            {a.ExpiryDate && <span onClick={e => e.stopPropagation()} className="inline-flex"><TaskReminder taskId={a.id} storeKey={`cert-${a.id}`} title={`ต่ออายุ Certificate ${a.Title}`} due={a.ExpiryDate} dueLabel={L('วันหมดอายุ', 'Expiry date')} leadDays={30} kindLabel="Certificate" /></span>}</div></td>
                           <td className="px-2.5 py-1.5"><ImpervaBadge v={a.Imperva} /></td>
                         </>
                       })() : <>
@@ -340,7 +343,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                       <td className="px-2.5 py-1.5 max-w-[9rem] truncate" title={a.AssignedTo}>{a.AssignedTo || '—'}</td>
                       <td className="px-2.5 py-1.5 max-w-[11rem] truncate" title={a.OS}>{a.OS || '—'}</td>
                       <td className="px-2.5 py-1.5"><span className={a.Status === 'Active' ? 'text-emerald-400' : a.Status === 'Maintenance' ? 'text-amber-300' : 'text-gray-400'}>● {label(a.Status)}</span></td>
-                      <td className={`px-2.5 py-1.5 whitespace-nowrap ${ageColor(now, last)}`}>{last ? formatDate(last) : 'ยังไม่เคย'}</td>
+                      <td className={`px-2.5 py-1.5 whitespace-nowrap ${ageColor(now, last)}`}>{last ? formatDate(last) : L('ยังไม่เคย', 'Never')}</td>
                       </>}
                       <td className="px-2.5 py-1.5 text-center text-gray-400">{byAsset.get(a.id)?.length ?? 0}</td>
                     </tr>
@@ -353,7 +356,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
         {/* รายละเอียด + ประวัติ */}
         {!sel ? (
           <div className="rounded-lg border border-dashed border-gray-200 dark:border-gray-800 py-16 text-center text-sm text-gray-400">
-            <Cpu size={28} className="mx-auto mb-2 opacity-40" /> {kind === 'cert' ? 'เลือก Certificate จากตารางเพื่อดูรายละเอียด ต่ออายุ และบันทึกผลตรวจ Imperva' : 'เลือกเครื่องจากตารางเพื่อดูรายละเอียดและบันทึกการ Patch'}
+            <Cpu size={28} className="mx-auto mb-2 opacity-40" /> {kind === 'cert' ? L('เลือก Certificate จากตารางเพื่อดูรายละเอียด ต่ออายุ และบันทึกผลตรวจ Imperva', 'Select a Certificate from the table to view details, renew, and log Imperva checks') : L('เลือกเครื่องจากตารางเพื่อดูรายละเอียดและบันทึกการ Patch', 'Select a machine from the table to view details and log Patches')}
           </div>
         ) : (
           <div className="space-y-3 xl:max-h-[calc(100vh-20rem)] xl:overflow-y-auto pr-0.5">
@@ -367,23 +370,24 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                 <button type="button" onClick={() => setSelId(null)} className="text-gray-400 hover:text-white"><X size={15} /></button>
               </div>
               <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1 mt-3 text-xs">
-                {(kind === 'cert' ? [['โดเมน / ใช้กับ', sel.AppName], ['ผู้ออก', sel.Vendor], ['หมดอายุ', sel.ExpiryDate ? `${formatDate(sel.ExpiryDate)} (${expiryView(daysLeft(now, sel.ExpiryDate)).text})` : ''],
-                  ['Imperva', sel.Imperva === 'Pass' ? '✓ ผ่าน' : sel.Imperva === 'Fail' ? '✗ ไม่ผ่าน' : 'ยังไม่ตรวจ'], ['สถานะ', sel.Status], ['ผู้ดูแล', sel.AssignedTo],
-                  ['ต่ออายุล่าสุด', selLogs.find(l => l.ChangeType === 'Renew')?.DoneDate ? formatDate(selLogs.find(l => l.ChangeType === 'Renew')!.DoneDate!) : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const
-                  : [['IP', sel.IPAddress], ['OS', sel.OS], ['Spec', sel.Spec], ['สถานะ', sel.Status], ['ผู้ดูแล', sel.AssignedTo],
-                  ['Patch ล่าสุด', selLogs[0]?.DoneDate ? `${formatDate(selLogs[0].DoneDate)} — ${selLogs[0].Title}` : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const)
-                  .filter(([k]) => k !== 'หมายเหตุ')   // หมายเหตุแสดงแยกด้านล่างผ่าน NoteGate
-                  .map(([k, v]) => <Fragment key={k}><dt className="text-gray-400">{k}</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{v || '—'}</dd></Fragment>)}
+                {/* key = คีย์คงที่ (ใช้กรอง/React key) · h = หัวข้อที่แสดงตามภาษา */}
+                {(kind === 'cert' ? [['domain', L('โดเมน / ใช้กับ', 'Domain / used for'), sel.AppName], ['issuer', L('ผู้ออก', 'Issuer'), sel.Vendor], ['expiry', L('หมดอายุ', 'Expiry'), sel.ExpiryDate ? `${formatDate(sel.ExpiryDate)} (${expiryView(daysLeft(now, sel.ExpiryDate)).text})` : ''],
+                  ['imperva', 'Imperva', sel.Imperva === 'Pass' ? `✓ ${L('ผ่าน', 'Pass')}` : sel.Imperva === 'Fail' ? `✗ ${L('ไม่ผ่าน', 'Fail')}` : L('ยังไม่ตรวจ', 'Not checked')], ['status', L('สถานะ', 'Status'), label(sel.Status)], ['owner', L('ผู้ดูแล', 'Owner'), sel.AssignedTo],
+                  ['renew', L('ต่ออายุล่าสุด', 'Last renewed'), selLogs.find(l => l.ChangeType === 'Renew')?.DoneDate ? formatDate(selLogs.find(l => l.ChangeType === 'Renew')!.DoneDate!) : L('ยังไม่เคยบันทึก', 'Never logged')], ['note', L('หมายเหตุ', 'Notes'), sel.Note]] as const
+                  : [['ip', 'IP', sel.IPAddress], ['os', 'OS', sel.OS], ['spec', 'Spec', sel.Spec], ['status', L('สถานะ', 'Status'), label(sel.Status)], ['owner', L('ผู้ดูแล', 'Owner'), sel.AssignedTo],
+                  ['patch', L('Patch ล่าสุด', 'Last Patch'), selLogs[0]?.DoneDate ? `${formatDate(selLogs[0].DoneDate)} — ${selLogs[0].Title}` : L('ยังไม่เคยบันทึก', 'Never logged')], ['note', L('หมายเหตุ', 'Notes'), sel.Note]] as const)
+                  .filter(([k]) => k !== 'note')   // หมายเหตุแสดงแยกด้านล่างผ่าน NoteGate
+                  .map(([k, h, v]) => <Fragment key={k}><dt className="text-gray-400">{h}</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{v || '—'}</dd></Fragment>)}
               </dl>
               {sel.Note && <div className="mt-2"><NoteGate list="IT_Assets" id={sel.id} title={sel.Title} hasNote>
-                <dl className="grid grid-cols-[6rem_1fr] gap-x-3 text-xs"><dt className="text-gray-400">หมายเหตุ</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{sel.Note}</dd></dl>
+                <dl className="grid grid-cols-[6rem_1fr] gap-x-3 text-xs"><dt className="text-gray-400">{L('หมายเหตุ', 'Notes')}</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{sel.Note}</dd></dl>
               </NoteGate></div>}
 
               {/* Portal ของเครื่อง — กดแล้วกางรายละเอียด */}
               {(() => {
                 const pt = sel.PortalID ? portals.find(x => x.id === sel.PortalID) : undefined
                 const url = pt?.URL || sel.PortalURL
-                if (!pt && !url) return <p className="mt-2 text-[11px] text-gray-400 flex items-center gap-1"><Globe size={12} /> ไม่ได้ผูก Portal</p>
+                if (!pt && !url) return <p className="mt-2 text-[11px] text-gray-400 flex items-center gap-1"><Globe size={12} /> {L('ไม่ได้ผูก Portal', 'No Portal linked')}</p>
                 return (
                   <div className="mt-3 rounded-md border border-cyan-500/30 overflow-hidden">
                     <button type="button" onClick={() => setPortalOpen(o => !o)}
@@ -398,13 +402,13 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                         {url && <><dt className="text-gray-400">URL</dt><dd className="min-w-0">
                           <a href={url.startsWith('http') ? url : `https://${url}`} target="_blank" rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-cyan-400 hover:underline break-all">{url} <ExternalLink size={11} className="shrink-0" /></a></dd></>}
-                        {pt?.Category && <><dt className="text-gray-400">หมวด</dt><dd>{pt.Category}</dd></>}
-                        {pt?.Username && <><dt className="text-gray-400">ชื่อผู้ใช้</dt><dd className="flex items-center gap-1.5">
+                        {pt?.Category && <><dt className="text-gray-400">{L('หมวด', 'Category')}</dt><dd>{pt.Category}</dd></>}
+                        {pt?.Username && <><dt className="text-gray-400">{L('ชื่อผู้ใช้', 'Username')}</dt><dd className="flex items-center gap-1.5">
                           <span className="font-mono">{pt.Username}</span>
-                          <button type="button" title="คัดลอก" onClick={() => { navigator.clipboard?.writeText(pt.Username ?? ''); addToast('success', 'คัดลอกชื่อผู้ใช้แล้ว') }}
+                          <button type="button" title={L('คัดลอก', 'Copy')} onClick={() => { navigator.clipboard?.writeText(pt.Username ?? ''); addToast('success', L('คัดลอกชื่อผู้ใช้แล้ว', 'Username copied')) }}
                             className="text-gray-400 hover:text-cyan-300"><Copy size={12} /></button></dd></>}
-                        {pt?.Note && canSee('IT_Portals', pt.id) && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="whitespace-pre-wrap break-words">{pt.Note}</dd></>}
-                        {!pt && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="text-gray-400">มีแค่ลิงก์ ยังไม่ได้ผูกกับรายการในหน้า Portal</dd></>}
+                        {pt?.Note && canSee('IT_Portals', pt.id) && <><dt className="text-gray-400">{L('หมายเหตุ', 'Notes')}</dt><dd className="whitespace-pre-wrap break-words">{pt.Note}</dd></>}
+                        {!pt && <><dt className="text-gray-400">{L('หมายเหตุ', 'Notes')}</dt><dd className="text-gray-400">{L('มีแค่ลิงก์ ยังไม่ได้ผูกกับรายการในหน้า Portal', 'Link only — not linked to an entry on the Portal page')}</dd></>}
                       </dl>
                     )}
                   </div>
@@ -416,53 +420,53 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
             <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3 space-y-3">
               <AttachmentSection key={`a-${sel.id}`} listName="IT_Assets" itemId={sel.id} readOnly={!canEditFiles} />
               {sel.LotID ? <div>
-                <p className="text-[11px] text-gray-400 mb-1">เอกสารของตะกร้าที่ซื้อมาด้วยกัน</p>
+                <p className="text-[11px] text-gray-400 mb-1">{L('เอกสารของตะกร้าที่ซื้อมาด้วยกัน', 'Documents for the purchase lot')}</p>
                 <AttachmentSection key={`l-${sel.LotID}`} listName={LOT_LIST} itemId={sel.LotID} readOnly />
               </div> : null}
             </div>
 
             <form onSubmit={save} className="rounded-lg border border-cyan-500/30 p-3 space-y-2">
-              <p className="text-xs font-semibold flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-400" /> {kind === 'cert' ? 'บันทึกการต่ออายุ / ตรวจ Imperva' : 'บันทึกการ Patch / Upgrade'}</p>
+              <p className="text-xs font-semibold flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-400" /> {kind === 'cert' ? L('บันทึกการต่ออายุ / ตรวจ Imperva', 'Log renewal / Imperva check') : L('บันทึกการ Patch / Upgrade', 'Log Patch / Upgrade')}</p>
               <div className="grid grid-cols-[7rem_1fr] gap-2">
                 <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))} className={input}>{(kind === 'cert' ? CERT_TYPES : TYPES).map(t => <option key={t}>{t}</option>)}</select>
                 <input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  placeholder={kind === 'cert' ? (form.type === 'Imperva' ? 'เช่น ตรวจ CNAME ชี้ไป incapdns.net' : 'เช่น ต่ออายุ Wildcard SSL 1 ปี') : 'ทำอะไร เช่น ติดตั้ง Cumulative Update 2026-12'} className={input} />
+                  placeholder={kind === 'cert' ? (form.type === 'Imperva' ? L('เช่น ตรวจ CNAME ชี้ไป incapdns.net', 'e.g. CNAME points to incapdns.net') : L('เช่น ต่ออายุ Wildcard SSL 1 ปี', 'e.g. Renew Wildcard SSL for 1 year')) : L('ทำอะไร เช่น ติดตั้ง Cumulative Update 2026-12', 'What was done, e.g. installed Cumulative Update 2026-12')} className={input} />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input value={form.ref} onChange={e => setForm(f => ({ ...f, ref: e.target.value }))} placeholder={kind === 'cert' ? 'เลข Order / PO / Ticket' : 'KB / CVE / เลข Ticket'} className={input} />
+                <input value={form.ref} onChange={e => setForm(f => ({ ...f, ref: e.target.value }))} placeholder={kind === 'cert' ? L('เลข Order / PO / Ticket', 'Order / PO / Ticket no.') : L('KB / CVE / เลข Ticket', 'KB / CVE / Ticket no.')} className={input} />
                 <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className={input} />
               </div>
-              <textarea value={form.detail} onChange={e => setForm(f => ({ ...f, detail: e.target.value }))} rows={2} placeholder="รายละเอียด / ผลลัพธ์ / rollback plan (ไม่บังคับ)" className={input} />
+              <textarea value={form.detail} onChange={e => setForm(f => ({ ...f, detail: e.target.value }))} rows={2} placeholder={L('รายละเอียด / ผลลัพธ์ / rollback plan (ไม่บังคับ)', 'Details / result / rollback plan (optional)')} className={input} />
               {form.type === 'Upgrade' && (
-                <input value={form.newOS} onChange={e => setForm(f => ({ ...f, newOS: e.target.value }))} placeholder={`อัปเดตค่า OS ของเครื่องเป็น… (ตอนนี้: ${sel.OS || '—'}) — เว้นว่างถ้าไม่เปลี่ยน`} className={input} />
+                <input value={form.newOS} onChange={e => setForm(f => ({ ...f, newOS: e.target.value }))} placeholder={L(`อัปเดตค่า OS ของเครื่องเป็น… (ตอนนี้: ${sel.OS || '—'}) — เว้นว่างถ้าไม่เปลี่ยน`, `Update machine OS to… (current: ${sel.OS || '—'}) — leave blank if unchanged`)} className={input} />
               )}
               {form.type === 'Renew' && (
-                <label className="flex items-center gap-2 text-xs text-gray-400">วันหมดอายุใหม่
+                <label className="flex items-center gap-2 text-xs text-gray-400">{L('วันหมดอายุใหม่', 'New expiry date')}
                   <input type="date" value={form.newExp} onChange={e => setForm(f => ({ ...f, newExp: e.target.value }))} className={`${input} !w-auto`} />
-                  <span>(ตอนนี้: {sel.ExpiryDate ? formatDate(sel.ExpiryDate) : '—'})</span>
+                  <span>({L('ตอนนี้:', 'current:')} {sel.ExpiryDate ? formatDate(sel.ExpiryDate) : '—'})</span>
                 </label>
               )}
               {form.type === 'Imperva' && <>
                 <div className="flex items-center gap-3 text-xs">
-                  <span className="text-gray-400 flex items-center gap-1"><Shield size={12} /> ผลตรวจ</span>
+                  <span className="text-gray-400 flex items-center gap-1"><Shield size={12} /> {L('ผลตรวจ', 'Result')}</span>
                   {(['Pass', 'Fail'] as const).map(v => (
                     <label key={v} className="flex items-center gap-1 cursor-pointer">
-                      <input type="radio" checked={form.imp === v} onChange={() => setForm(f => ({ ...f, imp: v }))} /> {v === 'Pass' ? 'ผ่าน Imperva' : 'ไม่ผ่าน (เข้าตรงได้)'}
+                      <input type="radio" checked={form.imp === v} onChange={() => setForm(f => ({ ...f, imp: v }))} /> {v === 'Pass' ? L('ผ่าน Imperva', 'Passes Imperva') : L('ไม่ผ่าน (เข้าตรงได้)', 'Fail (direct access possible)')}
                     </label>
                   ))}
                 </div>
-                <p className="text-[10px] text-gray-400 leading-relaxed">วิธีตรวจ: <span className="font-mono">nslookup -type=CNAME โดเมน</span> ต้องชี้ไป <span className="font-mono">*.incapdns.net</span> · หรือ <span className="font-mono">curl -sI https://โดเมน</span> ต้องมี header <span className="font-mono">X-CDN: Imperva</span> / <span className="font-mono">X-Iinfo</span> · และยิงตรงไป IP ต้นทางต้องเข้าไม่ได้</p>
+                <p className="text-[10px] text-gray-400 leading-relaxed">{L('วิธีตรวจ:', 'How to check:')} <span className="font-mono">nslookup -type=CNAME {L('โดเมน', 'domain')}</span> {L('ต้องชี้ไป', 'must point to')} <span className="font-mono">*.incapdns.net</span> · {L('หรือ', 'or')} <span className="font-mono">curl -sI https://{L('โดเมน', 'domain')}</span> {L('ต้องมี header', 'must return header')} <span className="font-mono">X-CDN: Imperva</span> / <span className="font-mono">X-Iinfo</span> · {L('และยิงตรงไป IP ต้นทางต้องเข้าไม่ได้', 'and direct requests to the origin IP must fail')}</p>
               </>}
               <div className="flex justify-end">
                 <button type="submit" disabled={saving || !form.title.trim()} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary-600 text-white text-xs font-medium hover:bg-primary-700 disabled:opacity-50">
-                  <Plus size={13} /> {saving ? 'กำลังบันทึก…' : 'บันทึก'}
+                  <Plus size={13} /> {saving ? L('กำลังบันทึก…', 'Saving…') : L('บันทึก', 'Save')}
                 </button>
               </div>
             </form>
 
             <div>
-              <p className="text-xs font-semibold flex items-center gap-1.5 mb-2"><History size={14} className="text-cyan-400" /> ประวัติ ({selLogs.length})</p>
-              {selLogs.length === 0 ? <p className="text-xs text-gray-400">ยังไม่มีประวัติ</p> : (
+              <p className="text-xs font-semibold flex items-center gap-1.5 mb-2"><History size={14} className="text-cyan-400" /> {L('ประวัติ', 'History')} ({selLogs.length})</p>
+              {selLogs.length === 0 ? <p className="text-xs text-gray-400">{L('ยังไม่มีประวัติ', 'No history yet')}</p> : (
                 <ol className="relative border-l border-cyan-500/30 ml-1.5 space-y-2.5">
                   {selLogs.map(l => (
                     <li key={l.id} className="pl-3.5 relative">

@@ -6,6 +6,7 @@ import { spGet, spCreate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import { customersOf, availableContacts, type ProjectCustomer } from '../../utils/customerGroups'
 import type { Contract } from '../../types/ticket'
+import { L } from '../../i18n/labels'
 
 const LIST = 'PM_ProjectCustomers'
 
@@ -58,7 +59,7 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
     if (!email) return
     // เชิญคนเดิมซ้ำในกลุ่มไม่มีประโยชน์ และทำให้จำนวนในกลุ่มหลอกตา
     if (members.some(m => (m.CustomerEmail ?? '').toLowerCase() === email.toLowerCase())) {
-      addToast('info', 'อีเมลนี้อยู่ในโครงการแล้ว')
+      addToast('info', L('อีเมลนี้อยู่ในโครงการแล้ว', 'This email is already in the project'))
       return
     }
     setSaving(true)
@@ -72,8 +73,8 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
       setForm({ name: '', email: '', company: '' })
       setAdding(false)
       load()
-      addToast('success', 'เพิ่มผู้ติดต่อแล้ว')
-    } catch { addToast('error', 'เพิ่มไม่สำเร็จ') } finally { setSaving(false) }
+      addToast('success', L('เพิ่มผู้ติดต่อแล้ว', 'Contact added'))
+    } catch { addToast('error', L('เพิ่มไม่สำเร็จ', 'Add failed')) } finally { setSaving(false) }
   }
 
   // คนที่ยังไม่ได้อยู่ในโครงการนี้เท่านั้น — โชว์คนที่เพิ่มไปแล้วให้กดซ้ำได้ก็หลอกตาเปล่า ๆ
@@ -102,17 +103,17 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
     setSaving(false)
     load()
     // บอกจำนวนที่พลาดด้วย ไม่งั้นคนคิดว่าเพิ่มครบแล้วทั้งที่ขาดไป
-    if (failed) addToast('error', `เพิ่มได้ ${ok} คน · ไม่สำเร็จ ${failed} คน`)
-    else addToast('success', `เพิ่ม ${ok} คนแล้ว`)
+    if (failed) addToast('error', L(`เพิ่มได้ ${ok} คน · ไม่สำเร็จ ${failed} คน`, `Added ${ok} · failed ${failed}`))
+    else addToast('success', L(`เพิ่ม ${ok} คนแล้ว`, `Added ${ok} people`))
   }
 
   async function remove(m: ProjectCustomer) {
-    if (!window.confirm(`เอา "${m.Title || m.CustomerEmail}" ออกจากกลุ่มลูกค้าของโครงการนี้?`)) return
+    if (!window.confirm(L(`เอา "${m.Title || m.CustomerEmail}" ออกจากกลุ่มลูกค้าของโครงการนี้?`, `Remove "${m.Title || m.CustomerEmail}" from this project's customer group?`))) return
     try {
       await spDelete(LIST, m.id)
       setRows(prev => prev.filter(r => r.id !== m.id))
-      addToast('success', 'เอาออกแล้ว')
-    } catch { addToast('error', 'เอาออกไม่สำเร็จ') }
+      addToast('success', L('เอาออกแล้ว', 'Removed'))
+    } catch { addToast('error', L('เอาออกไม่สำเร็จ', 'Remove failed')) }
   }
 
   const ic = 'w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500'
@@ -121,8 +122,7 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
     return (
       <Card>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          ยังไม่ได้สร้างลิสต์ <code className="text-xs">PM_ProjectCustomers</code> ใน SharePoint —
-          ดูขั้นตอนใน <code className="text-xs">docs/Customer-Groups.md</code>
+          {L('ยังไม่ได้สร้างลิสต์', 'The list')} <code className="text-xs">PM_ProjectCustomers</code> {L('ใน SharePoint — ดูขั้นตอนใน', 'has not been created in SharePoint yet — see the steps in')} <code className="text-xs">docs/Customer-Groups.md</code>
         </p>
       </Card>
     )
@@ -132,8 +132,8 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
     <div className="space-y-3">
       {canEdit && !adding && !picking && (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => setPicking(true)}><UserPlus size={14} /> เลือกจากทะเบียนลูกค้า</Button>
-          <Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Plus size={14} /> พิมพ์เอง</Button>
+          <Button size="sm" onClick={() => setPicking(true)}><UserPlus size={14} /> {L('เลือกจากทะเบียนลูกค้า', 'Pick from customer directory')}</Button>
+          <Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Plus size={14} /> {L('พิมพ์เอง', 'Type manually')}</Button>
         </div>
       )}
 
@@ -142,15 +142,15 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
           <div className="relative mb-2">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
             <input autoFocus value={pickQuery} onChange={e => setPickQuery(e.target.value)}
-              placeholder="ค้นหาชื่อ / อีเมล / บริษัท" className={ic + ' pl-8'} />
+              placeholder={L('ค้นหาชื่อ / อีเมล / บริษัท', 'Search name / email / company')} className={ic + ' pl-8'} />
           </div>
           {contacts.length === 0 ? (
             <p className="text-sm text-gray-400 py-6 text-center">
-              ยังไม่มีข้อมูลในทะเบียนลูกค้า — เพิ่มได้ที่หน้า "ลูกค้า / Contacts" หรือกด "พิมพ์เอง"
+              {L('ยังไม่มีข้อมูลในทะเบียนลูกค้า — เพิ่มได้ที่หน้า "ลูกค้า / Contacts" หรือกด "พิมพ์เอง"', 'The customer directory is empty — add contacts on the "Customers / Contacts" page or use "Type manually"')}
             </p>
           ) : pickable.length === 0 ? (
             <p className="text-sm text-gray-400 py-6 text-center">
-              {pickQuery ? 'ไม่พบลูกค้าที่ค้นหา' : 'ลูกค้าในทะเบียนถูกเพิ่มเข้าโครงการนี้ครบแล้ว'}
+              {pickQuery ? L('ไม่พบลูกค้าที่ค้นหา', 'No matching customers') : L('ลูกค้าในทะเบียนถูกเพิ่มเข้าโครงการนี้ครบแล้ว', 'All directory customers are already in this project')}
             </p>
           ) : (
             <div className="max-h-64 overflow-y-auto -mx-1">
@@ -172,9 +172,9 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
           )}
           <div className="flex gap-2 mt-3">
             <Button size="sm" onClick={addPicked} disabled={saving || picked.length === 0}>
-              {saving ? 'กำลังเพิ่ม...' : `เพิ่ม ${picked.length} คน`}
+              {saving ? L('กำลังเพิ่ม...', 'Adding...') : L(`เพิ่ม ${picked.length} คน`, `Add ${picked.length} people`)}
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => { setPicking(false); setPicked([]); setPickQuery('') }}>ยกเลิก</Button>
+            <Button size="sm" variant="secondary" onClick={() => { setPicking(false); setPicked([]); setPickQuery('') }}>{L('ยกเลิก', 'Cancel')}</Button>
           </div>
         </Card>
       )}
@@ -184,15 +184,15 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
           <form onSubmit={add} className="space-y-2">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="ชื่อผู้ติดต่อ" className={ic} />
+                placeholder={L('ชื่อผู้ติดต่อ', 'Contact name')} className={ic} />
               <input required type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                placeholder="อีเมล *" className={ic} />
+                placeholder={L('อีเมล *', 'Email *')} className={ic} />
               <input value={form.company} onChange={e => setForm(f => ({ ...f, company: e.target.value }))}
-                placeholder="บริษัท" className={ic} />
+                placeholder={L('บริษัท', 'Company')} className={ic} />
             </div>
             <div className="flex gap-2">
-              <Button size="sm" type="submit" disabled={saving}>{saving ? 'กำลังบันทึก...' : 'เพิ่ม'}</Button>
-              <Button size="sm" variant="secondary" type="button" onClick={() => setAdding(false)}>ยกเลิก</Button>
+              <Button size="sm" type="submit" disabled={saving}>{saving ? L('กำลังบันทึก...', 'Saving...') : L('เพิ่ม', 'Add')}</Button>
+              <Button size="sm" variant="secondary" type="button" onClick={() => setAdding(false)}>{L('ยกเลิก', 'Cancel')}</Button>
             </div>
           </form>
         </Card>
@@ -201,16 +201,16 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
       {members.length > 0 && (
         <p className="text-xs text-gray-400">
           <Users size={12} className="inline mr-1" />
-          ตอนสร้าง Ticket / Task เลือก <span className="font-medium">{projectTitle}</span> ในช่อง
-          "ผู้เข้าร่วม ลูกค้า" ได้ทีเดียวครบ {members.length} คน
+          {L('ตอนสร้าง Ticket / Task เลือก', 'When creating a Ticket / Task, pick')} <span className="font-medium">{projectTitle}</span>{' '}
+          {L(`ในช่อง "ผู้เข้าร่วม ลูกค้า" ได้ทีเดียวครบ ${members.length} คน`, `in the "Customer participants" field to add all ${members.length} people at once`)}
         </p>
       )}
 
       {loading ? (
-        <p className="text-sm text-gray-400 py-6 text-center">กำลังโหลด...</p>
+        <p className="text-sm text-gray-400 py-6 text-center">{L('กำลังโหลด...', 'Loading...')}</p>
       ) : members.length === 0 ? (
         <p className="text-center text-sm text-gray-400 py-10">
-          ยังไม่มีผู้ติดต่อฝั่งลูกค้าในโครงการนี้
+          {L('ยังไม่มีผู้ติดต่อฝั่งลูกค้าในโครงการนี้', 'No customer contacts in this project yet')}
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -222,7 +222,7 @@ export function CustomerPanel({ projectId, projectTitle, canEdit }: Props) {
                 {m.Company && <p className="text-xs text-gray-400 truncate">{m.Company}</p>}
               </div>
               {canEdit && (
-                <button type="button" onClick={() => remove(m)} title="เอาออกจากกลุ่ม"
+                <button type="button" onClick={() => remove(m)} title={L('เอาออกจากกลุ่ม', 'Remove from group')}
                   className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0">
                   <Trash2 size={14} />
                 </button>

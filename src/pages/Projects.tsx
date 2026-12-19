@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { label } from '../i18n/labels'
+import { L, label } from '../i18n/labels'
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, FolderOpen, Plus, Trash2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -122,7 +122,7 @@ export default function Projects() {
         CreatedByEmail: user.email,
         Comment: form.comment || undefined,
       })
-      addToast('success', 'สร้างโครงการเรียบร้อย')
+      addToast('success', L('สร้างโครงการเรียบร้อย', 'Project created'))
 
       // คนสร้างเข้าทีมเลย ไม่ต้องเชิญตัวเอง
       // เดิมเข้าดูได้อยู่แล้ว (เช็คจาก CreatedByEmail) แต่ไม่ได้เป็นแถวในทีม
@@ -137,13 +137,13 @@ export default function Projects() {
         })
       } catch {
         // โครงการสร้างสำเร็จแล้ว อย่าทำให้ดูเหมือนล้มเหลวทั้งหมด — บอกเฉพาะส่วนที่ขาด
-        addToast('error', 'สร้างโครงการแล้ว แต่เพิ่มตัวเองเข้าทีมไม่สำเร็จ — เชิญตัวเองในหน้าโครงการได้')
+        addToast('error', L('สร้างโครงการแล้ว แต่เพิ่มตัวเองเข้าทีมไม่สำเร็จ — เชิญตัวเองในหน้าโครงการได้', 'Project created, but adding yourself to the team failed — invite yourself from the project page'))
       }
       setShowCreate(false)
       setForm({ ...EMPTY_FORM })
       fetchProjects()
     } catch {
-      addToast('error', 'เกิดข้อผิดพลาด')
+      addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong'))
     } finally {
       setCreating(false)
     }
@@ -170,13 +170,13 @@ export default function Projects() {
     try {
       const children = await countProjectChildren(p.id)
       const detail = children.length
-        ? '\n\nข้อมูลที่จะถูกลบไปด้วย:\n' + children.map(c => `• ${c.list}: ${c.count} รายการ`).join('\n')
+        ? L('\n\nข้อมูลที่จะถูกลบไปด้วย:\n', '\n\nData that will also be deleted:\n') + children.map(c => L(`• ${c.list}: ${c.count} รายการ`, `• ${c.list}: ${c.count} items`)).join('\n')
         : ''
-      if (!window.confirm(`ลบโครงการ "${p.Title}" ?${detail}\n\n⚠ การลบนี้กู้คืนไม่ได้`)) { setDeletingId(null); return }
+      if (!window.confirm(L(`ลบโครงการ "${p.Title}" ?${detail}\n\n⚠ การลบนี้กู้คืนไม่ได้`, `Delete project "${p.Title}"?${detail}\n\n⚠ This cannot be undone`))) { setDeletingId(null); return }
       const n = await deleteProjectCascade(p.id)
       setProjects(prev => prev.filter(x => x.id !== p.id))
-      addToast('success', `ลบโครงการแล้ว${n ? ` (พร้อมข้อมูลย่อย ${n} รายการ)` : ''}`)
-    } catch { addToast('error', 'ลบไม่สำเร็จ — อาจไม่มีสิทธิ์ลบใน SharePoint') }
+      addToast('success', L(`ลบโครงการแล้ว${n ? ` (พร้อมข้อมูลย่อย ${n} รายการ)` : ''}`, `Project deleted${n ? ` (with ${n} related items)` : ''}`))
+    } catch { addToast('error', L('ลบไม่สำเร็จ — อาจไม่มีสิทธิ์ลบใน SharePoint', 'Delete failed — you may lack delete permission in SharePoint')) }
     finally { setDeletingId(null) }
   }
 
@@ -223,12 +223,12 @@ export default function Projects() {
             onClick={() => setShowCompleted(s => !s)}
             className="text-xs text-primary-600 underline whitespace-nowrap"
           >
-            {showCompleted ? `ซ่อน Completed/Cancelled` : `ดูทั้งหมด (+${totalDone} รายการ)`}
+            {showCompleted ? L('ซ่อน Completed/Cancelled', 'Hide Completed/Cancelled') : L(`ดูทั้งหมด (+${totalDone} รายการ)`, `Show all (+${totalDone} items)`)}
           </button>
           <ViewToggle mode={view === 'hud' ? 'card' : view} onChange={setView} withHud={canHud} />
           {canCreate && (
             <Button onClick={() => setShowCreate(true)} size="sm">
-              <Plus size={14} /> สร้างโครงการ
+              <Plus size={14} /> {L('สร้างโครงการ', 'New Project')}
             </Button>
           )}
         </div>
@@ -274,11 +274,11 @@ export default function Projects() {
                 render: p => <span className="text-xs text-gray-500">{formatDate(p.StartDate)}</span> },
               { key: 'end', label: tr('pd.end'), sortValue: p => p.EndDate ?? '',
                 render: p => <span className="text-xs text-gray-500">{formatDate(p.EndDate)}</span> },
-              { key: 'creator', label: 'ผู้สร้าง', sortValue: p => creatorName(p),
+              { key: 'creator', label: L('ผู้สร้าง', 'Created by'), sortValue: p => creatorName(p),
                 render: p => <span className="text-xs text-gray-500">{creatorName(p)}</span> },
               { key: 'del', label: '', align: 'right',
                 render: p => (isCreator(p) || seesAll)
-                  ? <button onClick={e => handleDelete(e, p)} disabled={deletingId === p.id} title="ลบโครงการ"
+                  ? <button onClick={e => handleDelete(e, p)} disabled={deletingId === p.id} title={L('ลบโครงการ', 'Delete project')}
                       className="p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-40"><Trash2 size={13} /></button>
                   : null },
             ]}
@@ -290,7 +290,7 @@ export default function Projects() {
                 {/* Column header */}
                 <div className="flex items-center gap-2 mb-3 px-1">
                   <span className={`w-2 h-2 rounded-full flex-shrink-0 ${col.dot}`} />
-                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{col.status}</span>
+                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{label(col.status)}</span>
                   <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${col.color}`}>{col.items.length}</span>
                 </div>
 
@@ -313,7 +313,7 @@ export default function Projects() {
                             </h3>
                             {(isCreator(p) || seesAll) && (
                               <button onClick={e => handleDelete(e, p)} disabled={deletingId === p.id}
-                                title="ลบโครงการ"
+                                title={L('ลบโครงการ', 'Delete project')}
                                 className="flex-shrink-0 p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-40">
                                 <Trash2 size={13} />
                               </button>
@@ -363,7 +363,7 @@ export default function Projects() {
           </div>
         )}
 
-        <p className="text-xs text-gray-400">{totalActive} โครงการที่ดำเนินการ{showCompleted ? ` · ${totalDone} เสร็จ/ยกเลิก` : ''}</p>
+        <p className="text-xs text-gray-400">{L(`${totalActive} โครงการที่ดำเนินการ`, `${totalActive} active projects`)}{showCompleted ? L(` · ${totalDone} เสร็จ/ยกเลิก`, ` · ${totalDone} completed/cancelled`) : ''}</p>
       </div>
 
       {/* Create Modal */}
@@ -415,13 +415,13 @@ export default function Projects() {
             </div>
           </div>
           {form.daysCount && Number(form.daysCount) > 0 && form.startDate && (
-            <p className="text-xs text-primary-600">📅 End date: {computedEndDate()}</p>
+            <p className="text-xs text-primary-600">📅 {L('วันสิ้นสุด', 'End date')}: {computedEndDate()}</p>
           )}
           <div>
             <label className={labelClass}>{tr('projects.descNote')}</label>
             <textarea value={form.comment} onChange={e => set('comment', e.target.value)} className={inputClass} rows={3} placeholder={tr('projects.descPlaceholder')} />
           </div>
-          <Button type="submit" disabled={creating} className="w-full justify-center">{creating ? 'กำลังสร้าง...' : 'สร้างโครงการ'}</Button>
+          <Button type="submit" disabled={creating} className="w-full justify-center">{creating ? L('กำลังสร้าง...', 'Creating...') : L('สร้างโครงการ', 'Create Project')}</Button>
         </form>
       </Modal>
     </div>
