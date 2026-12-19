@@ -26,8 +26,8 @@ export function DoneRail({ items }: { items: { key: number; to?: string; onOpen?
                     {i.date && <span className="shrink-0 text-gray-400">{i.date}</span>}
                   </>
                   return i.to
-                    ? <Link to={i.to} state={i.state} title={i.title} className={cls}>{body}</Link>
-                    : <button type="button" onClick={i.onOpen} title={i.title} className={cls}>{body}</button>
+                    ? <Link to={i.to} state={i.state} className={cls}>{body}</Link>
+                    : <button type="button" onClick={i.onOpen} className={cls}>{body}</button>
                 })()}
               </li>
             ))}
