@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 
 // รายการที่ปิดแล้ว — แยกไว้คอลัมน์ขวา ย่อเหลือบรรทัดเดียว ไม่ปนกับงานที่ยังต้องทำ แต่ยังกดเปิดดูได้
@@ -31,14 +32,15 @@ export function DoneRail({ items }: { items: { key: number; to?: string; onOpen?
               </li>
             ))}
           </ul>}
-      {peek && shown && (
+      {peek && shown && createPortal(
         <div className="hd-done-peek fixed z-[60] pointer-events-none flex items-center gap-1.5 rounded-md px-2 text-[11px] whitespace-nowrap bg-white text-gray-700 shadow-lg ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-700"
           style={{ top: peek.top, right: peek.right, height: peek.h, maxWidth: 'min(42rem, 90vw)' }}>
           <span className="text-green-500">✓</span>
           {shown.code && <span className="shrink-0 text-gray-400">{shown.code}</span>}
           <span className="truncate">{shown.title}</span>
           {shown.date && <span className="shrink-0 text-gray-400 ml-2">{shown.date}</span>}
-        </div>
+        </div>,
+        document.body,
       )}
     </aside>
   )
