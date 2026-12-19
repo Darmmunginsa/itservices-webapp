@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Pin, Trash2, StickyNote, MessageSquare, ClipboardPaste, Loader2 } from 'lucide-react'
+import { Pencil, Pin, Trash2, StickyNote, MessageSquare, ClipboardPaste, Loader2 } from 'lucide-react'
 import { spGet, spCreate, spUpdate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import { useRichPaste } from '../../hooks/useRichPaste'
@@ -9,6 +9,7 @@ import { SmartText } from '../common/SmartText'
 import { joinRich, splitRich, plainSnippet } from '../../utils/richComment'
 import { timeAgo } from '../../utils/dateUtils'
 import { useFloatStore } from '../../store/useFloatStore'
+import { ClipEditor } from './ClipEditor'
 
 // กระดานจดชั่วคราว — แปะข้อมูลที่หามาระหว่างแก้ปัญหา (ตาราง/ข้อความจากเมล เว็บ Excel)
 // เก็บรูปแบบต้นฉบับแบบเดียวกับคอมเมนต์ · เห็นเฉพาะเจ้าของ · ใช้เสร็จลบทิ้ง หรือย้ายเข้า Note / Comment ของโครงการ
@@ -26,6 +27,7 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [busy, setBusy] = useState<number | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
   const rich = useRichPaste(msg => addToast('info', msg))
   const { open: openFloat, close: closeFloat } = useFloatStore()
 
@@ -110,15 +112,18 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
                     {c.Pinned && <Pin size={12} className="text-amber-500 fill-amber-500 shrink-0" />}
                     <p className="flex-1 min-w-0 text-sm font-semibold truncate">{c.Title}</p>
                     <span className="text-[10px] text-gray-400 shrink-0">{timeAgo(c.Created)}</span>
+                    <button onClick={() => setEditing(editing === c.id ? null : c.id)} title="แก้ไข" className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${editing === c.id ? 'text-primary-600' : 'text-gray-400'}`}><Pencil size={13} /></button>
                     <button onClick={() => togglePin(c)} title={c.Pinned ? 'เลิก Pin' : 'Pin ไว้บนสุด'} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${c.Pinned ? 'text-amber-500' : 'text-gray-400'}`}><Pin size={13} /></button>
                     <button onClick={() => moveTo(c, 'note')} disabled={busy === c.id} title="ย้ายเข้า Notes ของโครงการ" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><StickyNote size={13} /></button>
                     <button onClick={() => moveTo(c, 'comment')} disabled={busy === c.id} title="ย้ายเข้า Comment ของโครงการ (ภายใน)" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><MessageSquare size={13} /></button>
                     <button onClick={() => remove(c)} title="ลบ" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500"><Trash2 size={13} /></button>
                   </div>
-                  <div className="p-3 space-y-2 max-h-96 overflow-auto">
-                    {r.plain && <SmartText text={r.plain} className="text-sm text-gray-700 dark:text-gray-300" />}
-                    {r.html && <RichHtml html={r.html} />}
-                  </div>
+                  {editing === c.id
+                    ? <div className="p-3"><ClipEditor id={c.id} title={c.Title} text={c.ClipText} onDone={saved => { setEditing(null); if (saved) setClips(p => p.map(x => x.id === c.id ? { ...x, ...saved } : x)) }} /></div>
+                    : <div className="p-3 space-y-2 max-h-96 overflow-auto" onDoubleClick={() => setEditing(c.id)} title="ดับเบิลคลิกเพื่อแก้ไข">
+                        {r.plain && <SmartText text={r.plain} className="text-sm text-gray-700 dark:text-gray-300" />}
+                        {r.html && <RichHtml html={r.html} />}
+                      </div>}
                 </div>
               )
             })}
