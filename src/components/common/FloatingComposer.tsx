@@ -61,7 +61,7 @@ export function FloatingComposer({ title, children }: { title: string; children:
       <div className="sticky bottom-0 z-10 pt-2 border-t border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur">
         <div className="flex justify-end">
           <button type="button" onClick={() => save({ ...st, float: true, min: false })} title="แยกเป็นกล่องลอย ลากไปวางตรงไหนก็ได้"
-            className="inline-flex items-center gap-1 text-[11px] text-gray-400 hover:text-primary-600"><PictureInPicture2 size={12} /> ลอยกล่องพิมพ์</button>
+            className="inline-flex items-center gap-1.5 mb-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white shadow hover:bg-primary-700 hover:shadow-md ring-2 ring-primary-500/30 transition"><PictureInPicture2 size={13} /> ลอยกล่องพิมพ์</button>
         </div>
         {children}
       </div>
@@ -74,7 +74,7 @@ export function FloatingComposer({ title, children }: { title: string; children:
       {/* ที่ว่างท้ายรายการ — บอกว่ากล่องพิมพ์ลอยอยู่ และเรียกกลับมาได้ */}
       <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-center gap-3 text-[11px] text-gray-400">
         <span className="inline-flex items-center gap-1"><MessageSquare size={12} /> กล่องพิมพ์คอมเมนต์ลอยอยู่บนหน้าจอ</span>
-        {st.min && <button type="button" onClick={() => save({ ...st, min: false })} className="text-primary-600 hover:underline">เปิดกล่อง</button>}
+        {st.min && <button type="button" onClick={() => save({ ...st, min: false })} className="px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white shadow hover:bg-primary-700">เปิดกล่อง</button>}
       </div>
       {createPortal(
         <div ref={box}
