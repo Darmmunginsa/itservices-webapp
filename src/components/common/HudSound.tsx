@@ -15,14 +15,14 @@ function tick() {
     if (ctx.state === 'suspended') { void ctx.resume(); return }
     const t = ctx.currentTime
     const o = ctx.createOscillator(), g = ctx.createGain()
-    o.type = 'sine'
-    o.frequency.setValueAtTime(1800, t)
-    o.frequency.exponentialRampToValueAtTime(900, t + 0.05)
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(1400, t)
+    o.frequency.exponentialRampToValueAtTime(700, t + 0.06)
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.05, t + 0.005)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07)
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.005)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09)
     o.connect(g).connect(ctx.destination)
-    o.start(t); o.stop(t + 0.08)
+    o.start(t); o.stop(t + 0.1)
   } catch { /* เบราว์เซอร์ไม่รองรับ */ }
 }
 
