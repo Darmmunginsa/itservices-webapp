@@ -96,15 +96,28 @@ function applyCustomAccent(hex: string | null) {
   }
   Object.entries(scale).forEach(([k, v]) => root.style.setProperty(k, v))
 }
+// สีพื้น/การ์ดที่ตั้งเองใช้ได้เฉพาะโหมดที่ "เข้ากัน" — พื้นเข้มในโหมดสว่าง (หรือกลับกัน) ทำให้ตัวหนังสืออ่านไม่ออก
+// ไม่ลบค่าที่ผู้ใช้ตั้งไว้ แค่ไม่ใช้ในโหมดที่ไม่เข้ากัน สลับกลับมาก็ได้สีเดิม
+// ตั้งคลาส dark ก่อนค่าเริ่มต้นของ store จะใส่สีพื้น/การ์ด (fitsMode อ่านจากคลาสนี้)
+if (typeof localStorage !== 'undefined' && localStorage.getItem('darkMode') === 'true') document.documentElement.classList.add('dark')
+function fitsMode(hex: string): boolean {
+  const [r, g, b] = hexToRgb(hex)
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  return document.documentElement.classList.contains('dark') ? lum < 0.42 : lum > 0.6
+}
+let _bg: string | null = null, _card: [string | null, number] = [null, 100]
+function reapplyThemeColors() { applyCustomBg(_bg); applyCardStyle(..._card) }
 function applyCustomBg(hex: string | null) {
   const root = document.documentElement
-  if (!hex) root.style.removeProperty('--app-bg')
+  _bg = hex
+  if (!hex || !fitsMode(hex)) root.style.removeProperty('--app-bg')
   else root.style.setProperty('--app-bg', hex)
 }
 // Card background (hex) + opacity (0-100). Sets --card-bg (rgba) + --card-blur.
 function applyCardStyle(hex: string | null, opacity: number) {
   const root = document.documentElement
-  if (!hex) {
+  _card = [hex, opacity]
+  if (!hex || !fitsMode(hex)) {
     root.style.removeProperty('--card-bg')
     root.style.removeProperty('--card-blur')
     return
@@ -196,9 +209,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         const cardo = t.cardOpacity ?? 100
         const dark = !!t.isDarkMode
         // apply + cache ลง localStorage ให้โหลดเร็วครั้งหน้า
-        applyAccent(color); applyCustomAccent(ca); applyCustomBg(cb); applyCardStyle(cardb, cardo)
         if (dark) document.documentElement.classList.add('dark')
         else document.documentElement.classList.remove('dark')
+        applyAccent(color); applyCustomAccent(ca); applyCustomBg(cb); applyCardStyle(cardb, cardo)
         localStorage.setItem('darkMode', String(dark))
         localStorage.setItem('accent', color)
         if (ca) localStorage.setItem('customAccent', ca); else localStorage.removeItem('customAccent')
@@ -229,6 +242,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       localStorage.setItem('darkMode', String(next))
       if (next) document.documentElement.classList.add('dark')
       else document.documentElement.classList.remove('dark')
+      reapplyThemeColors()
       return { isDarkMode: next }
     })
     syncTheme(get)

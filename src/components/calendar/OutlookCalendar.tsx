@@ -57,7 +57,7 @@ function EventCard({ ev }: { ev: OutlookEvent }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={e => e.stopPropagation()}
-            className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md px-2 py-0.5 transition-colors"
+            className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-md px-2 py-0.5 transition-colors"
           >
             <Video size={10} /> Join
           </a>

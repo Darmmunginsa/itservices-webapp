@@ -199,7 +199,7 @@ function AssetFormFields({ f, upd, isSoftware, onCheckSSL, sslChecking, vendors,
             {isCert && onCheckSSL && (
               <button type="button" onClick={() => onCheckSSL(f.AccessMethod)}
                 disabled={sslChecking === 'new'}
-                className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition-colors whitespace-nowrap">
+                className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg transition-colors whitespace-nowrap">
                 <RefreshCw size={12} className={sslChecking === 'new' ? 'animate-spin' : ''} />
                 {tr('assets.checkSsl')}
               </button>
@@ -825,7 +825,7 @@ export default function Assets() {
                         </span>
                       )) : (
                         <button type="button" onClick={() => checkSSL(a.AccessMethod!, a.id)} disabled={sslChecking === a.id}
-                          className="mt-1 flex items-center gap-1 text-xs text-blue-600 hover:underline">
+                          className="mt-1 flex items-center gap-1 text-xs text-primary-600 hover:underline">
                           <RefreshCw size={10} className={sslChecking === a.id ? 'animate-spin' : ''} />
                           {sslChecking === a.id ? tr('assets.checkingSsl') : tr('assets.checkSslLink')}
                         </button>
