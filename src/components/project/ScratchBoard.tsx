@@ -34,8 +34,13 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
       setMissing(false)
     } catch { setMissing(true) } finally { setLoading(false) }
   }, [projectId, me])
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load()
+    // เลิก Pin จากแผงลอย → ให้กระดานนี้อัปเดตตาม
+    window.addEventListener('hd-clips-changed', load)
+    return () => window.removeEventListener('hd-clips-changed', load)
+  }, [load])
 
   async function add() {
     const body = joinRich(text, rich.html)
@@ -48,11 +53,11 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
   }
   async function togglePin(c: Clip) {
     setClips(p => p.map(x => x.id === c.id ? { ...x, Pinned: !c.Pinned } : x))
-    try { await spUpdate('HD_Clips', c.id, { Pinned: !c.Pinned }) } catch { addToast('error', 'Pin ไม่ได้'); load() }
+    try { await spUpdate('HD_Clips', c.id, { Pinned: !c.Pinned }); window.dispatchEvent(new Event('hd-clips-changed')) } catch { addToast('error', 'Pin ไม่ได้'); load() }
   }
   async function remove(c: Clip, silent = false) {
     if (!silent && !confirm(`ลบ "${c.Title}" ?`)) return
-    try { await spDelete('HD_Clips', c.id); setClips(p => p.filter(x => x.id !== c.id)) } catch { addToast('error', 'ลบไม่ได้') }
+    try { await spDelete('HD_Clips', c.id); setClips(p => p.filter(x => x.id !== c.id)); window.dispatchEvent(new Event('hd-clips-changed')) } catch { addToast('error', 'ลบไม่ได้') }
   }
   async function moveTo(c: Clip, dest: 'note' | 'comment') {
     if (!user) return

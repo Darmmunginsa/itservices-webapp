@@ -61,6 +61,7 @@ const IN_FLOAT = window.self !== window.top && window.location.hash.includes('fl
 import './styles/hud.css'
 import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
+import { PinnedClips } from './components/project/PinnedClips'
 
 // map รหัสหน้า → component (คู่กับ PAGES ใน config/pages.ts)
 const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
@@ -330,6 +331,7 @@ function AppContent() {
         </main>
         <BottomNav />
         <FloatingWork />
+        {!IN_FLOAT && <PinnedClips />}
         <div className="no-print">
           <ToastContainer />
       <Celebration />
