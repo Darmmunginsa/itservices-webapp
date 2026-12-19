@@ -19,6 +19,7 @@ import { useAppStore } from '../store/useAppStore'
 import { formatDate } from '../utils/dateUtils'
 import type { FocusItem } from '../types/common'
 import { useT } from '../i18n/useT'
+import { L } from '../i18n/labels'
 
 interface ToolNote {
   id: number
@@ -46,6 +47,15 @@ const CATEGORY_COLORS: Record<string, string> = {
   'อื่นๆ':       'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400',
 }
 const CATEGORIES = Object.keys(CATEGORY_COLORS)
+
+/** ชื่อหมวดสำหรับแสดงผล (ค่าที่เก็บใน SharePoint ยังเป็นภาษาไทยเดิม) */
+function catLabel(cat: string): string {
+  const m: Record<string, string> = {
+    'ทั้งหมด': L('ทั้งหมด', 'All'), 'งานทั่วไป': L('งานทั่วไป', 'General'), 'เทคนิค': L('เทคนิค', 'Technical'),
+    'ลูกค้า': L('ลูกค้า', 'Customer'), 'อื่นๆ': L('อื่นๆ', 'Other'),
+  }
+  return m[cat] ?? cat
+}
 
 function categoryColor(cat?: string) {
   return cat ? (CATEGORY_COLORS[cat] ?? CATEGORY_COLORS['อื่นๆ']) : CATEGORY_COLORS['อื่นๆ']
@@ -93,7 +103,7 @@ export default function Tools() {
       const sharedToMe = shared.filter(n => sharedList(n.SharedWith).some(e => e.toLowerCase() === me))
       setNotes([...mine, ...sharedToMe])
     } catch {
-      addToast('error', 'โหลดข้อมูล Tools ไม่ได้')
+      addToast('error', L('โหลดข้อมูล Tools ไม่ได้', 'Failed to load Tools'))
     } finally {
       setLoading(false)
     }
@@ -139,7 +149,7 @@ export default function Tools() {
       if (existing) {
         await spDelete('HD_Focus', existing.id)
         setFocusNotes(prev => prev.filter(f => f.id !== existing.id))
-        addToast('success', 'เอาออกจาก Focus แล้ว')
+        addToast('success', L('เอาออกจาก Focus แล้ว', 'Removed from Focus'))
       } else {
         const res = await spCreate('HD_Focus', {
           Title: note.Title,
@@ -153,9 +163,9 @@ export default function Tools() {
           id: res.id, Title: note.Title, RefID: String(note.id),
           FocusType: 'Note', FocusedBy: user.displayName, FocusedEmail: user.email, Status: 'Note',
         }])
-        addToast('success', 'Pin ไว้ที่ Focus แล้ว')
+        addToast('success', L('Pin ไว้ที่ Focus แล้ว', 'Pinned to Focus'))
       }
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
     finally { setPinBusy(null) }
   }
 
@@ -189,30 +199,30 @@ export default function Tools() {
     try {
       if (editing) {
         await spUpdate('IT_Tools', editing.id, payload)
-        addToast('success', 'อัปเดต Note แล้ว')
+        addToast('success', L('อัปเดต Notes แล้ว', 'Note updated'))
       } else {
         await spCreate('IT_Tools', { ...payload, CreatedByEmail: user!.email })
-        addToast('success', 'บันทึก Note แล้ว')
+        addToast('success', L('บันทึก Notes แล้ว', 'Note saved'))
       }
       setShowModal(false)
       rich.clear()
       load()
     } catch {
-      addToast('error', 'เกิดข้อผิดพลาด')
+      addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred'))
     } finally {
       setSaving(false)
     }
   }
 
   async function remove(note: ToolNote) {
-    if (!window.confirm(`ลบ "${note.Title}"?`)) return
+    if (!window.confirm(L(`ลบ "${note.Title}"?`, `Delete "${note.Title}"?`))) return
     try {
       await spDelete('IT_Tools', note.id)
       setNotes(prev => prev.filter(n => n.id !== note.id))
       if (viewing?.id === note.id) setViewing(null)
-      addToast('success', 'ลบ Note แล้ว')
+      addToast('success', L('ลบ Notes แล้ว', 'Note deleted'))
     } catch {
-      addToast('error', 'เกิดข้อผิดพลาด')
+      addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred'))
     }
   }
 
@@ -267,7 +277,7 @@ export default function Tools() {
                     : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
                 }`}
               >
-                {c}
+                {catLabel(c)}
               </button>
             ))}
           </div>
@@ -296,7 +306,7 @@ export default function Tools() {
                     {note.Title}
                   </h3>
                   <div className="flex gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
-                    <button onClick={e => togglePin(note, e)} disabled={pinBusy === note.id} title={pinnedSet.has(String(note.id)) ? 'เอาออกจาก Focus' : 'Pin ไว้ที่ Focus'}
+                    <button onClick={e => togglePin(note, e)} disabled={pinBusy === note.id} title={pinnedSet.has(String(note.id)) ? L('เอาออกจาก Focus', 'Remove from Focus') : L('Pin ไว้ที่ Focus', 'Pin to Focus')}
                       className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${pinnedSet.has(String(note.id)) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600 opacity-0 group-hover:opacity-100'}`}>
                       <Pin size={13} className={pinnedSet.has(String(note.id)) ? 'fill-current' : ''} />
                     </button>
@@ -316,18 +326,18 @@ export default function Tools() {
                 <div className="flex flex-wrap items-center gap-1.5 mb-2">
                   {note.Category && (
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${categoryColor(note.Category)}`}>
-                      {note.Category}
+                      {catLabel(note.Category)}
                     </span>
                   )}
                   {!isOwner(note) && (
                     <span className="text-[11px] px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300"
-                      title={`เจ้าของ: ${note.CreatedByEmail}`}>
-                      แชร์มาให้
+                      title={L(`เจ้าของ: ${note.CreatedByEmail}`, `Owner: ${note.CreatedByEmail}`)}>
+                      {L('แชร์มาให้', 'Shared with you')}
                     </span>
                   )}
                   {isOwner(note) && sharedList(note.SharedWith).length > 0 && (
                     <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                      🔗 แชร์ {sharedList(note.SharedWith).length}
+                      🔗 {L('แชร์', 'Shared')} {sharedList(note.SharedWith).length}
                     </span>
                   )}
                   {(note.AttachmentFiles ?? []).length > 0 && (
@@ -355,7 +365,7 @@ export default function Tools() {
             <div className="flex items-center gap-2 mb-4">
               {viewing.Category && (
                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${categoryColor(viewing.Category)}`}>
-                  {viewing.Category}
+                  {catLabel(viewing.Category)}
                 </span>
               )}
               <span className="text-xs text-gray-400 ml-auto">{tr('tools.lastEdit')}: {formatDate(viewing.Modified)}</span>
@@ -370,7 +380,7 @@ export default function Tools() {
             </div>
             {sharedList(viewing.SharedWith).length > 0 && (
               <p className="text-xs text-gray-400 mt-2">
-                🔗 แชร์ให้: {sharedList(viewing.SharedWith).join(', ')}
+                🔗 {L('แชร์ให้', 'Shared with')}: {sharedList(viewing.SharedWith).join(', ')}
               </p>
             )}
             <div className="flex justify-end gap-2 mt-4">
@@ -431,17 +441,17 @@ export default function Tools() {
                 onDiscard={rich.clear} />
             </div>
             <p className="text-[11px] text-gray-400 mt-1">
-              หัวข้อใหม่ <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">## ชื่อหัวข้อ</code> ·
-              รายการย่อย <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">-</code> ·
-              วาง URL ได้เลย · แทรกไฟล์แนบด้วย <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">[[ชื่อไฟล์.png]]</code> ·
-              ก็อปตารางจากเมล/Excel มาวางได้ รูปแบบจะถูกเก็บไว้
+              {L('หัวข้อใหม่', 'New heading')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">{L('## ชื่อหัวข้อ', '## Heading')}</code> ·{' '}
+              {L('รายการย่อย', 'Bullet')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">-</code> ·{' '}
+              {L('วาง URL ได้เลย · แทรกไฟล์แนบด้วย', 'Paste URLs directly · Insert attachments with')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">{L('[[ชื่อไฟล์.png]]', '[[filename.png]]')}</code> ·{' '}
+              {L('ก็อปตารางจากเมล/Excel มาวางได้ รูปแบบจะถูกเก็บไว้', 'Tables pasted from email/Excel keep their formatting')}
             </p>
           </div>
 
           {/* แชร์ให้เพื่อนในทีม — เห็นอย่างเดียว แก้ไม่ได้ */}
           <div>
             <SearchMultiSelect
-              label="แชร์ให้ (เห็นอย่างเดียว)"
+              label={L('แชร์ให้ (เห็นอย่างเดียว)', 'Share with (view only)')}
               options={agents
                 .filter(a => a.EmailText && a.EmailText.toLowerCase() !== (user?.email ?? '').toLowerCase())
                 .map(a => ({ value: a.EmailText as string, label: a.Title }))}
@@ -452,7 +462,7 @@ export default function Tools() {
               }))}
             />
             <p className="text-[11px] text-amber-600 mt-1">
-              ⚠ การแชร์นี้คุมที่หน้าจอเท่านั้น — คนที่เข้า SharePoint ตรงยังเห็นได้ทุกโน้ต อย่าเก็บรหัสผ่านไว้ที่นี่
+              ⚠ {L('การแชร์นี้คุมที่หน้าจอเท่านั้น — คนที่เข้า SharePoint ตรงยังเห็นได้ทุกโน้ต อย่าเก็บรหัสผ่านไว้ที่นี่', 'Sharing is enforced only in this UI — anyone with direct SharePoint access can see all notes. Do not store passwords here')}
             </p>
           </div>
 
@@ -462,7 +472,7 @@ export default function Tools() {
               <AttachmentSection listName="IT_Tools" itemId={editing.id} />
               {(editing.AttachmentFiles ?? []).length > 0 && (
                 <div>
-                  <p className="text-[11px] text-gray-500 mb-1">แทรกไฟล์ลงในเนื้อหา (กดเพื่อเพิ่มท้ายเนื้อหา)</p>
+                  <p className="text-[11px] text-gray-500 mb-1">{L('แทรกไฟล์ลงในเนื้อหา (กดเพื่อเพิ่มท้ายเนื้อหา)', 'Insert file into content (click to append)')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {(editing.AttachmentFiles ?? []).map(f => (
                       <button key={f.FileName} type="button"
@@ -482,12 +492,12 @@ export default function Tools() {
                 // [[ไฟล์]] ใช้ได้แค่ในส่วนข้อความ บล็อกรูปแบบไม่ได้ผ่านตัวแกะนี้
                 const missingFiles = referencedFiles(form.noteContent).filter(n => !attached.includes(n.toLowerCase()))
                 return missingFiles.length > 0 ? (
-                  <p className="text-[11px] text-amber-600">⚠ เนื้อหาอ้างถึงไฟล์ที่ยังไม่ได้แนบ: {missingFiles.join(', ')}</p>
+                  <p className="text-[11px] text-amber-600">⚠ {L('เนื้อหาอ้างถึงไฟล์ที่ยังไม่ได้แนบ', 'Content references files not yet attached')}: {missingFiles.join(', ')}</p>
                 ) : null
               })()}
             </div>
           ) : (
-            <p className="text-[11px] text-gray-400">แนบไฟล์ได้หลังบันทึกโน้ตแล้ว (กดแก้ไขอีกครั้ง)</p>
+            <p className="text-[11px] text-gray-400">{L('แนบไฟล์ได้หลังบันทึกโน้ตแล้ว (กดแก้ไขอีกครั้ง)', 'Attach files after saving the note (click Edit again)')}</p>
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>{tr('common.cancel')}</Button>

@@ -10,6 +10,7 @@ import { useAppStore } from '../store/useAppStore'
 import { useCanEdit } from '../hooks/useCanEdit'
 import { popoutUrl } from '../utils/popout'
 import { parseIds, joinIds, type Application, type AppStatus } from '../types/application'
+import { L } from '../i18n/labels'
 
 // ── แอปพลิเคชัน: ผลงานของโครงการที่ส่งมอบให้ลูกค้าแล้ว ──
 // รวม URL + บันทึก + ผูกโครงการ / Asset / Ticket / Incident / Portal ไว้ที่เดียว — ดูแลหลังส่งมอบได้ง่าย
@@ -18,9 +19,9 @@ const LIST = 'PM_Applications'
 
 interface Opt { id: number; label: string; sub?: string; projectId?: number | null; portalId?: number | null; company?: string; status?: string }
 const STATUS: { v: AppStatus; label: string; cls: string }[] = [
-  { v: 'Active', label: 'ใช้งานอยู่', cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' },
-  { v: 'Maintenance', label: 'ปรับปรุง/ดูแล', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' },
-  { v: 'Retired', label: 'เลิกใช้แล้ว', cls: 'bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400' },
+  { v: 'Active', get label() { return L('ใช้งานอยู่', 'Active') }, cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' },
+  { v: 'Maintenance', get label() { return L('ปรับปรุง/ดูแล', 'Maintenance') }, cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' },
+  { v: 'Retired', get label() { return L('เลิกใช้แล้ว', 'Retired') }, cls: 'bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400' },
 ]
 const statusOf = (s?: string) => STATUS.find(x => x.v === s) ?? STATUS[0]
 
@@ -35,11 +36,13 @@ function statusTone(s?: string): string {
   if (/(retired|inactive|cancel)/.test(v)) return 'bg-gray-400'
   return 'bg-gray-300'
 }
-const STATUS_TH: Record<string, string> = {
-  Open: 'เปิดอยู่', 'In Progress': 'กำลังดำเนินการ', Pending: 'รอดำเนินการ', Resolved: 'แก้แล้ว', Closed: 'ปิดแล้ว',
-  Active: 'ใช้งาน', Inactive: 'ไม่ได้ใช้', Maintenance: 'ซ่อมบำรุง', Retired: 'ปลดระวาง',
-}
-const thStatus = (s?: string) => (s ? STATUS_TH[s] ?? s : '')
+const STATUS_TH = (): Record<string, string> => ({
+  Open: L('เปิดอยู่', 'Open'), 'In Progress': L('กำลังดำเนินการ', 'In Progress'), Pending: L('รอดำเนินการ', 'Pending'), Resolved: L('แก้แล้ว', 'Resolved'), Closed: L('ปิดแล้ว', 'Closed'),
+  Active: L('ใช้งาน', 'Active'), Inactive: L('ไม่ได้ใช้', 'Inactive'), Maintenance: L('ซ่อมบำรุง', 'Maintenance'), Retired: L('ปลดระวาง', 'Retired'),
+  // ค่าภายในจาก pingUrl / ระหว่างเช็ก — แปลตอนแสดงผลเท่านั้น
+  'ออนไลน์': L('ออนไลน์', 'Online'), 'ติดต่อไม่ได้': L('ติดต่อไม่ได้', 'Unreachable'), 'กำลังเช็ก…': L('กำลังเช็ก…', 'Checking…'),
+})
+const thStatus = (s?: string) => (s ? STATUS_TH()[s] ?? s : '')
 
 /** เช็กว่า URL ตอบไหม (ดูได้แค่ "ติดต่อได้/ไม่ได้" — เบราว์เซอร์ไม่ให้อ่านผลจริงของเว็บอื่น) */
 async function pingUrl(url: string): Promise<'ออนไลน์' | 'ติดต่อไม่ได้'> {
@@ -63,18 +66,18 @@ function MultiPick({ label, icon, options, value, onChange, hint }: { label: str
       {picked.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-1.5">
           {picked.map(o => (
-            <button key={o.id} type="button" onClick={() => onChange(value.filter(v => v !== o.id))} title="คลิกเพื่อเอาออก"
+            <button key={o.id} type="button" onClick={() => onChange(value.filter(v => v !== o.id))} title={L('คลิกเพื่อเอาออก', 'Click to remove')}
               className="text-[11px] px-2 py-0.5 rounded-full bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300 hover:bg-red-50 hover:text-red-600">
               {o.label} ✕
             </button>
           ))}
         </div>
       )}
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder={hint ?? 'ค้นหาเพื่อเพิ่ม…'}
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder={hint ?? L('ค้นหาเพื่อเพิ่ม…', 'Search to add…')}
         className="w-full px-2.5 py-1.5 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500" />
       {q && (
         <div className="mt-1 max-h-36 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-800">
-          {shown.length === 0 ? <p className="px-2.5 py-2 text-xs text-gray-400">ไม่พบ</p> : shown.map(o => (
+          {shown.length === 0 ? <p className="px-2.5 py-2 text-xs text-gray-400">{L('ไม่พบ', 'Not found')}</p> : shown.map(o => (
             <button key={o.id} type="button" onClick={() => { onChange([...value, o.id]); setQ('') }}
               className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-gray-50 dark:hover:bg-gray-800">
               {o.label}{o.sub && <span className="text-gray-400"> · {o.sub}</span>}
@@ -171,7 +174,7 @@ export default function Applications() {
         const next = { ...f, assets: add(f.assets, assetIds), tickets: add(f.tickets, ticketIds), incidents: add(f.incidents, incidentIds), portals: add(f.portals, portalIds), Customer: f.Customer || company || '' }
         const n = (k: 'assets' | 'tickets' | 'incidents' | 'portals') => next[k].length - f[k].length
         const parts = [[n('assets'), 'Asset'], [n('portals'), 'Portal'], [n('tickets'), 'Ticket'], [n('incidents'), 'Incident']].filter(([c]) => (c as number) > 0).map(([c, t]) => `${c} ${t}`)
-        setPullNote(parts.length || (!f.Customer && company) ? `✨ ดึงจากโครงการแล้ว: ${[...parts, ...(!f.Customer && company ? ['ลูกค้า'] : [])].join(' · ')}` : 'ไม่มีรายการใหม่จากโครงการนี้')
+        setPullNote(parts.length || (!f.Customer && company) ? L(`✨ ดึงจากโครงการแล้ว: ${[...parts, ...(!f.Customer && company ? ['ลูกค้า'] : [])].join(' · ')}`, `✨ Pulled from project: ${[...parts, ...(!f.Customer && company ? ['customer'] : [])].join(' · ')}`) : L('ไม่มีรายการใหม่จากโครงการนี้', 'No new items from this project'))
         return next
       })
     } finally { setPulling(false) }
@@ -232,17 +235,17 @@ export default function Applications() {
           missingCols.push(m[1]); delete data[m[1]]
         }
       }
-      if (missingCols.length) addToast('error', `บันทึกแล้ว แต่ลิสต์ PM_Applications ยังไม่มีคอลัมน์: ${missingCols.join(', ')} — ข้อมูลช่องนั้นจึงยังไม่ถูกเก็บ (สร้างคอลัมน์ตาม docs/Applications-Setup.md แล้วบันทึกใหม่)`)
-      else addToast('success', editing ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มแอปพลิเคชันแล้ว')
+      if (missingCols.length) addToast('error', L(`บันทึกแล้ว แต่ลิสต์ PM_Applications ยังไม่มีคอลัมน์: ${missingCols.join(', ')} — ข้อมูลช่องนั้นจึงยังไม่ถูกเก็บ (สร้างคอลัมน์ตาม docs/Applications-Setup.md แล้วบันทึกใหม่)`, `Saved, but list PM_Applications is missing columns: ${missingCols.join(', ')} — those fields were not stored (create the columns per docs/Applications-Setup.md and save again)`))
+      else addToast('success', editing ? L('บันทึกการแก้ไขแล้ว', 'Changes saved') : L('เพิ่มแอปพลิเคชันแล้ว', 'Application added'))
       setShowModal(false); load()
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ — ตรวจว่ามีลิสต์ PM_Applications และคอลัมน์ครบ (docs/Applications-Setup.md)') }
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ — ตรวจว่ามีลิสต์ PM_Applications และคอลัมน์ครบ (docs/Applications-Setup.md)', 'Save failed — check that list PM_Applications exists with all columns (docs/Applications-Setup.md)')) }
     finally { setSaving(false) }
   }
 
   async function remove(a: Application) {
-    if (!window.confirm(`ลบแอปพลิเคชัน "${a.Title}"?\n(ไม่กระทบโครงการ / Ticket / Asset ที่ผูกไว้)`)) return
-    try { await spDelete(LIST, a.id); setApps(p => p.filter(x => x.id !== a.id)); setDetail(null); addToast('success', 'ลบแล้ว') }
-    catch { addToast('error', 'ลบไม่สำเร็จ') }
+    if (!window.confirm(L(`ลบแอปพลิเคชัน "${a.Title}"?\n(ไม่กระทบโครงการ / Ticket / Asset ที่ผูกไว้)`, `Delete Application "${a.Title}"?\n(Linked projects / Tickets / Assets are not affected)`))) return
+    try { await spDelete(LIST, a.id); setApps(p => p.filter(x => x.id !== a.id)); setDetail(null); addToast('success', L('ลบแล้ว', 'Deleted')) }
+    catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   const filtered = apps.filter(a => (!statusFilter || (a.Status ?? 'Active') === statusFilter) &&
@@ -271,19 +274,19 @@ export default function Applications() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 flex-1 min-w-[14rem] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2">
             <Search size={16} className="text-gray-400" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาชื่อแอป, URL, ลูกค้า, โครงการ…" className="flex-1 bg-transparent text-sm focus:outline-none" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={L('ค้นหาชื่อแอป, URL, ลูกค้า, โครงการ…', 'Search app name, URL, customer, project…')} className="flex-1 bg-transparent text-sm focus:outline-none" />
           </div>
           <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as '' | AppStatus)} className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-800 rounded-lg bg-white dark:bg-gray-900">
-            <option value="">ทุกสถานะ</option>
+            <option value="">{L('ทุกสถานะ', 'All statuses')}</option>
             {STATUS.map(s => <option key={s.v} value={s.v}>{s.label}</option>)}
           </select>
-          {lastSync && <span className="text-[11px] text-gray-400 flex items-center gap-1" title="อัปเดตสถานะอัตโนมัติทุก 30 วินาที"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> สด · {lastSync.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>}
-          {canEdit && <Button onClick={openCreate}><Plus size={15} /> เพิ่มแอปพลิเคชัน</Button>}
+          {lastSync && <span className="text-[11px] text-gray-400 flex items-center gap-1" title={L('อัปเดตสถานะอัตโนมัติทุก 30 วินาที', 'Status auto-refreshes every 30 seconds')}><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> {L('สด', 'Live')} · {lastSync.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>}
+          {canEdit && <Button onClick={openCreate}><Plus size={15} /> {L('เพิ่มแอปพลิเคชัน', 'Add Application')}</Button>}
         </div>
 
         {missing && (
           <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-300">
-            ยังไม่มีลิสต์ <b>PM_Applications</b> บน SharePoint — สร้างตามคู่มือ <code>docs/Applications-Setup.md</code> แล้วรีเฟรชหน้านี้
+            {L('ยังไม่มีลิสต์', 'List')} <b>PM_Applications</b> {L('บน SharePoint — สร้างตามคู่มือ', 'does not exist on SharePoint yet — create it per')} <code>docs/Applications-Setup.md</code> {L('แล้วรีเฟรชหน้านี้', 'then refresh this page')}
           </div>
         )}
 
@@ -292,7 +295,7 @@ export default function Applications() {
         ) : filtered.length === 0 ? (
           <div className="text-center py-16 text-gray-400">
             <AppWindow size={40} className="mx-auto mb-3 opacity-30" />
-            <p className="text-sm">{apps.length ? 'ไม่พบตามที่ค้นหา' : 'ยังไม่มีแอปพลิเคชัน — กด "เพิ่มแอปพลิเคชัน" เพื่อบันทึกผลงานที่ส่งมอบลูกค้าแล้ว'}</p>
+            <p className="text-sm">{apps.length ? L('ไม่พบตามที่ค้นหา', 'No matches found') : L('ยังไม่มีแอปพลิเคชัน — กด "เพิ่มแอปพลิเคชัน" เพื่อบันทึกผลงานที่ส่งมอบลูกค้าแล้ว', 'No Applications yet — click "Add Application" to record work delivered to customers')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -317,7 +320,7 @@ export default function Applications() {
                   </div>
                   {counts(a).length > 0 && (
                     <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-gray-800 flex flex-wrap gap-1.5">
-                      {counts(a).map(c => <span key={c.t} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">{c.icon} {c.n} {c.t}{'open' in c && c.open ? <span className="ml-0.5 px-1.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">ค้าง {c.open}</span> : null}</span>)}
+                      {counts(a).map(c => <span key={c.t} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">{c.icon} {c.n} {c.t}{'open' in c && c.open ? <span className="ml-0.5 px-1.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{L('ค้าง', 'open')} {c.open}</span> : null}</span>)}
                     </div>
                   )}
                 </div>
@@ -343,7 +346,7 @@ export default function Applications() {
             {/* ── ซ้าย 1/4 ── */}
             <aside className="md:w-1/4 md:min-w-[260px] max-h-[45vh] md:max-h-none overflow-y-auto border-b md:border-b-0 md:border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 space-y-4">
               <div className="flex items-start gap-2">
-                <button type="button" onClick={close} title="กลับรายการ" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800"><ArrowLeft size={16} /></button>
+                <button type="button" onClick={close} title={L('กลับรายการ', 'Back to list')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800"><ArrowLeft size={16} /></button>
                 <div className="min-w-0 flex-1">
                   <h2 className="font-semibold text-sm break-words">{view.Title}</h2>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -352,12 +355,12 @@ export default function Applications() {
                   </div>
                 </div>
               </div>
-              {view.URL && <button type="button" onClick={() => showPeek({ kind: 'แอปพลิเคชัน', title: view.Title, sub: view.URL, href: view.URL, external: true })}
-                className={`w-full text-left inline-flex items-center gap-1.5 text-xs text-primary-600 hover:underline break-all rounded${on('แอปพลิเคชัน', view.Title)}`}><ExternalLink size={13} className="shrink-0" /> {view.URL}<Dot s={ping[view.URL] ?? 'กำลังเช็ก…'} /></button>}
-              {proj && <p className="text-xs"><FolderOpen size={13} className="inline mr-1 text-gray-400" />โครงการ: <button type="button" onClick={() => showPeek({ kind: 'โครงการ', title: proj.label, sub: proj.company, href: can('projects') ? `/projects/${proj.id}` : undefined })} className={`text-primary-600 hover:underline rounded${on('โครงการ', proj.label)}`}>{proj.label}</button></p>}
+              {view.URL && <button type="button" onClick={() => showPeek({ kind: L('แอปพลิเคชัน', 'Application'), title: view.Title, sub: view.URL, href: view.URL, external: true })}
+                className={`w-full text-left inline-flex items-center gap-1.5 text-xs text-primary-600 hover:underline break-all rounded${on(L('แอปพลิเคชัน', 'Application'), view.Title)}`}><ExternalLink size={13} className="shrink-0" /> {view.URL}<Dot s={ping[view.URL] ?? 'กำลังเช็ก…'} /></button>}
+              {proj && <p className="text-xs"><FolderOpen size={13} className="inline mr-1 text-gray-400" />{L('โครงการ', 'Project')}: <button type="button" onClick={() => showPeek({ kind: L('โครงการ', 'Project'), title: proj.label, sub: proj.company, href: can('projects') ? `/projects/${proj.id}` : undefined })} className={`text-primary-600 hover:underline rounded${on(L('โครงการ', 'Project'), proj.label)}`}>{proj.label}</button></p>}
               {view.Note && <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/50 text-xs whitespace-pre-wrap">{view.Note}</div>}
               {section('Asset', <Server size={13} />, parseIds(view.AssetIDs).map(id => { const o = assetMap.get(id), t = o?.label ?? `#${id}`; return <button type="button" key={id} className={chip + on('Asset', t)} onClick={() => showPeek({ kind: 'Asset', title: t, sub: o?.sub, href: can('assets') ? `/assets?id=${id}` : undefined })}><Server size={10} /> {t}<Dot s={o?.status} /></button> }))}
-              {section('Ticket', <Ticket size={13} />, parseIds(view.TicketIDs).map(id => { const o = ticketMap.get(id), t = o?.label ?? `#${id}`; return <button type="button" key={id} className={chip + on('Ticket', t)} onClick={() => showPeek({ kind: 'Ticket', title: t, sub: o?.sub ? `สถานะ: ${o.sub}` : undefined, href: can('my-work') || can('dashboard') ? `/tickets/${id}` : undefined })}><Ticket size={10} /> {t}<Dot s={o?.status} /></button> }))}
+              {section('Ticket', <Ticket size={13} />, parseIds(view.TicketIDs).map(id => { const o = ticketMap.get(id), t = o?.label ?? `#${id}`; return <button type="button" key={id} className={chip + on('Ticket', t)} onClick={() => showPeek({ kind: 'Ticket', title: t, sub: o?.sub ? L(`สถานะ: ${o.sub}`, `Status: ${o.sub}`) : undefined, href: can('my-work') || can('dashboard') ? `/tickets/${id}` : undefined })}><Ticket size={10} /> {t}<Dot s={o?.status} /></button> }))}
               {section('Incident', <Siren size={13} />, parseIds(view.IncidentIDs).map(id => { const o = incidentMap.get(id), t = o?.label ?? `#${id}`; return <button type="button" key={id} className={chip + on('Incident', t)} onClick={() => showPeek({ kind: 'Incident', title: t, sub: o?.sub, href: can('my-work') || can('dashboard') ? `/incidents/${id}` : undefined })}><Siren size={10} /> {t}<Dot s={o?.status} /></button> }))}
               {section('Portal', <Globe size={13} />, parseIds(view.PortalIDs).map(id => {
                 const p = portalMap.get(id) as (Opt & { url?: string }) | undefined, t = p?.label ?? `#${id}`
@@ -365,8 +368,8 @@ export default function Applications() {
               }))}
               {canEdit && (
                 <div className="flex gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
-                  <Button size="sm" variant="secondary" onClick={() => { close(); openEdit(view) }}><Pencil size={13} /> แก้ไข</Button>
-                  <Button size="sm" variant="danger" onClick={() => remove(view)}><Trash2 size={13} /> ลบ</Button>
+                  <Button size="sm" variant="secondary" onClick={() => { close(); openEdit(view) }}><Pencil size={13} /> {L('แก้ไข', 'Edit')}</Button>
+                  <Button size="sm" variant="danger" onClick={() => remove(view)}><Trash2 size={13} /> {L('ลบ', 'Delete')}</Button>
                 </div>
               )}
             </aside>
@@ -377,7 +380,7 @@ export default function Applications() {
                 <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-xs">
                   <span className="text-gray-400 uppercase tracking-wide text-[10px]">{peek.kind}</span>
                   <span className="font-semibold truncate flex-1">{peek.title}</span>
-                  {peek.href && <a href={peek.external ? peek.href : popoutUrl(peek.href)} target="_blank" rel="noopener noreferrer" title="เปิดในแท็บใหม่" className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:text-primary-600"><ExternalLink size={11} /> แท็บใหม่</a>}
+                  {peek.href && <a href={peek.external ? peek.href : popoutUrl(peek.href)} target="_blank" rel="noopener noreferrer" title={L('เปิดในแท็บใหม่', 'Open in new tab')} className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:text-primary-600"><ExternalLink size={11} /> {L('แท็บใหม่', 'New tab')}</a>}
                   <button type="button" onClick={() => setPeek(null)} className="p-1 text-gray-400 hover:text-gray-700">✕</button>
                 </div>
                 {peek.href && !peek.external ? (
@@ -385,7 +388,7 @@ export default function Applications() {
                   <iframe key={peek.href} src={popoutUrl(peek.href)} title={peek.title} className="flex-1 w-full border-0 bg-white dark:bg-gray-950" />
                 ) : peek.href && peek.external ? (
                   <div className="flex-1 flex flex-col">
-                    <p className="px-3 py-1.5 text-[11px] text-amber-700 bg-amber-50 dark:bg-amber-900/20 dark:text-amber-300">เว็บภายนอกบางแห่งไม่ยอมให้ฝังในหน้าอื่น — ถ้าหน้าว่าง ให้กด "แท็บใหม่" ด้านบน</p>
+                    <p className="px-3 py-1.5 text-[11px] text-amber-700 bg-amber-50 dark:bg-amber-900/20 dark:text-amber-300">{L('เว็บภายนอกบางแห่งไม่ยอมให้ฝังในหน้าอื่น — ถ้าหน้าว่าง ให้กด "แท็บใหม่" ด้านบน', 'Some external sites block embedding — if the page is blank, click "New tab" above')}</p>
                     <iframe key={peek.href} src={peek.href} title={peek.title} className="flex-1 w-full border-0 bg-white" referrerPolicy="no-referrer" />
                   </div>
                 ) : (
@@ -393,7 +396,7 @@ export default function Applications() {
                     <div className="max-w-sm text-center space-y-2 p-5 rounded-2xl border border-blue-200 bg-blue-50 text-blue-900 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-100">
                       <p className="font-semibold break-words">{peek.title}</p>
                       {peek.sub && <p className="text-xs opacity-80 break-all">{peek.sub}</p>}
-                      <p className="text-[11px] opacity-70">คุณไม่มีสิทธิ์เปิดหน้านี้ — ดูได้เฉพาะข้อมูลสรุป</p>
+                      <p className="text-[11px] opacity-70">{L('คุณไม่มีสิทธิ์เปิดหน้านี้ — ดูได้เฉพาะข้อมูลสรุป', 'You do not have access to this page — summary only')}</p>
                     </div>
                   </div>
                 )}
@@ -401,7 +404,7 @@ export default function Applications() {
                 <div className="flex-1 flex items-center justify-center p-6 text-center text-gray-400">
                   <div className="space-y-2">
                     <AppWindow size={44} className="mx-auto opacity-30" />
-                    <p className="text-sm">เลือก URL · โครงการ · Asset · Ticket · Incident · Portal ทางซ้าย เพื่อเปิดดูที่นี่</p>
+                    <p className="text-sm">{L('เลือก URL · โครงการ · Asset · Ticket · Incident · Portal ทางซ้าย เพื่อเปิดดูที่นี่', 'Select a URL · Project · Asset · Ticket · Incident · Portal on the left to view it here')}</p>
                   </div>
                 </div>
               )}
@@ -411,52 +414,52 @@ export default function Applications() {
       })()}
 
       {/* เพิ่ม / แก้ไข */}
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editing ? 'แก้ไขแอปพลิเคชัน' : 'เพิ่มแอปพลิเคชัน'} size="lg">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editing ? L('แก้ไขแอปพลิเคชัน', 'Edit Application') : L('เพิ่มแอปพลิเคชัน', 'Add Application')} size="lg">
         <form onSubmit={save} className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="md:col-span-2">
-              <label className={labelClass}>ชื่อแอปพลิเคชัน *</label>
-              <input required value={form.Title} onChange={e => setForm(f => ({ ...f, Title: e.target.value }))} className={inputClass} placeholder="เช่น ระบบใบเสนอราคา (Power Apps)" />
+              <label className={labelClass}>{L('ชื่อแอปพลิเคชัน', 'Application name')} *</label>
+              <input required value={form.Title} onChange={e => setForm(f => ({ ...f, Title: e.target.value }))} className={inputClass} placeholder={L('เช่น ระบบใบเสนอราคา (Power Apps)', 'e.g. Quotation system (Power Apps)')} />
             </div>
             <div className="md:col-span-2">
               <label className={labelClass}>URL</label>
               <input value={form.URL} onChange={e => setForm(f => ({ ...f, URL: e.target.value }))} className={inputClass} placeholder="https://…" />
             </div>
             <div>
-              <label className={labelClass}>โครงการ</label>
+              <label className={labelClass}>{L('โครงการ', 'Project')}</label>
               <select value={form.ProjectID ?? ''} onChange={e => { const pid = e.target.value ? Number(e.target.value) : null; setForm(f => ({ ...f, ProjectID: pid })); void pullFromProject(pid) }} className={inputClass}>
-                <option value="">— ไม่ผูก —</option>
+                <option value="">{L('— ไม่ผูก —', '— None —')}</option>
                 {projects.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelClass}>สถานะ</label>
+              <label className={labelClass}>{L('สถานะ', 'Status')}</label>
               <select value={form.Status} onChange={e => setForm(f => ({ ...f, Status: e.target.value as AppStatus }))} className={inputClass}>
                 {STATUS.map(s => <option key={s.v} value={s.v}>{s.label}</option>)}
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className={labelClass}>ลูกค้า / ผู้ใช้งาน</label>
-              <input value={form.Customer} onChange={e => setForm(f => ({ ...f, Customer: e.target.value }))} className={inputClass} placeholder="ชื่อบริษัทหรือหน่วยงานที่ใช้งาน" />
+              <label className={labelClass}>{L('ลูกค้า / ผู้ใช้งาน', 'Customer / Users')}</label>
+              <input value={form.Customer} onChange={e => setForm(f => ({ ...f, Customer: e.target.value }))} className={inputClass} placeholder={L('ชื่อบริษัทหรือหน่วยงานที่ใช้งาน', 'Company or department using it')} />
             </div>
             <div className="md:col-span-2">
-              <label className={labelClass}>บันทึก (Note)</label>
-              <textarea rows={3} value={form.Note} onChange={e => setForm(f => ({ ...f, Note: e.target.value }))} className={inputClass} placeholder="ข้อมูลการส่งมอบ, วิธีใช้, ผู้ติดต่อ, ข้อควรระวัง…" />
+              <label className={labelClass}>{L('บันทึก (Note)', 'Notes')}</label>
+              <textarea rows={3} value={form.Note} onChange={e => setForm(f => ({ ...f, Note: e.target.value }))} className={inputClass} placeholder={L('ข้อมูลการส่งมอบ, วิธีใช้, ผู้ติดต่อ, ข้อควรระวัง…', 'Handover details, usage, contacts, caveats…')} />
             </div>
           </div>
           <div className="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-gray-800 text-xs">
-            <span className="flex-1 text-gray-500">{pulling ? 'กำลังดึงข้อมูลจากโครงการ…' : pullNote || 'เลือกโครงการแล้วระบบจะดึง Asset · Portal · Ticket · Incident · ลูกค้า ของโครงการมาให้อัตโนมัติ (แก้/เอาออกได้)'}</span>
-            {form.ProjectID && <button type="button" onClick={() => void pullFromProject(form.ProjectID)} disabled={pulling} className="px-2.5 py-1 rounded-full border border-primary-300 text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 disabled:opacity-50">↻ ดึงจากโครงการ</button>}
+            <span className="flex-1 text-gray-500">{pulling ? L('กำลังดึงข้อมูลจากโครงการ…', 'Pulling data from project…') : pullNote || L('เลือกโครงการแล้วระบบจะดึง Asset · Portal · Ticket · Incident · ลูกค้า ของโครงการมาให้อัตโนมัติ (แก้/เอาออกได้)', 'Pick a project to auto-pull its Assets · Portals · Tickets · Incidents · customer (editable/removable)')}</span>
+            {form.ProjectID && <button type="button" onClick={() => void pullFromProject(form.ProjectID)} disabled={pulling} className="px-2.5 py-1 rounded-full border border-primary-300 text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 disabled:opacity-50">↻ {L('ดึงจากโครงการ', 'Pull from project')}</button>}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <MultiPick label="Asset" icon={<Server size={12} />} options={assets} value={form.assets} onChange={v => setForm(f => ({ ...f, assets: v }))} hint="ค้นหาเครื่อง / Asset…" />
-            <MultiPick label="Portal" icon={<Globe size={12} />} options={portals} value={form.portals} onChange={v => setForm(f => ({ ...f, portals: v }))} hint="ค้นหา Portal…" />
-            <MultiPick label="Ticket" icon={<Ticket size={12} />} options={sortByProject(tickets)} value={form.tickets} onChange={v => setForm(f => ({ ...f, tickets: v }))} hint="ค้นหาเลข Ticket / หัวข้อ…" />
-            <MultiPick label="Incident" icon={<Siren size={12} />} options={sortByProject(incidents)} value={form.incidents} onChange={v => setForm(f => ({ ...f, incidents: v }))} hint="ค้นหา Incident…" />
+            <MultiPick label="Asset" icon={<Server size={12} />} options={assets} value={form.assets} onChange={v => setForm(f => ({ ...f, assets: v }))} hint={L('ค้นหาเครื่อง / Asset…', 'Search device / Asset…')} />
+            <MultiPick label="Portal" icon={<Globe size={12} />} options={portals} value={form.portals} onChange={v => setForm(f => ({ ...f, portals: v }))} hint={L('ค้นหา Portal…', 'Search Portal…')} />
+            <MultiPick label="Ticket" icon={<Ticket size={12} />} options={sortByProject(tickets)} value={form.tickets} onChange={v => setForm(f => ({ ...f, tickets: v }))} hint={L('ค้นหาเลข Ticket / หัวข้อ…', 'Search Ticket number / subject…')} />
+            <MultiPick label="Incident" icon={<Siren size={12} />} options={sortByProject(incidents)} value={form.incidents} onChange={v => setForm(f => ({ ...f, incidents: v }))} hint={L('ค้นหา Incident…', 'Search Incident…')} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>ยกเลิก</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'กำลังบันทึก…' : editing ? 'บันทึกการแก้ไข' : 'เพิ่มแอปพลิเคชัน'}</Button>
+            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>{L('ยกเลิก', 'Cancel')}</Button>
+            <Button type="submit" disabled={saving}>{saving ? L('กำลังบันทึก…', 'Saving…') : editing ? L('บันทึกการแก้ไข', 'Save changes') : L('เพิ่มแอปพลิเคชัน', 'Add Application')}</Button>
           </div>
         </form>
       </Modal>

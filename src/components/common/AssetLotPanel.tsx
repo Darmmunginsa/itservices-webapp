@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { label } from '../../i18n/labels'
+import { L, label } from '../../i18n/labels'
 import { Edit2, Trash2, Plus, X, ShoppingBasket, AlertTriangle, Layers } from 'lucide-react'
 import { Button } from './Button'
 import { Badge } from './Badge'
@@ -28,28 +28,28 @@ export function AssetLotFields({ f, upd, vendors }: {
   const isAdmin = useAppStore(s => s.user?.role === 'Admin')   // หมายเหตุของ Asset เห็นเฉพาะ Admin
   return (
     <>
-      <div className="col-span-2"><label className={labelClass}>ชื่อตะกร้า *</label>
-        <input required value={f.Title} onChange={e => upd('Title', e.target.value)} className={inputClass} placeholder="เช่น โน้ตบุ๊กทีมขาย ก.ย. 69" /></div>
-      <div><label className={labelClass}>เลขตะกร้า <span className="text-gray-400 font-normal">(Auto)</span></label>
+      <div className="col-span-2"><label className={labelClass}>{L('ชื่อตะกร้า', 'Lot name')} *</label>
+        <input required value={f.Title} onChange={e => upd('Title', e.target.value)} className={inputClass} placeholder={L('เช่น โน้ตบุ๊กทีมขาย ก.ย. 69', 'e.g. Sales team laptops Sep 2026')} /></div>
+      <div><label className={labelClass}>{L('เลขตะกร้า', 'Lot no.')} <span className="text-gray-400 font-normal">(Auto)</span></label>
         <input value={f.LotNo} onChange={e => upd('LotNo', e.target.value)} className={`${inputClass} font-mono`} placeholder="LOT-2026-001" /></div>
-      <div><label className={labelClass}>วันที่ซื้อ / รับของ</label>
+      <div><label className={labelClass}>{L('วันที่ซื้อ / รับของ', 'Purchase / received date')}</label>
         <input type="date" value={f.PurchaseDate} onChange={e => upd('PurchaseDate', e.target.value)} className={inputClass} /></div>
-      <div className="col-span-2"><label className={labelClass}>Vendor (สัญญา)</label>
+      <div className="col-span-2"><label className={labelClass}>{L('Vendor (สัญญา)', 'Vendor (contract)')}</label>
         <select value={f.VendorID} onChange={e => upd('VendorID', e.target.value)} className={inputClass}>
-          <option value="">— ไม่ระบุ —</option>
+          <option value="">{L('— ไม่ระบุ —', '— None —')}</option>
           {vendors.map(v => <option key={v.id} value={v.id}>{v.Title}</option>)}
         </select></div>
-      <div><label className={labelClass}>ผู้ขาย / ยี่ห้อ</label>
+      <div><label className={labelClass}>{L('ผู้ขาย / ยี่ห้อ', 'Seller / brand')}</label>
         <input value={f.Vendor} onChange={e => upd('Vendor', e.target.value)} className={inputClass} placeholder="Dell, Lazada, ..." /></div>
-      <div><label className={labelClass}>ยอดรวมตามใบส่งของ</label>
+      <div><label className={labelClass}>{L('ยอดรวมตามใบส่งของ', 'Delivery note total')}</label>
         <input type="number" min="0" value={f.TotalCost} onChange={e => upd('TotalCost', e.target.value)} className={inputClass} /></div>
-      <div><label className={labelClass}>เลข PO</label>
+      <div><label className={labelClass}>{L('เลข PO', 'PO no.')}</label>
         <input value={f.PONumber} onChange={e => upd('PONumber', e.target.value)} className={`${inputClass} font-mono`} /></div>
-      <div><label className={labelClass}>เลขใบกำกับ / ใบส่งของ</label>
+      <div><label className={labelClass}>{L('เลขใบกำกับ / ใบส่งของ', 'Invoice / delivery note no.')}</label>
         <input value={f.InvoiceNo} onChange={e => upd('InvoiceNo', e.target.value)} className={`${inputClass} font-mono`} /></div>
-      <div className="col-span-2"><label className={labelClass}>อ้างอิงใบเสนอราคา (SalePro)</label>
+      <div className="col-span-2"><label className={labelClass}>{L('อ้างอิงใบเสนอราคา (SalePro)', 'Quotation ref (SalePro)')}</label>
         <input value={f.QuotationRef} onChange={e => upd('QuotationRef', e.target.value)} className={`${inputClass} font-mono`} list="quote-ref-list" /></div>
-      {isAdmin && <div className="col-span-2"><label className={labelClass}>หมายเหตุ</label>
+      {isAdmin && <div className="col-span-2"><label className={labelClass}>{L('หมายเหตุ', 'Note')}</label>
         <textarea value={f.Note} onChange={e => upd('Note', e.target.value)} rows={2} className={inputClass} /></div>}
     </>
   )
@@ -92,8 +92,8 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
     setBusy(true)
     try {
       await spUpdate(LOT_LIST, lot.id, lotPayload(form))
-      addToast('success', 'บันทึกตะกร้าแล้ว'); setMode('view'); onChanged()
-    } catch (err) { addToast('error', `บันทึกไม่สำเร็จ: ${(err as Error).message}`) }
+      addToast('success', L('บันทึกตะกร้าแล้ว', 'Lot saved')); setMode('view'); onChanged()
+    } catch (err) { addToast('error', L(`บันทึกไม่สำเร็จ: ${(err as Error).message}`, `Save failed: ${(err as Error).message}`)) }
     finally { setBusy(false) }
   }
 
@@ -101,8 +101,8 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
   async function removeFrom(a: Asset) {
     try {
       await spUpdate('IT_Assets', a.id, { LotID: null })
-      addToast('success', `เอา "${a.Title}" ออกจากตะกร้าแล้ว`); onChanged()
-    } catch { addToast('error', 'ย้ายออกไม่สำเร็จ') }
+      addToast('success', L(`เอา "${a.Title}" ออกจากตะกร้าแล้ว`, `Removed "${a.Title}" from lot`)); onChanged()
+    } catch { addToast('error', L('ย้ายออกไม่สำเร็จ', 'Failed to remove')) }
   }
 
   async function addPicked() {
@@ -113,7 +113,7 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
       try { await spUpdate('IT_Assets', id, { LotID: lot.id }); ok++ } catch { /* นับที่ไม่สำเร็จจากผลรวม */ }
     }
     setBusy(false)
-    addToast(ok === picked.size ? 'success' : 'error', `ย้ายเข้าตะกร้า ${ok}/${picked.size} รายการ`)
+    addToast(ok === picked.size ? 'success' : 'error', L(`ย้ายเข้าตะกร้า ${ok}/${picked.size} รายการ`, `Moved ${ok}/${picked.size} items into lot`))
     setPicked(new Set()); setMode('view'); onChanged()
   }
 
@@ -121,8 +121,8 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
   async function createBulk(e: React.FormEvent) {
     e.preventDefault()
     const names = bulkNames(bulk.prefix, Number(bulk.count))
-    if (!bulk.prefix.trim() || names.length === 0) { addToast('error', 'ใส่ชื่อรุ่นและจำนวนก่อน'); return }
-    if (names.length > 100) { addToast('error', 'สร้างได้ครั้งละไม่เกิน 100 ชิ้น'); return }
+    if (!bulk.prefix.trim() || names.length === 0) { addToast('error', L('ใส่ชื่อรุ่นและจำนวนก่อน', 'Enter model name and quantity first')); return }
+    if (names.length > 100) { addToast('error', L('สร้างได้ครั้งละไม่เกิน 100 ชิ้น', 'Max 100 items at a time')); return }
     setBusy(true)
     let ok = 0
     for (let i = 0; i < names.length; i++) {
@@ -140,21 +140,21 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
       } catch { break }
     }
     setBusy(false)
-    addToast(ok === names.length ? 'success' : 'error', `สร้าง Asset ${ok}/${names.length} ชิ้นในตะกร้า`)
+    addToast(ok === names.length ? 'success' : 'error', L(`สร้าง Asset ${ok}/${names.length} ชิ้นในตะกร้า`, `Created ${ok}/${names.length} Assets in lot`))
     if (ok) { setBulk(b => ({ ...b, prefix: '' })); setMode('view'); onChanged() }
   }
 
   async function deleteLot() {
     const msg = members.length
-      ? `ลบตะกร้า "${lot.Title}"?\nAsset ${members.length} ชิ้นในตะกร้าจะยังอยู่ แค่ไม่มีตะกร้า · ไฟล์แนบของตะกร้าจะหายไป`
-      : `ลบตะกร้า "${lot.Title}"? ไฟล์แนบของตะกร้าจะหายไป`
+      ? L(`ลบตะกร้า "${lot.Title}"?\nAsset ${members.length} ชิ้นในตะกร้าจะยังอยู่ แค่ไม่มีตะกร้า · ไฟล์แนบของตะกร้าจะหายไป`, `Delete lot "${lot.Title}"?\nThe ${members.length} Assets stay, just without a lot · lot attachments will be lost`)
+      : L(`ลบตะกร้า "${lot.Title}"? ไฟล์แนบของตะกร้าจะหายไป`, `Delete lot "${lot.Title}"? Lot attachments will be lost`)
     if (!window.confirm(msg)) return
     setBusy(true)
     try {
       for (const a of members) await spUpdate('IT_Assets', a.id, { LotID: null }).catch(() => {})
       await spDelete(LOT_LIST, lot.id)
-      addToast('success', 'ลบตะกร้าแล้ว'); onDeleted()
-    } catch (err) { addToast('error', `ลบไม่สำเร็จ: ${(err as Error).message}`) }
+      addToast('success', L('ลบตะกร้าแล้ว', 'Lot deleted')); onDeleted()
+    } catch (err) { addToast('error', L(`ลบไม่สำเร็จ: ${(err as Error).message}`, `Delete failed: ${(err as Error).message}`)) }
     finally { setBusy(false) }
   }
 
@@ -165,8 +165,8 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
       <form onSubmit={save} className="grid grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto pr-1">
         <AssetLotFields f={form} upd={upd} vendors={vendors} />
         <div className="col-span-2 flex gap-2">
-          <Button type="submit" disabled={busy} className="flex-1 justify-center">{busy ? 'กำลังบันทึก…' : 'บันทึก'}</Button>
-          <Button type="button" variant="secondary" onClick={() => { setForm(lotToForm(lot)); setMode('view') }}>ยกเลิก</Button>
+          <Button type="submit" disabled={busy} className="flex-1 justify-center">{busy ? L('กำลังบันทึก…', 'Saving…') : L('บันทึก', 'Save')}</Button>
+          <Button type="button" variant="secondary" onClick={() => { setForm(lotToForm(lot)); setMode('view') }}>{L('ยกเลิก', 'Cancel')}</Button>
         </div>
       </form>
     )
@@ -179,27 +179,27 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             {lot.LotNo && <span className="text-xs font-mono text-gray-400">{lot.LotNo}</span>}
-            {lot.PurchaseDate && <span className="text-xs text-gray-400">ซื้อ {formatDate(lot.PurchaseDate)}</span>}
+            {lot.PurchaseDate && <span className="text-xs text-gray-400">{L('ซื้อ', 'Bought')} {formatDate(lot.PurchaseDate)}</span>}
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1.5 text-xs mt-2">
-            {(ven || lot.Vendor) && <div><p className="text-gray-400">ผู้ขาย</p><p>{ven?.Title ?? lot.Vendor}{ven && lot.Vendor ? ` · ${lot.Vendor}` : ''}</p></div>}
+            {(ven || lot.Vendor) && <div><p className="text-gray-400">{L('ผู้ขาย', 'Seller')}</p><p>{ven?.Title ?? lot.Vendor}{ven && lot.Vendor ? ` · ${lot.Vendor}` : ''}</p></div>}
             {lot.PONumber && <div><p className="text-gray-400">PO</p><p className="font-mono">{lot.PONumber}</p></div>}
-            {lot.InvoiceNo && <div><p className="text-gray-400">ใบกำกับ / ใบส่งของ</p><p className="font-mono">{lot.InvoiceNo}</p></div>}
-            {lot.QuotationRef && <div><p className="text-gray-400">ใบเสนอราคา</p><p className="font-mono">{lot.QuotationRef}</p></div>}
-            {lot.TotalCost != null && <div><p className="text-gray-400">ยอดตามใบส่งของ</p><p>{lot.TotalCost.toLocaleString()}</p></div>}
-            <div><p className="text-gray-400">ราคารวม Asset ในตะกร้า</p><p>{summary.assetTotal.toLocaleString()} <span className="text-gray-400">({summary.count} ชิ้น)</span></p></div>
+            {lot.InvoiceNo && <div><p className="text-gray-400">{L('ใบกำกับ / ใบส่งของ', 'Invoice / delivery note')}</p><p className="font-mono">{lot.InvoiceNo}</p></div>}
+            {lot.QuotationRef && <div><p className="text-gray-400">{L('ใบเสนอราคา', 'Quotation')}</p><p className="font-mono">{lot.QuotationRef}</p></div>}
+            {lot.TotalCost != null && <div><p className="text-gray-400">{L('ยอดตามใบส่งของ', 'Delivery note total')}</p><p>{lot.TotalCost.toLocaleString()}</p></div>}
+            <div><p className="text-gray-400">{L('ราคารวม Asset ในตะกร้า', 'Total Asset price in lot')}</p><p>{summary.assetTotal.toLocaleString()} <span className="text-gray-400">({L(`${summary.count} ชิ้น`, `${summary.count} pcs`)})</span></p></div>
           </div>
           {gap != null && Math.abs(gap) >= 1 && (
             <p className="mt-2 text-[11px] text-amber-600 inline-flex items-center gap-1">
-              <AlertTriangle size={11} /> ยอดใบส่งของกับราคารวม Asset ต่างกัน {Math.abs(gap).toLocaleString()} — {gap > 0 ? 'มี Asset ที่ยังไม่ได้ใส่ราคา หรือยังไม่ได้สร้าง' : 'ราคา Asset รวมเกินยอดใบส่งของ'}
+              <AlertTriangle size={11} /> {L('ยอดใบส่งของกับราคารวม Asset ต่างกัน', 'Delivery note total differs from Asset total by')} {Math.abs(gap).toLocaleString()} — {gap > 0 ? L('มี Asset ที่ยังไม่ได้ใส่ราคา หรือยังไม่ได้สร้าง', 'some Assets have no price or are not created yet') : L('ราคา Asset รวมเกินยอดใบส่งของ', 'Asset total exceeds delivery note total')}
             </p>
           )}
           {isAdmin && lot.Note && <p className="text-xs whitespace-pre-wrap text-gray-600 dark:text-gray-300 mt-2">{lot.Note}</p>}
         </div>
         {canEdit && (
           <div className="flex gap-1.5 flex-shrink-0">
-            <Button size="sm" variant="outline" onClick={() => setMode('edit')}><Edit2 size={12} /> แก้ไข</Button>
-            <button onClick={deleteLot} disabled={busy} title="ลบตะกร้า (Asset ยังอยู่)"
+            <Button size="sm" variant="outline" onClick={() => setMode('edit')}><Edit2 size={12} /> {L('แก้ไข', 'Edit')}</Button>
+            <button onClick={deleteLot} disabled={busy} title={L('ลบตะกร้า (Asset ยังอยู่)', 'Delete lot (Assets remain)')}
               className="px-2.5 py-1.5 text-xs rounded-lg border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 disabled:opacity-50"><Trash2 size={12} /></button>
           </div>
         )}
@@ -207,28 +207,28 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
 
       {/* เอกสารของตะกร้า — ใบรับสินค้า / ใบกำกับ / PO */}
       <div className="border-t border-gray-100 dark:border-gray-800 pt-3">
-        <p className="text-xs text-gray-400 mb-1">📄 เอกสารของตะกร้า (ใบรับสินค้า · ใบกำกับภาษี · PO · ใบรับประกัน)</p>
+        <p className="text-xs text-gray-400 mb-1">📄 {L('เอกสารของตะกร้า (ใบรับสินค้า · ใบกำกับภาษี · PO · ใบรับประกัน)', 'Lot documents (goods receipt · tax invoice · PO · warranty)')}</p>
         <AttachmentSection listName={LOT_LIST} itemId={lot.id} readOnly={!canEdit} />
       </div>
 
       {/* ของในตะกร้า */}
       <div className="border-t border-gray-100 dark:border-gray-800 pt-3">
         <div className="flex items-center gap-2 mb-2 flex-wrap">
-          <p className="text-xs text-gray-400 inline-flex items-center gap-1"><ShoppingBasket size={12} /> ของในตะกร้า {summary.count} ชิ้น
-            {summary.retired > 0 && <span className="text-gray-300"> · ปลดระวาง {summary.retired}</span>}</p>
+          <p className="text-xs text-gray-400 inline-flex items-center gap-1"><ShoppingBasket size={12} /> {L(`ของในตะกร้า ${summary.count} ชิ้น`, `${summary.count} items in lot`)}
+            {summary.retired > 0 && <span className="text-gray-300"> · {L('ปลดระวาง', 'Retired')} {summary.retired}</span>}</p>
           {canEdit && (
             <div className="ml-auto flex gap-1.5">
-              <Button size="sm" variant="secondary" onClick={() => setMode(mode === 'add' ? 'view' : 'add')}><Plus size={12} /> ย้ายของเข้า</Button>
-              <Button size="sm" variant="secondary" onClick={() => setMode(mode === 'bulk' ? 'view' : 'bulk')}><Layers size={12} /> สร้างหลายชิ้น</Button>
+              <Button size="sm" variant="secondary" onClick={() => setMode(mode === 'add' ? 'view' : 'add')}><Plus size={12} /> {L('ย้ายของเข้า', 'Add items')}</Button>
+              <Button size="sm" variant="secondary" onClick={() => setMode(mode === 'bulk' ? 'view' : 'bulk')}><Layers size={12} /> {L('สร้างหลายชิ้น', 'Bulk create')}</Button>
             </div>
           )}
         </div>
 
         {mode === 'add' && (
           <div className="border border-primary-200 dark:border-primary-800 rounded-xl p-3 mb-3 space-y-2 bg-primary-50/40 dark:bg-primary-900/10">
-            <input value={pickSearch} onChange={e => setPickSearch(e.target.value)} placeholder="ค้นหา Asset ที่ยังไม่อยู่ในตะกร้าไหน…" className={inputClass} />
+            <input value={pickSearch} onChange={e => setPickSearch(e.target.value)} placeholder={L('ค้นหา Asset ที่ยังไม่อยู่ในตะกร้าไหน…', 'Search Assets not in any lot…')} className={inputClass} />
             <div className="max-h-48 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
-              {candidates.length === 0 && <p className="text-xs text-gray-400 py-3 text-center">ไม่มี Asset ว่างตะกร้าที่ตรงคำค้น</p>}
+              {candidates.length === 0 && <p className="text-xs text-gray-400 py-3 text-center">{L('ไม่มี Asset ว่างตะกร้าที่ตรงคำค้น', 'No unassigned Assets match')}</p>}
               {candidates.slice(0, 200).map(a => (
                 <label key={a.id} className="flex items-center gap-2 py-1.5 text-xs cursor-pointer">
                   <input type="checkbox" checked={picked.has(a.id)} onChange={e => setPicked(p => { const n = new Set(p); if (e.target.checked) n.add(a.id); else n.delete(a.id); return n })} className="accent-primary-600" />
@@ -239,37 +239,37 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
               ))}
             </div>
             <div className="flex justify-end gap-2">
-              <Button size="sm" variant="secondary" onClick={() => { setMode('view'); setPicked(new Set()) }}>ยกเลิก</Button>
-              <Button size="sm" disabled={busy || picked.size === 0} onClick={addPicked}>ย้ายเข้าตะกร้า ({picked.size})</Button>
+              <Button size="sm" variant="secondary" onClick={() => { setMode('view'); setPicked(new Set()) }}>{L('ยกเลิก', 'Cancel')}</Button>
+              <Button size="sm" disabled={busy || picked.size === 0} onClick={addPicked}>{L('ย้ายเข้าตะกร้า', 'Move into lot')} ({picked.size})</Button>
             </div>
           </div>
         )}
 
         {mode === 'bulk' && (
           <form onSubmit={createBulk} className="border border-primary-200 dark:border-primary-800 rounded-xl p-3 mb-3 grid grid-cols-2 gap-3 bg-primary-50/40 dark:bg-primary-900/10">
-            <p className="col-span-2 text-xs text-gray-500">สร้าง Asset หลายชิ้นรุ่นเดียวกันเข้าตะกร้านี้ทีเดียว — วันซื้อ / ผู้ขาย / ใบเสนอราคา ดึงจากตะกร้าให้ · รหัส Asset รันต่ออัตโนมัติ</p>
-            <div className="col-span-2"><label className={labelClass}>ชื่อรุ่น *</label>
+            <p className="col-span-2 text-xs text-gray-500">{L('สร้าง Asset หลายชิ้นรุ่นเดียวกันเข้าตะกร้านี้ทีเดียว — วันซื้อ / ผู้ขาย / ใบเสนอราคา ดึงจากตะกร้าให้ · รหัส Asset รันต่ออัตโนมัติ', 'Create several Assets of the same model in this lot at once — purchase date / seller / quotation come from the lot · Asset codes auto-increment')}</p>
+            <div className="col-span-2"><label className={labelClass}>{L('ชื่อรุ่น', 'Model name')} *</label>
               <input value={bulk.prefix} onChange={e => setBulk(b => ({ ...b, prefix: e.target.value }))} className={inputClass} placeholder="Dell Latitude 5540" />
-              {bulk.prefix.trim() && <p className="text-[11px] text-gray-400 mt-1">จะได้: {bulkNames(bulk.prefix, Number(bulk.count) || 0).slice(0, 3).join(', ')}{Number(bulk.count) > 3 ? ', …' : ''}</p>}</div>
-            <div><label className={labelClass}>จำนวน *</label>
+              {bulk.prefix.trim() && <p className="text-[11px] text-gray-400 mt-1">{L('จะได้:', 'Result:')} {bulkNames(bulk.prefix, Number(bulk.count) || 0).slice(0, 3).join(', ')}{Number(bulk.count) > 3 ? ', …' : ''}</p>}</div>
+            <div><label className={labelClass}>{L('จำนวน', 'Quantity')} *</label>
               <input type="number" min="1" max="100" value={bulk.count} onChange={e => setBulk(b => ({ ...b, count: e.target.value }))} className={inputClass} /></div>
-            <div><label className={labelClass}>หมวด</label>
+            <div><label className={labelClass}>{L('หมวด', 'Category')}</label>
               <select value={bulk.category} onChange={e => setBulk(b => ({ ...b, category: e.target.value }))} className={inputClass}>
                 {['Computer', 'Server', 'VM', 'Network', 'Certificate', 'Software', 'Other'].map(c => <option key={c}>{c}</option>)}
               </select></div>
-            <div><label className={labelClass}>ราคาต่อชิ้น</label>
+            <div><label className={labelClass}>{L('ราคาต่อชิ้น', 'Unit price')}</label>
               <input type="number" min="0" value={bulk.price} onChange={e => setBulk(b => ({ ...b, price: e.target.value }))} className={inputClass} /></div>
-            <div><label className={labelClass}>หมดประกัน</label>
+            <div><label className={labelClass}>{L('หมดประกัน', 'Warranty expiry')}</label>
               <input type="date" value={bulk.warranty} onChange={e => setBulk(b => ({ ...b, warranty: e.target.value }))} className={inputClass} /></div>
             <div className="col-span-2 flex justify-end gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={() => setMode('view')}>ยกเลิก</Button>
-              <Button type="submit" size="sm" disabled={busy}>{busy ? 'กำลังสร้าง…' : `สร้าง ${Number(bulk.count) || 0} ชิ้น`}</Button>
+              <Button type="button" size="sm" variant="secondary" onClick={() => setMode('view')}>{L('ยกเลิก', 'Cancel')}</Button>
+              <Button type="submit" size="sm" disabled={busy}>{busy ? L('กำลังสร้าง…', 'Creating…') : L(`สร้าง ${Number(bulk.count) || 0} ชิ้น`, `Create ${Number(bulk.count) || 0} items`)}</Button>
             </div>
           </form>
         )}
 
         {members.length === 0 ? (
-          <p className="text-xs text-gray-300 py-3 text-center border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl">ยังไม่มีของในตะกร้า — ย้ายของเข้า หรือสร้างหลายชิ้น</p>
+          <p className="text-xs text-gray-300 py-3 text-center border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl">{L('ยังไม่มีของในตะกร้า — ย้ายของเข้า หรือสร้างหลายชิ้น', 'No items in this lot yet — add items or bulk create')}</p>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-800">
             {members.map(a => (
@@ -282,7 +282,7 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
                 <Badge className={getStatusColor(a.Status)}>{label(a.Status)}</Badge>
                 {a.Price != null && <span className="text-gray-500 w-20 text-right">{a.Price.toLocaleString()}</span>}
                 {canEdit && (
-                  <button onClick={() => removeFrom(a)} title="เอาออกจากตะกร้า (Asset ยังอยู่)" className="text-gray-300 hover:text-red-500"><X size={12} /></button>
+                  <button onClick={() => removeFrom(a)} title={L('เอาออกจากตะกร้า (Asset ยังอยู่)', 'Remove from lot (Asset remains)')} className="text-gray-300 hover:text-red-500"><X size={12} /></button>
                 )}
               </div>
             ))}

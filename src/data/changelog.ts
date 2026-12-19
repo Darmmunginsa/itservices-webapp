@@ -14,6 +14,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.2-beta.4', channel: 'beta', date: '2026-12-20', title: 'โหมด EN/TH รอบ 4: Assets และหน้าทรัพยากร',
+    items: [
+      'แปลหน้า IT Assets (ฟอร์ม, ป้าย SSL, นำเข้าจากจัดซื้อ, หัวคอลัมน์ Export Excel) และตะกร้า (Lot)',
+      'แปลหน้า Applications, Tools & Notes, Vendor Contracts, Contracts และทักษะ (Skills) — หมวดโน้ตและสถานะแปลตอนแสดงผล',
+      'ค่าที่เก็บใน SharePoint (หมวดหมู่, สถานะ, ข้อความผลตรวจ SSL ในหมายเหตุ) ยังคงเดิม',
+    ],
+  },
+  {
     version: '1.1.2-beta.3', channel: 'beta', date: '2026-12-20', title: 'โหมด EN/TH รอบ 3: หน้าโครงการ',
     items: [
       'แปลหน้ารายละเอียดโครงการ (แท็บ, ฟอร์ม, ป๊อปอัป, แจ้งเตือน) และหน้ารายการโครงการ (รวมหัวคอลัมน์ Kanban)',

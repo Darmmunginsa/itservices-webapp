@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { label } from '../i18n/labels'
+import { L, label } from '../i18n/labels'
 import { NoteGate } from '../components/common/NoteGate'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Plus, AlertTriangle, Monitor, Edit2, Trash2, ShieldCheck, ShieldAlert, ShieldOff, RefreshCw, Archive, Paperclip, Download, ShoppingBasket } from 'lucide-react'
@@ -47,9 +47,9 @@ interface SslResult { daysRemaining: number; validTo: string; valid: boolean }
 
 function sslBadge(days: number | null) {
   if (days === null) return null
-  if (days < 0)   return { label: 'หมดอายุ',           icon: ShieldOff,   cls: 'text-red-600 bg-red-50 dark:bg-red-900/20' }
-  if (days <= 7)  return { label: `${days}d ด่วน!`,    icon: ShieldAlert, cls: 'text-red-600 bg-red-50 dark:bg-red-900/20' }
-  if (days <= 30) return { label: `${days}d เหลือน้อย`, icon: ShieldAlert, cls: 'text-orange-600 bg-orange-50 dark:bg-orange-900/20' }
+  if (days < 0)   return { label: L('หมดอายุ', 'Expired'),           icon: ShieldOff,   cls: 'text-red-600 bg-red-50 dark:bg-red-900/20' }
+  if (days <= 7)  return { label: L(`${days}d ด่วน!`, `${days}d urgent!`),    icon: ShieldAlert, cls: 'text-red-600 bg-red-50 dark:bg-red-900/20' }
+  if (days <= 30) return { label: L(`${days}d เหลือน้อย`, `${days}d left`), icon: ShieldAlert, cls: 'text-orange-600 bg-orange-50 dark:bg-orange-900/20' }
   return           { label: `${days}d`,                 icon: ShieldCheck, cls: 'text-green-600 bg-green-50 dark:bg-green-900/20' }
 }
 
@@ -162,9 +162,9 @@ function AssetFormFields({ f, upd, isSoftware, onCheckSSL, sslChecking, vendors,
           {portals.map(p => <option key={p.id} value={p.id}>{p.Title}</option>)}
         </select></div>
       {lots && (
-        <div className="col-span-2"><label className={labelClass}>🧺 ตะกร้า (Lot) <span className="text-gray-400 font-normal">ของที่ซื้อมาด้วยกัน — เอกสารแนบอยู่ที่ตะกร้า</span></label>
+        <div className="col-span-2"><label className={labelClass}>🧺 {L('ตะกร้า (Lot)', 'Lot')} <span className="text-gray-400 font-normal">{L('ของที่ซื้อมาด้วยกัน — เอกสารแนบอยู่ที่ตะกร้า', 'items bought together — documents attached to the lot')}</span></label>
           <select value={f.LotID} onChange={e => upd('LotID', e.target.value)} className={inputClass}>
-            <option value="">— ไม่อยู่ในตะกร้า —</option>
+            <option value="">{L('— ไม่อยู่ในตะกร้า —', '— Not in a lot —')}</option>
             {lots.map(l => <option key={l.id} value={l.id}>{lotLabel(l)}</option>)}
           </select></div>
       )}
@@ -176,15 +176,15 @@ function AssetFormFields({ f, upd, isSoftware, onCheckSSL, sslChecking, vendors,
           <input value={f.MonitorUrl} onChange={e => upd('MonitorUrl', e.target.value)} className={inputClass} placeholder="http://monitor.itservices.co.th/dashboard/3" /></div>
         <div><label className={labelClass}>OS</label>
           <OptionSelect category="AssetOS" defaults={['Windows 11', 'Windows 10', 'Windows Server 2022', 'Windows Server 2019', 'Ubuntu', 'macOS', 'อื่นๆ']} value={f.OS} onChange={v => upd('OS', v)} className={inputClass} /></div>
-        <div><label className={labelClass}>Serial Number</label>
+        <div><label className={labelClass}>{L('หมายเลข Serial', 'Serial Number')}</label>
           <input value={f.SerialNumber} onChange={e => upd('SerialNumber', e.target.value)} className={inputClass} /></div>
         <div><label className={labelClass}>{tr('assets.vendorBrand')}</label>
           <OptionSelect category="AssetVendor" defaults={['Dell', 'HP', 'HPE', 'Lenovo', 'Cisco', 'Microsoft', 'อื่นๆ']} value={f.Vendor} onChange={v => upd('Vendor', v)} className={inputClass} /></div>
         <div className="col-span-2"><label className={labelClass}>Spec</label>
           <input value={f.Spec} onChange={e => upd('Spec', e.target.value)} className={inputClass} placeholder="i7 16GB RAM 512GB SSD..." /></div>
-        <div><label className={labelClass}>Username</label>
+        <div><label className={labelClass}>{L('ชื่อผู้ใช้', 'Username')}</label>
           <input value={f.Username} onChange={e => upd('Username', e.target.value)} className={inputClass} /></div>
-        <div><label className={labelClass}>Password</label>
+        <div><label className={labelClass}>{L('รหัสผ่าน', 'Password')}</label>
           <input type="password" value={f.Password} onChange={e => upd('Password', e.target.value)} className={inputClass} /></div>
       </>)}
 
@@ -242,7 +242,7 @@ function AssetFormFields({ f, upd, isSoftware, onCheckSSL, sslChecking, vendors,
           </div>
         )}
       </div>
-      <div className="col-span-2"><label className={labelClass}>อ้างอิงใบเสนอราคา (SalePro) <span className="text-gray-400 font-normal">เลขที่ QT</span></label>
+      <div className="col-span-2"><label className={labelClass}>{L('อ้างอิงใบเสนอราคา (SalePro)', 'Quotation ref (SalePro)')} <span className="text-gray-400 font-normal">{L('เลขที่ QT', 'QT no.')}</span></label>
         <input value={f.QuotationRef} onChange={e => upd('QuotationRef', e.target.value)} className={`${inputClass} font-mono`} placeholder="QT-2026-06-001" list="quote-ref-list" /></div>
       {isAdmin && <div className="col-span-2"><label className={labelClass}>{tr('common.note')}</label>
         <textarea value={f.Note} onChange={e => upd('Note', e.target.value)} rows={2} className={inputClass} /></div>}
@@ -310,12 +310,12 @@ export default function Assets() {
       for (const f of lotFiles) {
         try { await spUploadAttachment(LOT_LIST, created.id, f) } catch (err) { addToast('error', (err as Error).message) }
       }
-      addToast('success', 'สร้างตะกร้าแล้ว — ย้ายของเข้า หรือสร้างหลายชิ้นได้จากหน้าต่างตะกร้า')
+      addToast('success', L('สร้างตะกร้าแล้ว — ย้ายของเข้า หรือสร้างหลายชิ้นได้จากหน้าต่างตะกร้า', 'Lot created — add items or bulk create from the lot window'))
       setShowCreateLot(false); setLotForm({ ...EMPTY_LOT }); setLotFiles([])
       loadLots()
       // เปิดตะกร้าที่เพิ่งสร้างต่อเลย — ขั้นถัดไปคือเอาของใส่
       setViewLot({ id: created.id, ...lotPayload(lotForm) } as AssetLot)
-    } catch (err) { addToast('error', `สร้างตะกร้าไม่สำเร็จ: ${(err as Error).message}`) }
+    } catch (err) { addToast('error', L(`สร้างตะกร้าไม่สำเร็จ: ${(err as Error).message}`, `Failed to create lot: ${(err as Error).message}`)) }
     finally { setCreatingLot(false) }
   }
   /** รหัส Asset สำหรับชิ้นที่ i ตอนสร้างหลายชิ้นจากตะกร้า — รันต่อจากเลขล่าสุด */
@@ -349,26 +349,26 @@ export default function Assets() {
         })
       }
       setImportRows(out)
-    } catch (e) { addToast('error', 'ดึงงานจัดซื้อไม่สำเร็จ: ' + (e as Error).message) }
+    } catch (e) { addToast('error', L('ดึงงานจัดซื้อไม่สำเร็จ: ', 'Failed to load purchases: ') + (e as Error).message) }
     finally { setImporting(false) }
   }
   async function doImportAssets() {
     const picks = importRows.filter(r => r.sel && r.name)
-    if (!picks.length) { addToast('error', 'ยังไม่ได้เลือกรายการ'); return }
+    if (!picks.length) { addToast('error', L('ยังไม่ได้เลือกรายการ', 'No items selected')); return }
     setImporting(true)
     try {
       for (const r of picks) {
         await spCreate('IT_Assets', { Title: r.name, Category: r.category || 'Other', Status: 'Active', Vendor: r.vendor || undefined, Price: r.cost || undefined, OwnerType: 'Company', QuotationRef: r.quote || undefined, PurchaseDate: r.purchaseDate || undefined })
       }
-      addToast('success', 'นำเข้า ' + picks.length + ' รายการเป็น Asset แล้ว')
+      addToast('success', L(`นำเข้า ${picks.length} รายการเป็น Asset แล้ว`, `Imported ${picks.length} items as Assets`))
       setShowImport(false); load()
-    } catch (e) { addToast('error', 'นำเข้าไม่สำเร็จ: ' + (e as Error).message) }
+    } catch (e) { addToast('error', L('นำเข้าไม่สำเร็จ: ', 'Import failed: ') + (e as Error).message) }
     finally { setImporting(false) }
   }
 
   async function checkSSL(url: string, assetId: number | 'new', onDone?: (iso: string) => void, onNote?: (note: string) => void) {
-    if (!SSL_WORKER_URL) { addToast('error', 'ยังไม่ได้ตั้งค่า VITE_SSL_WORKER_URL'); return }
-    if (!url) { addToast('error', 'กรุณาใส่ URL ก่อน'); return }
+    if (!SSL_WORKER_URL) { addToast('error', L('ยังไม่ได้ตั้งค่า VITE_SSL_WORKER_URL', 'VITE_SSL_WORKER_URL is not configured')); return }
+    if (!url) { addToast('error', L('กรุณาใส่ URL ก่อน', 'Please enter a URL first')); return }
     setSslChecking(assetId)
     try {
       const res = await fetch(`${SSL_WORKER_URL}?domain=${encodeURIComponent(url)}`)
@@ -385,10 +385,10 @@ export default function Assets() {
           `หมดอายุ: ${isoDate}`,
           `สถานะ: ${data.valid ? '✅ Valid' : '❌ Expired'}`,
         ].join('\n'))
-        addToast('success', `SSL หมดอายุ: ${isoDate} (เหลือ ${data.daysRemaining} วัน)`)
+        addToast('success', L(`SSL หมดอายุ: ${isoDate} (เหลือ ${data.daysRemaining} วัน)`, `SSL expires: ${isoDate} (${data.daysRemaining} days left)`))
       }
     } catch (e) {
-      addToast('error', `ตรวจสอบ SSL ไม่ได้: ${e instanceof Error ? e.message : String(e)}`)
+      addToast('error', L(`ตรวจสอบ SSL ไม่ได้: ${e instanceof Error ? e.message : String(e)}`, `SSL check failed: ${e instanceof Error ? e.message : String(e)}`))
     } finally { setSslChecking(null) }
   }
 
@@ -472,9 +472,9 @@ export default function Assets() {
           try { await spUploadAttachment('IT_Assets', created.id, f) } catch { /* ignore */ }
         }
       }
-      addToast('success', 'เพิ่ม Asset เรียบร้อย')
+      addToast('success', L('เพิ่ม Asset เรียบร้อย', 'Asset added'))
       setShowCreate(false); setForm({ ...EMPTY_FORM }); setCreateFiles([]); load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setCreating(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setCreating(false) }
   }
 
   function openEdit(asset: Asset) { setEditForm(assetToForm(asset)); setEditingAsset(asset) }
@@ -485,28 +485,28 @@ export default function Assets() {
     setUpdating(true)
     try {
       await spUpdate('IT_Assets', editingAsset.id, formToPayload(editForm, lotsOn))
-      addToast('success', 'อัปเดต Asset เรียบร้อย'); setEditingAsset(null); load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setUpdating(false) }
+      addToast('success', L('อัปเดต Asset เรียบร้อย', 'Asset updated')); setEditingAsset(null); load()
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setUpdating(false) }
   }
 
   async function deleteAsset(id: number, title: string) {
-    if (!window.confirm(`ลบ Asset "${title}"?\nการลบไม่สามารถย้อนกลับได้`)) return
+    if (!window.confirm(L(`ลบ Asset "${title}"?\nการลบไม่สามารถย้อนกลับได้`, `Delete Asset "${title}"?\nThis cannot be undone`))) return
     try {
       await spDelete('IT_Assets', id)
       setAssets(prev => prev.filter(a => a.id !== id))
-      addToast('success', 'ลบ Asset แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบ Asset แล้ว', 'Asset deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
   }
 
   async function writeOffAsset(id: number, title: string) {
-    if (!window.confirm(`ปลดระวาง (Write Off) Asset "${title}"?\nจะเปลี่ยนสถานะเป็น Retired และซ่อนจากรายการหลัก`)) return
+    if (!window.confirm(L(`ปลดระวาง (Write Off) Asset "${title}"?\nจะเปลี่ยนสถานะเป็น Retired และซ่อนจากรายการหลัก`, `Write off Asset "${title}"?\nStatus will change to Retired and it will be hidden from the main list`))) return
     setWritingOff(id)
     try {
       await spUpdate('IT_Assets', id, { Status: 'Retired' })
       if (!showRetired) setAssets(prev => prev.filter(a => a.id !== id))
       else setAssets(prev => prev.map(a => a.id === id ? { ...a, Status: 'Retired' } : a))
-      addToast('success', 'ปลดระวาง Asset แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setWritingOff(null) }
+      addToast('success', L('ปลดระวาง Asset แล้ว', 'Asset written off'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setWritingOff(null) }
   }
 
   const filtered = assets.filter(a =>
@@ -532,26 +532,26 @@ export default function Assets() {
     try {
       const XLSX = await import('xlsx')
       const rows = filtered.map(a => ({
-        'รหัส': a.AssetCode ?? '',
-        'ชื่อ': a.Title,
-        'หมวดหมู่': a.Category ?? '',
-        'สถานะ': a.Status ?? '',
+        [L('รหัส', 'Code')]: a.AssetCode ?? '',
+        [L('ชื่อ', 'Name')]: a.Title,
+        [L('หมวดหมู่', 'Category')]: a.Category ?? '',
+        [L('สถานะ', 'Status')]: a.Status ?? '',
         'OS': a.OS ?? '',
         'IP': a.IPAddress ?? '',
         'Serial': a.SerialNumber ?? '',
         'Spec': a.Spec ?? '',
         'Vendor': a.Vendor ?? '',
-        'ผู้ถือครอง': a.AssignedTo ?? '',
-        'อีเมลผู้ถือครอง': a.AssignedEmail ?? '',
-        'วันที่ซื้อ': a.PurchaseDate ? a.PurchaseDate.slice(0, 10) : '',
-        'ราคา': a.Price ?? '',
-        'หมดประกัน': a.WarrantyDate ? a.WarrantyDate.slice(0, 10) : '',
-        'หมดอายุ (License/Cert)': a.ExpiryDate ? a.ExpiryDate.slice(0, 10) : '',
+        [L('ผู้ถือครอง', 'Assigned to')]: a.AssignedTo ?? '',
+        [L('อีเมลผู้ถือครอง', 'Assignee email')]: a.AssignedEmail ?? '',
+        [L('วันที่ซื้อ', 'Purchase date')]: a.PurchaseDate ? a.PurchaseDate.slice(0, 10) : '',
+        [L('ราคา', 'Price')]: a.Price ?? '',
+        [L('หมดประกัน', 'Warranty expiry')]: a.WarrantyDate ? a.WarrantyDate.slice(0, 10) : '',
+        [L('หมดอายุ (License/Cert)', 'Expiry (License/Cert)')]: a.ExpiryDate ? a.ExpiryDate.slice(0, 10) : '',
         'Application': a.AppName ?? '',
         'License Type': a.LicenseType ?? '',
-        'อ้างอิงใบเสนอราคา': a.QuotationRef ?? '',
-        'ตะกร้า': a.LotID != null ? (lots.find(l => l.id === a.LotID)?.LotNo || lots.find(l => l.id === a.LotID)?.Title || String(a.LotID)) : '',
-        ...(isAdmin ? { 'หมายเหตุ': a.Note ?? '' } : {}),
+        [L('อ้างอิงใบเสนอราคา', 'Quotation ref')]: a.QuotationRef ?? '',
+        [L('ตะกร้า', 'Lot')]: a.LotID != null ? (lots.find(l => l.id === a.LotID)?.LotNo || lots.find(l => l.id === a.LotID)?.Title || String(a.LotID)) : '',
+        ...(isAdmin ? { [L('หมายเหตุ', 'Note')]: a.Note ?? '' } : {}),
       }))
       const ws = XLSX.utils.json_to_sheet(rows)
       // ตั้งความกว้างคอลัมน์คร่าวๆ ให้อ่านง่าย
@@ -606,11 +606,11 @@ export default function Assets() {
             {STATUSES.map(s => <option key={s}>{s}</option>)}
           </select>
           {canAdmin && <Button size="sm" onClick={() => { setForm({ ...EMPTY_FORM, AssetCode: generateAssetCode() }); setShowCreate(true) }}><Plus size={14} /> {tr('assets.addAsset')}</Button>}
-          {canAdmin && <Button size="sm" variant="secondary" onClick={openImportFromPurchase}>📥 นำเข้าจากงานจัดซื้อ</Button>}
+          {canAdmin && <Button size="sm" variant="secondary" onClick={openImportFromPurchase}>📥 {L('นำเข้าจากงานจัดซื้อ', 'Import from purchasing')}</Button>}
           {lotsOn && (
-            <button onClick={() => setShowLots(v => !v)} title="ตะกร้า = ของที่ซื้อมาด้วยกัน ใบรับสินค้าแนบที่ตะกร้า"
+            <button onClick={() => setShowLots(v => !v)} title={L('ตะกร้า = ของที่ซื้อมาด้วยกัน ใบรับสินค้าแนบที่ตะกร้า', 'Lot = items bought together; goods receipt attached to the lot')}
               className={`inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border ${showLots ? 'border-primary-300 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300' : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300'}`}>
-              <ShoppingBasket size={13} /> ตะกร้า ({lots.length})
+              <ShoppingBasket size={13} /> {L('ตะกร้า', 'Lots')} ({lots.length})
             </button>
           )}
           <datalist id="quote-ref-list">{quoteList.map(q => <option key={q.Title} value={q.Title}>{q.ClientName || ''}</option>)}</datalist>
@@ -629,16 +629,16 @@ export default function Assets() {
           <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-3">
             <div className="flex items-center gap-2 mb-2">
               <ShoppingBasket size={14} className="text-primary-600" />
-              <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">ตะกร้า (Lot)</p>
-              <span className="text-[11px] text-gray-400 hidden sm:inline">ของที่ซื้อมาใน lot เดียวกัน · ใบรับสินค้า / ใบกำกับ แนบที่ตะกร้าแถวเดียว</span>
+              <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{L('ตะกร้า (Lot)', 'Lots')}</p>
+              <span className="text-[11px] text-gray-400 hidden sm:inline">{L('ของที่ซื้อมาใน lot เดียวกัน · ใบรับสินค้า / ใบกำกับ แนบที่ตะกร้าแถวเดียว', 'Items bought in the same lot · goods receipt / invoice attached once to the lot')}</span>
               {canAdmin && (
                 <Button size="sm" variant="secondary" className="ml-auto" onClick={() => { setLotForm({ ...EMPTY_LOT, LotNo: nextLotNo(lots) }); setLotFiles([]); setShowCreateLot(true) }}>
-                  <Plus size={12} /> ตะกร้าใหม่
+                  <Plus size={12} /> {L('ตะกร้าใหม่', 'New lot')}
                 </Button>
               )}
             </div>
             {lots.length === 0 ? (
-              <p className="text-xs text-gray-400 py-2">ยังไม่มีตะกร้า — สร้างตอนรับของเข้ามาเป็นชุด แล้วแนบใบส่งของไว้ที่ตะกร้า</p>
+              <p className="text-xs text-gray-400 py-2">{L('ยังไม่มีตะกร้า — สร้างตอนรับของเข้ามาเป็นชุด แล้วแนบใบส่งของไว้ที่ตะกร้า', 'No lots yet — create one when receiving a batch, then attach the delivery note to it')}</p>
             ) : (
               <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1">
                 {lots.map(l => {
@@ -653,9 +653,9 @@ export default function Assets() {
                       </div>
                       <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 mt-0.5">{l.Title}</p>
                       <div className="flex items-center gap-2 mt-2 text-[11px] text-gray-500">
-                        <span>{sm.count} ชิ้น</span>
+                        <span>{L(`${sm.count} ชิ้น`, `${sm.count} pcs`)}</span>
                         {(l.TotalCost ?? sm.assetTotal) > 0 && <span>· {(l.TotalCost ?? sm.assetTotal).toLocaleString()}</span>}
-                        <span className={`ml-auto inline-flex items-center gap-0.5 ${nFiles ? 'text-primary-600' : 'text-gray-300'}`} title={nFiles ? `เอกสาร ${nFiles} ไฟล์` : 'ยังไม่มีเอกสารแนบ'}>
+                        <span className={`ml-auto inline-flex items-center gap-0.5 ${nFiles ? 'text-primary-600' : 'text-gray-300'}`} title={nFiles ? L(`เอกสาร ${nFiles} ไฟล์`, `${nFiles} documents`) : L('ยังไม่มีเอกสารแนบ', 'No attachments yet')}>
                           <Paperclip size={10} /> {nFiles}
                         </span>
                       </div>
@@ -788,9 +788,9 @@ export default function Assets() {
                 {a.LotID != null && (() => {
                   const l = lots.find(x => x.id === a.LotID)
                   if (!l) return null
-                  return <div><p className="text-gray-400">🧺 ตะกร้า</p>
+                  return <div><p className="text-gray-400">🧺 {L('ตะกร้า', 'Lot')}</p>
                     <button onClick={() => { setViewAsset(null); setViewLot(l) }} className="text-primary-600 hover:underline text-left truncate block max-w-full">{lotLabel(l)}</button>
-                    {(l.AttachmentFiles?.length ?? 0) > 0 && <p className="text-gray-400 text-[11px]">📎 เอกสาร {l.AttachmentFiles!.length} ไฟล์ที่ตะกร้า</p>}
+                    {(l.AttachmentFiles?.length ?? 0) > 0 && <p className="text-gray-400 text-[11px]">📎 {L(`เอกสาร ${l.AttachmentFiles!.length} ไฟล์ที่ตะกร้า`, `${l.AttachmentFiles!.length} documents on lot`)}</p>}
                   </div>
                 })()}
                 {(a.WarrantyDate || a.ExpiryDate) && (() => {
@@ -802,7 +802,7 @@ export default function Assets() {
                 })()}
                 {a.AppName && <div><p className="text-gray-400">App</p><p>{a.AppName}</p></div>}
                 {a.LicenseType && <div><p className="text-gray-400">License</p><p>{a.LicenseType}</p></div>}
-                {a.Username && canAdmin && <div><p className="text-gray-400">Username</p><p className="font-mono">{a.Username}</p></div>}
+                {a.Username && canAdmin && <div><p className="text-gray-400">{L('ชื่อผู้ใช้', 'Username')}</p><p className="font-mono">{a.Username}</p></div>}
                 {a.Spec && <div className="col-span-2 md:col-span-3"><p className="text-gray-400">Spec</p><p>{a.Spec}</p></div>}
                 {a.PortalID != null && (() => {
                   const por = portals.find(p => p.id === a.PortalID)
@@ -818,7 +818,7 @@ export default function Assets() {
                 {a.MonitorUrl && <div><p className="text-gray-400">📊 Monitor</p><a href={a.MonitorUrl} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline truncate block">{tr('assets.viewStatus')}</a></div>}
                 {a.AccessMethod && (
                   <div className="col-span-2 md:col-span-3">
-                    <p className="text-gray-400">{a.Category === 'Certificate' ? 'URL' : 'Access'}</p>
+                    <p className="text-gray-400">{a.Category === 'Certificate' ? 'URL' : L('การเข้าถึง', 'Access')}</p>
                     <p className="break-all">{a.AccessMethod}</p>
                     {a.Category === 'Certificate' && (() => {
                       const ssl = sslResults[a.id]
@@ -891,7 +891,7 @@ export default function Assets() {
                   {a.Status !== 'Retired' && (
                     <button onClick={() => { writeOffAsset(a.id, a.Title); setViewAsset(null) }} disabled={writingOff === a.id}
                       className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/10 disabled:opacity-50 transition-colors">
-                      <Archive size={12} /> Write Off
+                      <Archive size={12} /> {L('ปลดระวาง', 'Write Off')}
                     </button>
                   )}
                   <button onClick={() => { deleteAsset(a.id, a.Title); setViewAsset(null) }}
@@ -907,14 +907,14 @@ export default function Assets() {
 
       {/* Create Modal */}
       {/* ข้อ 3: นำเข้า Asset จากงานจัดซื้อ (PurchasePro) */}
-      <Modal open={showImport} onClose={() => setShowImport(false)} title="นำเข้า Asset จากงานจัดซื้อ" size="lg">
-        {importing && !importRows.length ? <div className="py-8 text-center text-sm text-gray-400">กำลังดึงข้อมูล...</div> : (
-          importRows.length === 0 ? <div className="py-8 text-center text-sm text-gray-400">ไม่พบงานจัดซื้อที่ระบุเป็น "ทรัพย์สินบริษัท"<br/><span className="text-xs">(ตั้งประเภทการซื้อใน PurchasePro ขั้นที่ 1)</span></div> : (
+      <Modal open={showImport} onClose={() => setShowImport(false)} title={L('นำเข้า Asset จากงานจัดซื้อ', 'Import Assets from purchasing')} size="lg">
+        {importing && !importRows.length ? <div className="py-8 text-center text-sm text-gray-400">{L('กำลังดึงข้อมูล...', 'Loading...')}</div> : (
+          importRows.length === 0 ? <div className="py-8 text-center text-sm text-gray-400">{L('ไม่พบงานจัดซื้อที่ระบุเป็น "ทรัพย์สินบริษัท"', 'No purchases marked as "company asset"')}<br/><span className="text-xs">{L('(ตั้งประเภทการซื้อใน PurchasePro ขั้นที่ 1)', '(set the purchase type in PurchasePro step 1)')}</span></div> : (
           <div className="max-h-[60vh] overflow-y-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-xs text-gray-400 border-b border-gray-100 dark:border-gray-800">
                 <th className="p-2"><input type="checkbox" checked={importRows.every(r => r.sel)} onChange={e => setImportRows(rs => rs.map(r => ({ ...r, sel: e.target.checked })))} /></th>
-                <th className="p-2 text-left">รายการ</th><th className="p-2 text-left">หมวด</th><th className="p-2 text-right">ราคาทุน</th><th className="p-2 text-left">Vendor</th><th className="p-2 text-left">ใบเสนอราคา</th></tr></thead>
+                <th className="p-2 text-left">{L('รายการ', 'Item')}</th><th className="p-2 text-left">{L('หมวด', 'Category')}</th><th className="p-2 text-right">{L('ราคาทุน', 'Cost')}</th><th className="p-2 text-left">Vendor</th><th className="p-2 text-left">{L('ใบเสนอราคา', 'Quotation')}</th></tr></thead>
               <tbody>{importRows.map((r, i) => (
                 <tr key={r.key} className="border-b border-gray-50 dark:border-gray-800/50">
                   <td className="p-2 text-center"><input type="checkbox" checked={r.sel} onChange={e => setImportRows(rs => rs.map((x, j) => j === i ? { ...x, sel: e.target.checked } : x))} /></td>
@@ -927,8 +927,8 @@ export default function Assets() {
           </div>)
         )}
         <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
-          <Button variant="secondary" size="sm" onClick={() => setShowImport(false)}>ยกเลิก</Button>
-          <Button size="sm" disabled={importing || !importRows.some(r => r.sel)} onClick={doImportAssets}>สร้าง Asset ที่เลือก</Button>
+          <Button variant="secondary" size="sm" onClick={() => setShowImport(false)}>{L('ยกเลิก', 'Cancel')}</Button>
+          <Button size="sm" disabled={importing || !importRows.some(r => r.sel)} onClick={doImportAssets}>{L('สร้าง Asset ที่เลือก', 'Create selected Assets')}</Button>
         </div>
       </Modal>
 
@@ -972,11 +972,11 @@ export default function Assets() {
       </Modal>
 
       {/* ตะกร้า: สร้างใหม่ — แนบใบส่งของได้ตั้งแต่ตอนสร้าง */}
-      <Modal open={showCreateLot} onClose={() => setShowCreateLot(false)} title="ตะกร้าใหม่ (Lot)" size="lg">
+      <Modal open={showCreateLot} onClose={() => setShowCreateLot(false)} title={L('ตะกร้าใหม่ (Lot)', 'New lot')} size="lg">
         <form onSubmit={createLot} className="grid grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto pr-1">
           <AssetLotFields f={lotForm} upd={setLot} vendors={vendors} />
           <div className="col-span-2 border-t border-gray-100 dark:border-gray-800 pt-3">
-            <label className={labelClass}>📄 เอกสาร (ใบรับสินค้า · ใบกำกับภาษี · PO)</label>
+            <label className={labelClass}>📄 {L('เอกสาร (ใบรับสินค้า · ใบกำกับภาษี · PO)', 'Documents (goods receipt · tax invoice · PO)')}</label>
             <label className="flex items-center gap-1.5 text-xs text-primary-600 hover:underline cursor-pointer w-fit">
               <Paperclip size={13} /> {tr('attach.upload')}
               <input type="file" multiple className="hidden"
@@ -994,7 +994,7 @@ export default function Assets() {
             )}
           </div>
           <div className="col-span-2">
-            <Button type="submit" disabled={creatingLot} className="w-full justify-center">{creatingLot ? tr('common.saving') : 'สร้างตะกร้า'}</Button>
+            <Button type="submit" disabled={creatingLot} className="w-full justify-center">{creatingLot ? tr('common.saving') : L('สร้างตะกร้า', 'Create lot')}</Button>
           </div>
         </form>
       </Modal>

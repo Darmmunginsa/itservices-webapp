@@ -10,6 +10,7 @@ import { useCanEdit } from '../hooks/useCanEdit'
 import { formatDate, isWarrantyExpiringSoon, daysUntil } from '../utils/dateUtils'
 import type { Vendor } from '../types/vendor'
 import { useT } from '../i18n/useT'
+import { L } from '../i18n/labels'
 
 const EMPTY = {
   Title: '', ContactName: '', Phone: '', Email: '',
@@ -42,7 +43,7 @@ export default function Vendors() {
   function load() {
     setLoading(true)
     spGet<Vendor>('IT_Vendors', undefined, undefined, 'Title asc', 500)
-      .then(setVendors).catch(() => addToast('error', 'โหลด Vendor ไม่ได้')).finally(() => setLoading(false))
+      .then(setVendors).catch(() => addToast('error', L('โหลด Vendor ไม่ได้', 'Failed to load Vendors'))).finally(() => setLoading(false))
   }
   useEffect(() => { load() }, [])
 
@@ -62,16 +63,16 @@ export default function Vendors() {
       SupportScope: form.SupportScope || undefined, Note: form.Note || undefined, PortalURL: form.PortalURL || undefined,
     }
     try {
-      if (editing) { await spUpdate('IT_Vendors', editing.id, payload); addToast('success', 'อัปเดต Vendor แล้ว') }
-      else { await spCreate('IT_Vendors', payload); addToast('success', 'เพิ่ม Vendor แล้ว') }
+      if (editing) { await spUpdate('IT_Vendors', editing.id, payload); addToast('success', L('อัปเดต Vendor แล้ว', 'Vendor updated')) }
+      else { await spCreate('IT_Vendors', payload); addToast('success', L('เพิ่ม Vendor แล้ว', 'Vendor added')) }
       setShowModal(false); load()
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ') } finally { setSaving(false) }
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ', 'Save failed')) } finally { setSaving(false) }
   }
 
   async function remove(v: Vendor) {
-    if (!window.confirm(`ลบ Vendor "${v.Title}"?`)) return
-    try { await spDelete('IT_Vendors', v.id); setVendors(prev => prev.filter(x => x.id !== v.id)); addToast('success', 'ลบแล้ว') }
-    catch { addToast('error', 'ลบไม่สำเร็จ') }
+    if (!window.confirm(L(`ลบ Vendor "${v.Title}"?`, `Delete Vendor "${v.Title}"?`))) return
+    try { await spDelete('IT_Vendors', v.id); setVendors(prev => prev.filter(x => x.id !== v.id)); addToast('success', L('ลบแล้ว', 'Deleted')) }
+    catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   const filtered = vendors.filter(v =>
@@ -83,11 +84,11 @@ export default function Vendors() {
 
   return (
     <div>
-      <Header title="Vendor Contracts" />
+      <Header title={L('สัญญา Vendor', 'Vendor Contracts')} />
       <div className="p-4 md:p-6 space-y-4">
         {expiringCount > 0 && (
           <div className="flex items-center gap-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl px-4 py-3 text-sm text-orange-700 dark:text-orange-300">
-            <AlertTriangle size={16} /> <span>{expiringCount} สัญญาจะหมดอายุภายใน 60 วัน</span>
+            <AlertTriangle size={16} /> <span>{L(`${expiringCount} สัญญาจะหมดอายุภายใน 60 วัน`, `${expiringCount} contracts expire within 60 days`)}</span>
           </div>
         )}
 

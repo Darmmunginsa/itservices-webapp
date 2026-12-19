@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { label } from '../i18n/labels'
+import { L, label } from '../i18n/labels'
 import { Search, Plus, Trash2, Pencil, Building2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Badge } from '../components/common/Badge'
@@ -53,23 +53,23 @@ export default function Contracts() {
       const payload = { Title: form.title, CustomerEmail: form.customerEmail, Phone: form.phone, Company: form.company, Status: form.status }
       if (editing) {
         await spUpdate('HD_Contracts', editing.id, payload)
-        addToast('success', 'อัปเดตข้อมูลลูกค้าแล้ว')
+        addToast('success', L('อัปเดตข้อมูลลูกค้าแล้ว', 'Customer updated'))
       } else {
         await spCreate('HD_Contracts', payload)
-        addToast('success', 'เพิ่มลูกค้าแล้ว')
+        addToast('success', L('เพิ่มลูกค้าแล้ว', 'Customer added'))
       }
       setShowModal(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSaving(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSaving(false) }
   }
 
   async function del(id: number) {
-    if (!window.confirm('ลบลูกค้านี้?')) return
+    if (!window.confirm(L('ลบลูกค้านี้?', 'Delete this customer?'))) return
     try {
       await spDelete('HD_Contracts', id)
       setContracts(prev => prev.filter(c => c.id !== id))
-      addToast('success', 'ลบแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบแล้ว', 'Deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
   }
 
   const filtered = contracts.filter(c =>
@@ -93,7 +93,7 @@ export default function Contracts() {
           <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
             className="flex-1 sm:flex-none px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
             <option value="">{tr('common.allStatus')}</option>
-            {['Active', 'Inactive', 'Expired'].map(s => <option key={s}>{s}</option>)}
+            {['Active', 'Inactive', 'Expired'].map(s => <option key={s} value={s}>{label(s)}</option>)}
           </select>
           {canEdit && <Button size="sm" onClick={openCreate}><Plus size={14} /> {tr('contacts.addCustomer')}</Button>}
         </div>
@@ -149,11 +149,11 @@ export default function Contracts() {
         <form onSubmit={save} className="space-y-4">
           <div><label className={labelClass}>{tr('contacts.contactName')} *</label><input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className={inputClass} /></div>
           <div><label className={labelClass}>{tr('contacts.company')}</label><input value={form.company} onChange={e => setForm(f => ({ ...f, company: e.target.value }))} className={inputClass} /></div>
-          <div><label className={labelClass}>Email *</label><input required type="email" value={form.customerEmail} onChange={e => setForm(f => ({ ...f, customerEmail: e.target.value }))} className={inputClass} /></div>
+          <div><label className={labelClass}>{L('อีเมล', 'Email')} *</label><input required type="email" value={form.customerEmail} onChange={e => setForm(f => ({ ...f, customerEmail: e.target.value }))} className={inputClass} /></div>
           <div><label className={labelClass}>{tr('contacts.phone')}</label><input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} className={inputClass} /></div>
           <div><label className={labelClass}>{tr('assets.statusLabel')}</label>
             <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))} className={inputClass}>
-              {['Active', 'Inactive', 'Expired'].map(s => <option key={s}>{s}</option>)}
+              {['Active', 'Inactive', 'Expired'].map(s => <option key={s} value={s}>{label(s)}</option>)}
             </select>
           </div>
           <Button type="submit" disabled={saving} className="w-full justify-center">{saving ? tr('common.saving') : tr('common.save')}</Button>

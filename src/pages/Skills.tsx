@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { label } from '../i18n/labels'
+import { L, label } from '../i18n/labels'
 import { ExternalLink, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Badge } from '../components/common/Badge'
@@ -83,27 +83,27 @@ export default function Skills() {
     try {
       if (editing) {
         await spUpdate('HD_Skills', editing.id, payload)
-        addToast('success', 'อัปเดต Skill แล้ว')
+        addToast('success', L('อัปเดต Skill แล้ว', 'Skill updated'))
       } else {
         await spCreate('HD_Skills', {
           ...payload,
           Learner: user.displayName,
           LearnerEmail: user.email,
         })
-        addToast('success', 'เพิ่ม Skill แล้ว')
+        addToast('success', L('เพิ่ม Skill แล้ว', 'Skill added'))
       }
       setShowModal(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSaving(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSaving(false) }
   }
 
   async function deleteSkill(id: number) {
-    if (!window.confirm('ลบ Skill นี้?')) return
+    if (!window.confirm(L('ลบ Skill นี้?', 'Delete this Skill?'))) return
     try {
       await spDelete('HD_Skills', id)
       setSkills(prev => prev.filter(s => s.id !== id))
-      addToast('success', 'ลบ Skill แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบ Skill แล้ว', 'Skill deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
   }
 
   const filtered = skills.filter(s =>
@@ -137,7 +137,7 @@ export default function Skills() {
           </select>
           <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
             <option value="">{tr('common.allStatus')}</option>
-            {['Learning', 'Completed', 'Planned'].map(s => <option key={s}>{s}</option>)}
+            {['Learning', 'Completed', 'Planned'].map(s => <option key={s} value={s}>{label(s)}</option>)}
           </select>
           <Button size="sm" onClick={openCreate}><Plus size={14} /> {tr('skills.addSkill')}</Button>
         </div>
@@ -154,7 +154,7 @@ export default function Skills() {
                       <div className="flex gap-1">
                         <button
                           onClick={() => setAttachKey(prev => prev === skill.id ? null : skill.id)}
-                          title="Certificate / ไฟล์แนบ"
+                          title={L('ใบรับรอง / ไฟล์แนบ', 'Certificate / Attachments')}
                           className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${attachKey === skill.id ? 'text-primary-600' : 'text-gray-400'}`}>
                           <Paperclip size={13} />
                         </button>
@@ -175,7 +175,7 @@ export default function Skills() {
                     {resolveUrl(skill.CourseLink) && (
                       <a href={resolveUrl(skill.CourseLink)} target="_blank" rel="noopener noreferrer"
                         className="text-xs text-primary-600 hover:underline flex items-center gap-1 mb-2">
-                        <ExternalLink size={10} /> Course Link
+                        <ExternalLink size={10} /> {L('ลิงก์คอร์ส', 'Course Link')}
                       </a>
                     )}
                     {attachKey === skill.id && (
@@ -195,14 +195,14 @@ export default function Skills() {
             <input required value={form.title} onChange={e => set('title', e.target.value)} className={inputClass} placeholder={tr('skills.skillPlaceholder')} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className={labelClass}>Level</label>
+            <div><label className={labelClass}>{L('ระดับ', 'Level')}</label>
               <select value={form.level} onChange={e => set('level', e.target.value)} className={inputClass}>
                 {['Beginner', 'Intermediate', 'Advanced', 'Expert'].map(l => <option key={l}>{l}</option>)}
               </select>
             </div>
             <div><label className={labelClass}>{tr('assets.statusLabel')}</label>
               <select value={form.status} onChange={e => set('status', e.target.value)} className={inputClass}>
-                {['Learning', 'Completed', 'Planned'].map(s => <option key={s}>{s}</option>)}
+                {['Learning', 'Completed', 'Planned'].map(s => <option key={s} value={s}>{label(s)}</option>)}
               </select>
             </div>
           </div>
@@ -214,7 +214,7 @@ export default function Skills() {
               <input type="date" value={form.endDate} onChange={e => set('endDate', e.target.value)} className={inputClass} />
             </div>
           </div>
-          <div><label className={labelClass}>Course Link (URL)</label>
+          <div><label className={labelClass}>{L('ลิงก์คอร์ส (URL)', 'Course Link (URL)')}</label>
             <input type="url" value={form.courseLink} onChange={e => set('courseLink', e.target.value)} className={inputClass} placeholder="https://..." />
           </div>
           <div><label className={labelClass}>{tr('common.note')}</label>
