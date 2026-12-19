@@ -100,6 +100,18 @@ function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; act
 export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = {}) {
   const { user } = useAppStore()
   const [params, setParams] = useSearchParams()
+  // จำโครงการ / เครื่องมือ / คำค้นไว้ — กดเมนูข้างไปหน้าอื่นแล้วกลับมา (URL ไม่มี ?p=) จะอยู่ที่เดิม
+  useEffect(() => {
+    if (params.get('p') || params.get('tool')) return
+    try {
+      const s = JSON.parse(sessionStorage.getItem('hudState') || '{}') as { p?: string; tool?: string }
+      if (s.p || s.tool) setParams(prev => { const n = new URLSearchParams(prev); if (s.p) n.set('p', s.p); if (s.tool) n.set('tool', s.tool); return n }, { replace: true })
+    } catch { /* ignore */ }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const p = params.get('p'), t = params.get('tool')
+    if (p || t) sessionStorage.setItem('hudState', JSON.stringify({ p: p ?? undefined, tool: t ?? undefined }))
+  }, [params])
   const [projects, setProjects] = useState<Project[]>([])
   const [tasks, setTasks] = useState<T[]>([])
   const [incidents, setIncidents] = useState<I[]>([])
@@ -122,7 +134,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   }
   // ป๊อปอัป (Modal) ลอยนอกพื้นที่ทำงาน — ติดธงที่ body ให้มันใช้ธีม HUD ระหว่างอยู่หน้านี้
   useEffect(() => { document.body.classList.add('hud-on'); return () => document.body.classList.remove('hud-on') }, [])
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(() => sessionStorage.getItem('hudQ') ?? '')
+  useEffect(() => { sessionStorage.setItem('hudQ', q) }, [q])
   // สูงพอดีจอจริง: วัดจากขอบบนของ HUD (แถบประกาศด้านบนมีบ้างไม่มีบ้าง) ถึงล่างสุดของหน้าต่าง
   const [fitH, setFitH] = useState<number | null>(null)
   useEffect(() => {
