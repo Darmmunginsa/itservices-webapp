@@ -3,6 +3,7 @@ import { ToggleLeft, ToggleRight } from 'lucide-react'
 import { spGet, spUpdate } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import type { AgentProfile } from '../../types/common'
+import { L } from '../../i18n/labels'
 
 // ── เลือกว่าใครโชว์ในหน้า "สถานะทีม" — ใช้ทั้งในหน้า Admin และหน้าสถานะทีม (คนที่มีสิทธิ์แก้ไข) ──
 
@@ -23,17 +24,17 @@ export function TeamStatusVisibility() {
     try {
       await spUpdate('HD_AgentProfiles', id, { ShowInTeamStatus: show })
       setList(prev => prev.map(a => a.id === id ? { ...a, ShowInTeamStatus: show } : a))
-      addToast('success', show ? 'แสดงในสถานะทีมแล้ว' : 'ซ่อนจากสถานะทีมแล้ว')
+      addToast('success', show ? L('แสดงในสถานะทีมแล้ว', 'Now shown in team status') : L('ซ่อนจากสถานะทีมแล้ว', 'Hidden from team status'))
     } catch {
-      addToast('error', 'บันทึกไม่สำเร็จ — ตรวจว่ามีคอลัมน์ ShowInTeamStatus (Yes/No) ใน HD_AgentProfiles')
+      addToast('error', L('บันทึกไม่สำเร็จ — ตรวจว่ามีคอลัมน์ ShowInTeamStatus (Yes/No) ใน HD_AgentProfiles', 'Save failed — check that HD_AgentProfiles has a ShowInTeamStatus (Yes/No) column'))
     } finally { setSaving(null) }
   }
 
   return (
     <div>
       <p className="text-xs text-gray-400 mb-3">
-        ปิดสวิตช์เพื่อซ่อนคนนั้นจากรายชื่อและไทม์ไลน์ (เช่น ผู้บริหาร หรือคนที่ไม่ได้อยู่ทีมบริการ)
-        · ต้องมีคอลัมน์ <code>ShowInTeamStatus</code> (Yes/No) ใน HD_AgentProfiles
+        {L('ปิดสวิตช์เพื่อซ่อนคนนั้นจากรายชื่อและไทม์ไลน์ (เช่น ผู้บริหาร หรือคนที่ไม่ได้อยู่ทีมบริการ)', 'Switch off to hide that person from the list and timeline (e.g. executives or people outside the service team)')}
+        {' · '}{L('ต้องมีคอลัมน์', 'Requires the')} <code>ShowInTeamStatus</code> {L('(Yes/No) ใน HD_AgentProfiles', '(Yes/No) column in HD_AgentProfiles')}
       </p>
       <div className="space-y-1.5 max-h-96 overflow-y-auto">
         {list.map(a => {
@@ -46,15 +47,15 @@ export function TeamStatusVisibility() {
                 </p>
                 <p className="text-xs text-gray-400 truncate">{a.EmailText}</p>
               </div>
-              <span className={`text-xs ${shown ? 'text-green-600' : 'text-gray-400'}`}>{shown ? 'แสดง' : 'ซ่อน'}</span>
+              <span className={`text-xs ${shown ? 'text-green-600' : 'text-gray-400'}`}>{shown ? L('แสดง', 'Shown') : L('ซ่อน', 'Hidden')}</span>
               <button onClick={() => toggle(a.id, !shown)} disabled={saving === a.id}
-                title={shown ? 'ซ่อนจากสถานะทีม' : 'แสดงในสถานะทีม'} className="disabled:opacity-50">
+                title={shown ? L('ซ่อนจากสถานะทีม', 'Hide from team status') : L('แสดงในสถานะทีม', 'Show in team status')} className="disabled:opacity-50">
                 {shown ? <ToggleRight size={26} className="text-green-600" /> : <ToggleLeft size={26} className="text-gray-400" />}
               </button>
             </div>
           )
         })}
-        {list.length === 0 && <p className="text-xs text-gray-400 py-3">ยังไม่มีข้อมูลพนักงาน</p>}
+        {list.length === 0 && <p className="text-xs text-gray-400 py-3">{L('ยังไม่มีข้อมูลพนักงาน', 'No staff data yet')}</p>}
       </div>
     </div>
   )

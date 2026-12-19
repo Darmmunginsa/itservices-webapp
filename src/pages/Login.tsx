@@ -2,6 +2,7 @@ import { Shield } from 'lucide-react'
 import { Button } from '../components/common/Button'
 import { useAuth } from '../hooks/useAuth'
 import { useState } from 'react'
+import { L } from '../i18n/labels'
 
 export default function Login() {
   const { login } = useAuth()
@@ -14,7 +15,7 @@ export default function Login() {
     try {
       await login()
     } catch (e) {
-      setError('เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่')
+      setError(L('เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่', 'Sign-in failed. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -28,18 +29,18 @@ export default function Login() {
             <Shield size={28} className="text-white" />
           </div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">iT Services Helpdesk</h1>
-          <p className="text-sm text-gray-500 mb-8">เข้าสู่ระบบด้วย Microsoft Account</p>
+          <p className="text-sm text-gray-500 mb-8">{L('เข้าสู่ระบบด้วย Microsoft Account', 'Sign in with your Microsoft Account')}</p>
           {error && (
             <div className="mb-4 text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg px-4 py-2">
               {error}
             </div>
           )}
           <Button onClick={handleLogin} disabled={loading} className="w-full justify-center" size="lg">
-            {loading ? 'กำลังเข้าสู่ระบบ...' : '🔑 Sign in with Microsoft'}
+            {loading ? L('กำลังเข้าสู่ระบบ...', 'Signing in...') : L('🔑 เข้าสู่ระบบด้วย Microsoft', '🔑 Sign in with Microsoft')}
           </Button>
           <p className="mt-6 text-xs text-gray-400">
-            ระบบนี้ใช้ Microsoft Azure AD Authentication<br />
-            ข้อมูลของคุณถูกจัดเก็บใน SharePoint
+            {L('ระบบนี้ใช้ Microsoft Azure AD Authentication', 'This system uses Microsoft Azure AD Authentication')}<br />
+            {L('ข้อมูลของคุณถูกจัดเก็บใน SharePoint', 'Your data is stored in SharePoint')}
           </p>
         </div>
       </div>

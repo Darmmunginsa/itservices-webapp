@@ -1,5 +1,6 @@
 // สถานะอัตโนมัติจากผังออฟฟิศ — ตรรกะล้วน (ทดสอบได้ ไม่แตะ SharePoint)
 import type { TeamStatusSlot } from '../types/teamStatus'
+import { L, label } from '../i18n/labels'
 
 export const AUTO_NOTE = 'auto:office'
 
@@ -30,7 +31,7 @@ export function leaveSlotsForDay(leaves: LeaveLike[], day: Date): TeamStatusSlot
     if (seen.has(email)) continue                      // ขอลาซ้ำวันเดียวกัน — แสดงครั้งเดียว
     seen.add(email)
     out.push({
-      id: -l.id, Title: `🏖️ ${l.LeaveType || 'ลา'}${l.Status === 'Pending' ? ' (รออนุมัติ)' : ''}`,
+      id: -l.id, Title: `🏖️ ${l.LeaveType ? label(l.LeaveType) : L('ลา', 'Leave')}${l.Status === 'Pending' ? L(' (รออนุมัติ)', ' (pending)') : ''}`,
       UserEmail: email, UserName: '', StatusType: 'Off',
       StartTime: start.toISOString(), EndTime: end.toISOString(), Note: LEAVE_NOTE,
     })

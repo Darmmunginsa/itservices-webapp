@@ -6,6 +6,7 @@
 // ของแต่งรอบโต๊ะเป็นของประดับ — เดินผ่านได้ ไม่ขวางทาง
 // เก็บ 1 แถว/คน ใน HD_OfficeDecor (JSON) — โหลดทั้งทีมทีเดียว ทีมไม่กี่สิบคนเบามาก
 
+import { L } from '../i18n/labels'
 import { tileAt, isWalkable, type OfficeMap, type Pos } from './officeMap'
 
 /** รัศมีจากกลางโต๊ะ = โต๊ะ 3×3 + รอบโต๊ะอีก 2 ช่อง (พื้นที่ 7×7) */
@@ -19,32 +20,32 @@ export interface DecorDef { kind: string; label: string; surface: Surface; group
 
 // แคตตาล็อก — surface บอกว่าวางได้ที่ไหน: desk = บนโต๊ะ(ของตัวเอง) · floor = พื้นรอบโต๊ะ
 export const CATALOG: DecorDef[] = [
-  { kind: 'mug',        label: 'แก้วกาแฟ',      surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'laptop',     label: 'โน้ตบุ๊ก',       surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'dualscreen', label: 'จอคู่',          surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'lamp',       label: 'โคมไฟตั้งโต๊ะ',   surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'photo',      label: 'กรอบรูป',        surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'books',      label: 'กองหนังสือ',     surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'cactus',     label: 'กระบองเพชร',     surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'headphones', label: 'หูฟัง',          surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'trophy',     label: 'ถ้วยรางวัล',     surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'duck',       label: 'เป็ดยาง (debug)', surface: 'desk', group: 'บนโต๊ะ' },
-  { kind: 'sticky',     label: 'โพสต์อิท',       surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'globe',      label: 'ลูกโลก',         surface: 'desk',  group: 'บนโต๊ะ' },
-  { kind: 'monstera',   label: 'ต้นมอนสเตอร่า',  surface: 'floor', group: 'ต้นไม้' },
-  { kind: 'fern',       label: 'เฟิร์น',          surface: 'floor', group: 'ต้นไม้' },
-  { kind: 'snake',      label: 'ลิ้นมังกร',       surface: 'floor', group: 'ต้นไม้' },
-  { kind: 'bookshelf',  label: 'ชั้นหนังสือ',     surface: 'floor', group: 'เฟอร์นิเจอร์' },
-  { kind: 'rug',        label: 'พรมกลม',         surface: 'floor', group: 'เฟอร์นิเจอร์' },
-  { kind: 'guestchair', label: 'เก้าอี้รับแขก',  surface: 'floor', group: 'เฟอร์นิเจอร์' },
-  { kind: 'beanbag',    label: 'บีนแบ็ก',        surface: 'floor', group: 'เฟอร์นิเจอร์' },
-  { kind: 'floorlamp',  label: 'โคมไฟตั้งพื้น',   surface: 'floor', group: 'เฟอร์นิเจอร์' },
-  { kind: 'fridge',     label: 'ตู้เย็นมินิ',     surface: 'floor', group: 'เฟอร์นิเจอร์' },
-  { kind: 'aquarium',   label: 'ตู้ปลา',         surface: 'floor', group: 'ของเล่น' },
-  { kind: 'guitar',     label: 'กีตาร์',         surface: 'floor', group: 'ของเล่น' },
-  { kind: 'cat',        label: 'แมวนอนขด',       surface: 'floor', group: 'ของเล่น' },
-  { kind: 'arcade',     label: 'ตู้เกม',          surface: 'floor', group: 'ของเล่น' },
-  { kind: 'bike',       label: 'จักรยาน',        surface: 'floor', group: 'ของเล่น' },
+  { kind: 'mug',        get label() { return L('แก้วกาแฟ', 'Coffee mug') },      surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'laptop',     get label() { return L('โน้ตบุ๊ก', 'Laptop') },       surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'dualscreen', get label() { return L('จอคู่', 'Dual monitors') },          surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'lamp',       get label() { return L('โคมไฟตั้งโต๊ะ', 'Desk lamp') },   surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'photo',      get label() { return L('กรอบรูป', 'Photo frame') },        surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'books',      get label() { return L('กองหนังสือ', 'Book stack') },     surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'cactus',     get label() { return L('กระบองเพชร', 'Cactus') },     surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'headphones', get label() { return L('หูฟัง', 'Headphones') },          surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'trophy',     get label() { return L('ถ้วยรางวัล', 'Trophy') },     surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'duck',       get label() { return L('เป็ดยาง (debug)', 'Rubber duck (debug)') }, surface: 'desk', group: 'บนโต๊ะ' },
+  { kind: 'sticky',     get label() { return L('โพสต์อิท', 'Sticky notes') },       surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'globe',      get label() { return L('ลูกโลก', 'Globe') },         surface: 'desk',  group: 'บนโต๊ะ' },
+  { kind: 'monstera',   get label() { return L('ต้นมอนสเตอร่า', 'Monstera') },  surface: 'floor', group: 'ต้นไม้' },
+  { kind: 'fern',       get label() { return L('เฟิร์น', 'Fern') },          surface: 'floor', group: 'ต้นไม้' },
+  { kind: 'snake',      get label() { return L('ลิ้นมังกร', 'Snake plant') },       surface: 'floor', group: 'ต้นไม้' },
+  { kind: 'bookshelf',  get label() { return L('ชั้นหนังสือ', 'Bookshelf') },     surface: 'floor', group: 'เฟอร์นิเจอร์' },
+  { kind: 'rug',        get label() { return L('พรมกลม', 'Round rug') },         surface: 'floor', group: 'เฟอร์นิเจอร์' },
+  { kind: 'guestchair', get label() { return L('เก้าอี้รับแขก', 'Guest chair') },  surface: 'floor', group: 'เฟอร์นิเจอร์' },
+  { kind: 'beanbag',    get label() { return L('บีนแบ็ก', 'Beanbag') },        surface: 'floor', group: 'เฟอร์นิเจอร์' },
+  { kind: 'floorlamp',  get label() { return L('โคมไฟตั้งพื้น', 'Floor lamp') },   surface: 'floor', group: 'เฟอร์นิเจอร์' },
+  { kind: 'fridge',     get label() { return L('ตู้เย็นมินิ', 'Mini fridge') },     surface: 'floor', group: 'เฟอร์นิเจอร์' },
+  { kind: 'aquarium',   get label() { return L('ตู้ปลา', 'Aquarium') },         surface: 'floor', group: 'ของเล่น' },
+  { kind: 'guitar',     get label() { return L('กีตาร์', 'Guitar') },         surface: 'floor', group: 'ของเล่น' },
+  { kind: 'cat',        get label() { return L('แมวนอนขด', 'Sleeping cat') },       surface: 'floor', group: 'ของเล่น' },
+  { kind: 'arcade',     get label() { return L('ตู้เกม', 'Arcade machine') },          surface: 'floor', group: 'ของเล่น' },
+  { kind: 'bike',       get label() { return L('จักรยาน', 'Bicycle') },        surface: 'floor', group: 'ของเล่น' },
 ]
 const DEF = new Map(CATALOG.map(d => [d.kind, d]))
 export const defOf = (kind: string): DecorDef | undefined => DEF.get(kind)
@@ -54,15 +55,15 @@ export interface DecorItem { id: string; kind: string; x: number; y: number; rot
 // ── แบบโต๊ะ ──
 export interface DeskStyle { style: string; label: string; hint: string }
 export const DESK_STYLES: DeskStyle[] = [
-  { style: 'classic',   label: 'ไม้คลาสสิก',     hint: 'โต๊ะไม้อบอุ่น เก้าอี้สำนักงาน' },
-  { style: 'white',     label: 'มินิมอลขาว',      hint: 'ท็อปขาว ขาเหล็กบาง จอ all-in-one' },
-  { style: 'standing',  label: 'โต๊ะยืน',         hint: 'ปรับระดับไฟฟ้า มีแผ่นรองยืน' },
-  { style: 'gaming',    label: 'เกมมิ่ง RGB',      hint: 'ไฟ RGB วิ่ง จอโค้ง เก้าอี้เกมมิ่ง' },
-  { style: 'executive', label: 'ผู้บริหาร',        hint: 'ไม้มะฮอกกานีเข้ม เก้าอี้หนัง โคมเขียว' },
-  { style: 'lshape',    label: 'ตัว L',           hint: 'โต๊ะเข้ามุม จอสองจอ' },
-  { style: 'glass',     label: 'กระจก',           hint: 'ท็อปกระจกใส ขาโครเมียม' },
-  { style: 'drafting',  label: 'โต๊ะเขียนแบบ',     hint: 'ท็อปเอียง กระดาษแบบ เก้าอี้สูง' },
-  { style: 'cafe',      label: 'โต๊ะกลมคาเฟ่',     hint: 'แนวฟรีแลนซ์ โน้ตบุ๊ก + กาแฟ' },
+  { style: 'classic',   get label() { return L('ไม้คลาสสิก', 'Classic wood') },     get hint() { return L('โต๊ะไม้อบอุ่น เก้าอี้สำนักงาน', 'Warm wood desk, office chair') } },
+  { style: 'white',     get label() { return L('มินิมอลขาว', 'Minimal white') },      get hint() { return L('ท็อปขาว ขาเหล็กบาง จอ all-in-one', 'White top, slim steel legs, all-in-one') } },
+  { style: 'standing',  get label() { return L('โต๊ะยืน', 'Standing desk') },         get hint() { return L('ปรับระดับไฟฟ้า มีแผ่นรองยืน', 'Electric height, standing mat') } },
+  { style: 'gaming',    get label() { return L('เกมมิ่ง RGB', 'RGB gaming') },      get hint() { return L('ไฟ RGB วิ่ง จอโค้ง เก้าอี้เกมมิ่ง', 'RGB lights, curved screen, gaming chair') } },
+  { style: 'executive', get label() { return L('ผู้บริหาร', 'Executive') },        get hint() { return L('ไม้มะฮอกกานีเข้ม เก้าอี้หนัง โคมเขียว', 'Dark mahogany, leather chair, green lamp') } },
+  { style: 'lshape',    get label() { return L('ตัว L', 'L-shaped') },           get hint() { return L('โต๊ะเข้ามุม จอสองจอ', 'Corner desk, two monitors') } },
+  { style: 'glass',     get label() { return L('กระจก', 'Glass') },           get hint() { return L('ท็อปกระจกใส ขาโครเมียม', 'Clear glass top, chrome legs') } },
+  { style: 'drafting',  get label() { return L('โต๊ะเขียนแบบ', 'Drafting table') },     get hint() { return L('ท็อปเอียง กระดาษแบบ เก้าอี้สูง', 'Tilted top, blueprints, tall stool') } },
+  { style: 'cafe',      get label() { return L('โต๊ะกลมคาเฟ่', 'Café table') },     get hint() { return L('แนวฟรีแลนซ์ โน้ตบุ๊ก + กาแฟ', 'Freelancer vibe, laptop + coffee') } },
 ]
 const STYLE_SET = new Set(DESK_STYLES.map(d => d.style))
 
@@ -73,7 +74,7 @@ export type PetKind = 'dog' | 'cat' | 'rabbit'
 export interface Pet { kind: PetKind; follow: boolean }
 export const PET_KINDS: { kind: PetKind; label: string }[] = [
   // แมวเอาออกจากตัวเลือกแล้ว (เคยเลือกไว้ = ไม่แสดง) — โค้ดโมเดลยังเก็บไว้
-  { kind: 'dog', label: 'หมา' }, { kind: 'rabbit', label: 'กระต่าย' },
+  { kind: 'dog', get label() { return L('หมา', 'Dog') } }, { kind: 'rabbit', get label() { return L('กระต่าย', 'Rabbit') } },
 ]
 const PET_SET = new Set<string>(PET_KINDS.map(p => p.kind))
 
@@ -206,17 +207,17 @@ export function canPlaceDesk(m: OfficeMap, mine: MyDecor, others: OthersDecor[],
   const zone = tileAt(m, at.x, at.y)
   const fp = deskFootprint(at)
   if (!DESK_FLOORS.has(zone) || fp.some(p => tileAt(m, p.x, p.y) !== zone)) {
-    return { ok: false, reason: 'โต๊ะกิน 3×3 ช่อง — ทั้ง 9 ช่องต้องอยู่บนพื้นโซนเดียวกัน (โซนโต๊ะทำงาน หรือห้องโฟกัส) ไม่ทับกำแพง/เฟอร์นิเจอร์' }
+    return { ok: false, reason: L('โต๊ะกิน 3×3 ช่อง — ทั้ง 9 ช่องต้องอยู่บนพื้นโซนเดียวกัน (โซนโต๊ะทำงาน หรือห้องโฟกัส) ไม่ทับกำแพง/เฟอร์นิเจอร์', 'A desk takes 3×3 tiles — all 9 must be on one floor zone (work area or focus room), not over walls/furniture') }
   }
-  if (others.some(o => o.decor.desk && dist(o.decor.desk, at) < DESK_GAP)) return { ok: false, reason: 'ชิดโต๊ะคนอื่นเกินไป — ต้องเว้นทางเดินอย่างน้อย 1 ช่อง' }
+  if (others.some(o => o.decor.desk && dist(o.decor.desk, at) < DESK_GAP)) return { ok: false, reason: L('ชิดโต๊ะคนอื่นเกินไป — ต้องเว้นทางเดินอย่างน้อย 1 ช่อง', 'Too close to another desk — leave at least 1 tile of walkway') }
   const fpSet = new Set(fp.map(k))
-  if (others.some(o => o.decor.items.some(i => fpSet.has(k(i))))) return { ok: false, reason: 'ทับของแต่งของคนอื่น' }
-  if (mine.items.some(i => defOf(i.kind)?.surface === 'floor' && fpSet.has(k(i)))) return { ok: false, reason: 'มีของแต่งของคุณวางอยู่ตรงนั้น — ย้ายออกก่อน' }
+  if (others.some(o => o.decor.items.some(i => fpSet.has(k(i))))) return { ok: false, reason: L('ทับของแต่งของคนอื่น', 'Overlaps someone else\'s decor') }
+  if (mine.items.some(i => defOf(i.kind)?.surface === 'floor' && fpSet.has(k(i)))) return { ok: false, reason: L('มีของแต่งของคุณวางอยู่ตรงนั้น — ย้ายออกก่อน', 'Your decor is there — move it first') }
   // ห้ามปิดทาง: นับพื้นที่ที่ต่อถึงกันก่อน/หลังวาง
   const before = blockedTiles(others.map(o => o.decor.desk))
   const after = new Set(before)
   for (const p of deskSurface({ ...at, rot })) after.add(k(p))
-  if (walkComponents(m, after) > walkComponents(m, before)) return { ok: false, reason: 'วางตรงนี้จะปิดทางเดิน จนบางส่วนของออฟฟิศเดินไปไม่ถึง' }
+  if (walkComponents(m, after) > walkComponents(m, before)) return { ok: false, reason: L('วางตรงนี้จะปิดทางเดิน จนบางส่วนของออฟฟิศเดินไปไม่ถึง', 'This would block the walkway and cut off part of the office') }
   return { ok: true }
 }
 
@@ -230,23 +231,23 @@ export function deskSpots(m: OfficeMap, mine: MyDecor, others: OthersDecor[]): P
 /** วางของชิ้นนี้ที่ช่องนี้ได้ไหม (มุมมองของฉัน) */
 export function canPlace(m: OfficeMap, mine: MyDecor, others: OthersDecor[], kind: string, at: Pos, ignoreId?: string): PlaceCheck {
   const def = defOf(kind)
-  if (!def) return { ok: false, reason: 'ไม่รู้จักของชิ้นนี้' }
-  if (!mine.desk) return { ok: false, reason: 'วางโต๊ะก่อน แล้วค่อยแต่งรอบโต๊ะ' }
-  if (dist(mine.desk, at) > DECOR_RADIUS) return { ok: false, reason: `วางได้เฉพาะรอบโต๊ะตัวเอง (${DECOR_RADIUS - 1} ช่องรอบโต๊ะ)` }
+  if (!def) return { ok: false, reason: L('ไม่รู้จักของชิ้นนี้', 'Unknown item') }
+  if (!mine.desk) return { ok: false, reason: L('วางโต๊ะก่อน แล้วค่อยแต่งรอบโต๊ะ', 'Place your desk first, then decorate around it') }
+  if (dist(mine.desk, at) > DECOR_RADIUS) return { ok: false, reason: L(`วางได้เฉพาะรอบโต๊ะตัวเอง (${DECOR_RADIUS - 1} ช่องรอบโต๊ะ)`, `Only around your own desk (${DECOR_RADIUS - 1} tiles around it)`) }
   const here = mine.items.filter(i => i.id !== ignoreId && i.x === at.x && i.y === at.y)
   if (def.surface === 'desk') {
-    if (!deskItemSlots(mine.desk).some(p => p.x === at.x && p.y === at.y)) return { ok: false, reason: `${def.label} วางได้ที่มุมโต๊ะของคุณ (${DESK_ITEM_SLOTS} จุด)` }
-    if (here.length) return { ok: false, reason: 'มุมโต๊ะนี้มีของอยู่แล้ว' }
+    if (!deskItemSlots(mine.desk).some(p => p.x === at.x && p.y === at.y)) return { ok: false, reason: L(`${def.label} วางได้ที่มุมโต๊ะของคุณ (${DESK_ITEM_SLOTS} จุด)`, `${def.label} goes on your desk corners (${DESK_ITEM_SLOTS} spots)`) }
+    if (here.length) return { ok: false, reason: L('มุมโต๊ะนี้มีของอยู่แล้ว', 'This desk corner is already taken') }
   } else {
-    if (deskFootprint(mine.desk).some(p => p.x === at.x && p.y === at.y)) return { ok: false, reason: `${def.label} วางบนพื้นรอบโต๊ะ ไม่ใช่บนโต๊ะ / ที่นั่ง` }
-    if (!isWalkable(m, at.x, at.y)) return { ok: false, reason: `${def.label} ต้องวางบนพื้น` }
+    if (deskFootprint(mine.desk).some(p => p.x === at.x && p.y === at.y)) return { ok: false, reason: L(`${def.label} วางบนพื้นรอบโต๊ะ ไม่ใช่บนโต๊ะ / ที่นั่ง`, `${def.label} goes on the floor around the desk, not on the desk/seat`) }
+    if (!isWalkable(m, at.x, at.y)) return { ok: false, reason: L(`${def.label} ต้องวางบนพื้น`, `${def.label} must go on the floor`) }
     // อยู่โซนเดียวกับโต๊ะเท่านั้น — รัศมีเลยกำแพงไปถึงห้องประชุม/มุมกาแฟ ซึ่งเป็นพื้นที่ส่วนกลาง
-    if (tileAt(m, at.x, at.y) !== tileAt(m, mine.desk.x, mine.desk.y)) return { ok: false, reason: 'วางได้เฉพาะในโซนเดียวกับโต๊ะ — ห้องประชุม/มุมกาแฟเป็นพื้นที่ส่วนกลาง' }
-    if (here.length) return { ok: false, reason: 'ช่องนี้มีของอยู่แล้ว' }
+    if (tileAt(m, at.x, at.y) !== tileAt(m, mine.desk.x, mine.desk.y)) return { ok: false, reason: L('วางได้เฉพาะในโซนเดียวกับโต๊ะ — ห้องประชุม/มุมกาแฟเป็นพื้นที่ส่วนกลาง', 'Only in the same zone as your desk — meeting room/coffee corner are shared') }
+    if (here.length) return { ok: false, reason: L('ช่องนี้มีของอยู่แล้ว', 'This tile is already taken') }
   }
-  if (others.some(o => o.decor.items.some(i => i.x === at.x && i.y === at.y))) return { ok: false, reason: 'ช่องนี้เป็นของแต่งของคนอื่น' }
-  if (others.some(o => o.decor.desk && deskFootprint(o.decor.desk).some(p => p.x === at.x && p.y === at.y))) return { ok: false, reason: 'โต๊ะของคนอื่น' }
-  if (!ignoreId && mine.items.length >= MAX_ITEMS) return { ok: false, reason: `แต่งได้สูงสุด ${MAX_ITEMS} ชิ้น` }
+  if (others.some(o => o.decor.items.some(i => i.x === at.x && i.y === at.y))) return { ok: false, reason: L('ช่องนี้เป็นของแต่งของคนอื่น', 'This tile has someone else\'s decor') }
+  if (others.some(o => o.decor.desk && deskFootprint(o.decor.desk).some(p => p.x === at.x && p.y === at.y))) return { ok: false, reason: L('โต๊ะของคนอื่น', 'Someone else\'s desk') }
+  if (!ignoreId && mine.items.length >= MAX_ITEMS) return { ok: false, reason: L(`แต่งได้สูงสุด ${MAX_ITEMS} ชิ้น`, `Up to ${MAX_ITEMS} items`) }
   return { ok: true }
 }
 
@@ -303,7 +304,7 @@ export const setDeskStyle = (mine: MyDecor, style: string): MyDecor =>
  * ทิศใหม่อาจไปปิดทางเดิน (ตัวโต๊ะย้ายแถว) → ปฏิเสธพร้อมเหตุผล
  */
 export function rotateDesk(m: OfficeMap, mine: MyDecor, others: OthersDecor[]): { decor: MyDecor } | { error: string } {
-  if (!mine.desk) return { error: 'ยังไม่มีโต๊ะ' }
+  if (!mine.desk) return { error: L('ยังไม่มีโต๊ะ', 'No desk yet') }
   const d = mine.desk
   const rot = ((d.rot + 90) % 360) as Rot
   const c = canPlaceDesk(m, { ...mine, items: mine.items.filter(i => !deskFootprint(d).some(p => p.x === i.x && p.y === i.y)) }, others, d, rot)

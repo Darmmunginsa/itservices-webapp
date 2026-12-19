@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { L } from '../i18n/labels'
 import type { OfficeMap, Pos } from '../utils/officeMap'
 import { peersToConnect, volumeFor, isCaller, claimBeats, type VoiceClaim } from '../utils/voiceProximity'
 import { sendSignal, takeSignals } from '../services/voiceSignal'
@@ -203,7 +204,7 @@ export function useOfficeVoice({ map, meEmail, mePos, others, onError, onMicChan
       const privEmail = priv ? priv.toLowerCase() : null
       // 1. ข้อความแนะนำตัวที่ส่งถึงฉัน
       const inbox = await takeSignals(me).catch(() => null)
-      if (inbox === null) err('ต่อสายเสียงไม่ได้ — ตรวจว่ามี list HD_OfficeSignal (ดู docs/Team-Status.md)')
+      if (inbox === null) err(L('ต่อสายเสียงไม่ได้ — ตรวจว่ามี list HD_OfficeSignal (ดู docs/Team-Status.md)', 'Can\'t connect voice — check the HD_OfficeSignal list exists (see docs/Team-Status.md)'))
       for (const s of inbox ?? []) {
         const from = s.FromEmail.toLowerCase()
         try {
@@ -240,7 +241,7 @@ export function useOfficeVoice({ map, meEmail, mePos, others, onError, onMicChan
         if ((p.state !== 'connected' && age > CONNECT_TIMEOUT) || p.state === 'failed') {
           closePeer(email, false)
           failedUntil.current.set(email, now + RETRY_AFTER)
-          err(`ต่อเสียงกับ ${email.split('@')[0]} ไม่ติด — เครือข่ายอาจบล็อกการเชื่อมต่อตรง ลองโทรผ่าน Teams แทน`)
+          err(L(`ต่อเสียงกับ ${email.split('@')[0]} ไม่ติด — เครือข่ายอาจบล็อกการเชื่อมต่อตรง ลองโทรผ่าน Teams แทน`, `Couldn't connect voice with ${email.split('@')[0]} — the network may block direct connections, try Teams instead`))
           continue
         }
         const o = os.find(x => x.email.toLowerCase() === email)
@@ -275,7 +276,7 @@ export function useOfficeVoice({ map, meEmail, mePos, others, onError, onMicChan
   const canShare = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia
 
   const startShare = useCallback(async () => {
-    if (!canShare) { onError('เบราว์เซอร์นี้แชร์หน้าจอไม่ได้ (มือถือส่วนใหญ่ไม่รองรับ)'); return }
+    if (!canShare) { onError(L('เบราว์เซอร์นี้แชร์หน้าจอไม่ได้ (มือถือส่วนใหญ่ไม่รองรับ)', 'This browser can\'t share the screen (most phones don\'t support it)')); return }
     try {
       const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: SCREEN_FPS }, audio: false })
       const vt = s.getVideoTracks()[0]
@@ -306,7 +307,7 @@ export function useOfficeVoice({ map, meEmail, mePos, others, onError, onMicChan
 
   /** auto = เปิดเองตอนรับสายส่วนตัว (ไม่ได้กด) — ยอมให้หน้าต่างที่ผู้ใช้กดเอง/กำลังใช้อยู่ */
   const start = useCallback(async (opts?: { muted?: boolean; auto?: boolean }) => {
-    if (!navigator.mediaDevices?.getUserMedia) { onError('เบราว์เซอร์นี้ใช้ไมค์ไม่ได้ (ต้องเปิดผ่าน https)'); return }
+    if (!navigator.mediaDevices?.getUserMedia) { onError(L('เบราว์เซอร์นี้ใช้ไมค์ไม่ได้ (ต้องเปิดผ่าน https)', 'This browser can\'t use the mic (requires https)')); return }
     const claim: VoiceClaim = { id: WIN_ID, ts: Date.now(), prio: opts?.auto ? (document.hasFocus() ? 1 : 0) : 2 }
     myClaim.current = claim
     try { chan.current?.postMessage({ type: 'take', claim }) } catch { /* ปิดไปแล้ว */ }
@@ -328,7 +329,7 @@ export function useOfficeVoice({ map, meEmail, mePos, others, onError, onMicChan
       setMicOn(true)
       onMicChange(true)
     } catch {
-      onError('เปิดไมค์ไม่ได้ — อนุญาตไมโครโฟนให้เว็บนี้ที่ไอคอนกุญแจหน้า URL')
+      onError(L('เปิดไมค์ไม่ได้ — อนุญาตไมโครโฟนให้เว็บนี้ที่ไอคอนกุญแจหน้า URL', 'Can\'t turn on the mic — allow microphone access via the lock icon next to the URL'))
     }
   }, [onError, onMicChange])
 

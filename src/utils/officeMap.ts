@@ -5,6 +5,7 @@
 //
 // ตรรกะล้วน ทดสอบได้: เดินทะลุกำแพง / โซนผิด = คน "หาย" หรือสถานะเพี้ยนทั้งทีม
 
+import { L } from '../i18n/labels'
 import type { StatusType } from '../types/teamStatus'
 
 /**
@@ -71,7 +72,7 @@ export const ZONE_STATUS: Record<Zone, StatusType | null> = {
 }
 
 export const ZONE_LABEL: Record<Zone, string> = {
-  desk: 'โต๊ะทำงาน', meeting: 'ห้องประชุม', focus: 'ห้องโฟกัส', cafe: 'มุมกาแฟ', site: 'ออกไซต์', garden: 'สวน',
+  get desk() { return L('โต๊ะทำงาน', 'Desk area') }, get meeting() { return L('ห้องประชุม', 'Meeting room') }, get focus() { return L('ห้องโฟกัส', 'Focus room') }, get cafe() { return L('มุมกาแฟ', 'Coffee corner') }, get site() { return L('ออกไซต์', 'On site') }, get garden() { return L('สวน', 'Garden') },
 }
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
@@ -164,31 +165,31 @@ export function findPath(m: OfficeMap, from: Pos, to: Pos): Pos[] {
 // ── ตัวแก้ผังออฟฟิศ (Admin) ──
 export interface TileDef { ch: string; label: string; walkable: boolean; hint: string; group?: 'พื้น/ห้อง' | 'ต้นไม้' | 'สวน' | 'เฟอร์นิเจอร์' }
 export const TILE_PALETTE: TileDef[] = [
-  { ch: '.', label: 'พื้นโต๊ะทำงาน', walkable: true,  hint: 'โซนว่าง — จุดเกิดของคนใหม่' },
-  { ch: '#', label: 'กำแพง',        walkable: false, hint: 'เดินไม่ได้ กั้นห้อง' },
-  { ch: 'M', label: 'ห้องประชุม',    walkable: true,  hint: 'เข้าแล้วสถานะ = ประชุม' },
-  { ch: 'F', label: 'ห้องโฟกัส',     walkable: true,  hint: 'เข้าแล้วสถานะ = ไม่ว่าง' },
-  { ch: 'C', label: 'มุมกาแฟ',       walkable: true,  hint: 'เข้าแล้วสถานะ = พัก' },
-  { ch: 'S', label: 'โซนไซต์',       walkable: true,  hint: 'เข้าแล้วสถานะ = ออกไซต์' },
-  { ch: 'E', label: 'ประตูออก',      walkable: true,  hint: 'เหมือนโซนไซต์ แต่มีรูปประตู' },
-  { ch: 'd', label: 'โต๊ะ + คอม',     walkable: false, hint: 'เฟอร์นิเจอร์ (เดินไม่ได้)' },
-  { ch: 'T', label: 'โต๊ะประชุม',    walkable: false, hint: 'เฟอร์นิเจอร์ (เดินไม่ได้)' },
-  { ch: 'P', label: 'มอนสเตอร่า',    walkable: false, hint: 'ต้นไม้ — ใบใหญ่ฉีกแฉก พุ่มกว้าง' },
-  { ch: 'G', label: 'ปาล์ม',         walkable: false, hint: 'ต้นไม้ — ลำต้นสูง ทางใบแผ่' },
-  { ch: 'Y', label: 'ไผ่',           walkable: false, hint: 'ต้นไม้ — หลายลำ ใบเรียวไหวลม' },
-  { ch: 'L', label: 'ไทรใบสัก',      walkable: false, hint: 'ต้นไม้ — ใบใหญ่ซ้อนเป็นชั้น' },
-  { ch: 'R', label: 'เฟื่องฟ้า',      walkable: false, hint: 'ต้นไม้ — พุ่มกลม ดอกชมพูเต็มต้น' },
-  { ch: 'U', label: 'กระบองเพชรยักษ์', walkable: false, hint: 'ต้นไม้ — ลำสูงมีแขน' },
-  { ch: 'Z', label: 'บอนไซ',         walkable: false, hint: 'ต้นไม้ — ลำต้นบิด พุ่มเป็นแพ' },
-  { ch: 'N', label: 'สน',            walkable: false, hint: 'ต้นไม้ — ชั้นใบสามเหลี่ยม' },
-  { ch: 'J', label: 'ลีลาวดี',        walkable: false, hint: 'ต้นไม้ — กิ่งอวบ ดอกขาวเหลือง' },
-  { ch: 'K', label: 'เครื่องกาแฟ',   walkable: false, hint: 'ตกแต่ง (เดินไม่ได้)' },
-  { ch: 'W', label: 'ไวท์บอร์ด',     walkable: false, hint: 'ตกแต่ง (เดินไม่ได้)' },
-  { ch: 'g', label: 'หญ้า',          walkable: true,  hint: 'สนามหญ้าเขียว — เดินเข้าแล้วสถานะ = พัก (โซนสวน)', group: 'สวน' },
-  { ch: 'p', label: 'ทางเดินหิน',     walkable: true,  hint: 'แผ่นหินบนหญ้า (โซนสวน)', group: 'สวน' },
-  { ch: 'w', label: 'บ่อน้ำ',         walkable: false, hint: 'น้ำกระเพื่อม มีปลา — ขอบบ่อต่อกันเอง', group: 'สวน' },
-  { ch: 'f', label: 'แปลงดอกไม้',     walkable: false, hint: 'ดอกไม้หลากสี', group: 'สวน' },
-  { ch: 'h', label: 'รั้วพุ่มไม้',      walkable: false, hint: 'พุ่มไม้ตัดแต่ง ต่อกันเป็นแนวรั้ว', group: 'สวน' },
+  { ch: '.', get label() { return L('พื้นโต๊ะทำงาน', 'Desk floor') }, walkable: true,  get hint() { return L('โซนว่าง — จุดเกิดของคนใหม่', 'Free zone — spawn point for newcomers') } },
+  { ch: '#', get label() { return L('กำแพง', 'Wall') },        walkable: false, get hint() { return L('เดินไม่ได้ กั้นห้อง', 'Not walkable, divides rooms') } },
+  { ch: 'M', get label() { return L('ห้องประชุม', 'Meeting room') },    walkable: true,  get hint() { return L('เข้าแล้วสถานะ = ประชุม', 'Entering sets status = Meeting') } },
+  { ch: 'F', get label() { return L('ห้องโฟกัส', 'Focus room') },     walkable: true,  get hint() { return L('เข้าแล้วสถานะ = ไม่ว่าง', 'Entering sets status = Busy') } },
+  { ch: 'C', get label() { return L('มุมกาแฟ', 'Coffee corner') },       walkable: true,  get hint() { return L('เข้าแล้วสถานะ = พัก', 'Entering sets status = Break') } },
+  { ch: 'S', get label() { return L('โซนไซต์', 'Site zone') },       walkable: true,  get hint() { return L('เข้าแล้วสถานะ = ออกไซต์', 'Entering sets status = On site') } },
+  { ch: 'E', get label() { return L('ประตูออก', 'Exit door') },      walkable: true,  get hint() { return L('เหมือนโซนไซต์ แต่มีรูปประตู', 'Like site zone, but drawn as a door') } },
+  { ch: 'd', get label() { return L('โต๊ะ + คอม', 'Desk + PC') },     walkable: false, get hint() { return L('เฟอร์นิเจอร์ (เดินไม่ได้)', 'Furniture (not walkable)') } },
+  { ch: 'T', get label() { return L('โต๊ะประชุม', 'Meeting table') },    walkable: false, get hint() { return L('เฟอร์นิเจอร์ (เดินไม่ได้)', 'Furniture (not walkable)') } },
+  { ch: 'P', get label() { return L('มอนสเตอร่า', 'Monstera') },    walkable: false, get hint() { return L('ต้นไม้ — ใบใหญ่ฉีกแฉก พุ่มกว้าง', 'Plant — big split leaves, wide bush') } },
+  { ch: 'G', get label() { return L('ปาล์ม', 'Palm') },         walkable: false, get hint() { return L('ต้นไม้ — ลำต้นสูง ทางใบแผ่', 'Plant — tall trunk, spreading fronds') } },
+  { ch: 'Y', get label() { return L('ไผ่', 'Bamboo') },           walkable: false, get hint() { return L('ต้นไม้ — หลายลำ ใบเรียวไหวลม', 'Plant — many stalks, slender swaying leaves') } },
+  { ch: 'L', get label() { return L('ไทรใบสัก', 'Fiddle-leaf fig') },      walkable: false, get hint() { return L('ต้นไม้ — ใบใหญ่ซ้อนเป็นชั้น', 'Plant — large layered leaves') } },
+  { ch: 'R', get label() { return L('เฟื่องฟ้า', 'Bougainvillea') },      walkable: false, get hint() { return L('ต้นไม้ — พุ่มกลม ดอกชมพูเต็มต้น', 'Plant — round bush full of pink flowers') } },
+  { ch: 'U', get label() { return L('กระบองเพชรยักษ์', 'Giant cactus') }, walkable: false, get hint() { return L('ต้นไม้ — ลำสูงมีแขน', 'Plant — tall with arms') } },
+  { ch: 'Z', get label() { return L('บอนไซ', 'Bonsai') },         walkable: false, get hint() { return L('ต้นไม้ — ลำต้นบิด พุ่มเป็นแพ', 'Plant — twisted trunk, flat canopy') } },
+  { ch: 'N', get label() { return L('สน', 'Pine') },            walkable: false, get hint() { return L('ต้นไม้ — ชั้นใบสามเหลี่ยม', 'Plant — triangular tiers') } },
+  { ch: 'J', get label() { return L('ลีลาวดี', 'Frangipani') },        walkable: false, get hint() { return L('ต้นไม้ — กิ่งอวบ ดอกขาวเหลือง', 'Plant — thick branches, white-yellow flowers') } },
+  { ch: 'K', get label() { return L('เครื่องกาแฟ', 'Coffee machine') },   walkable: false, get hint() { return L('ตกแต่ง (เดินไม่ได้)', 'Decoration (not walkable)') } },
+  { ch: 'W', get label() { return L('ไวท์บอร์ด', 'Whiteboard') },     walkable: false, get hint() { return L('ตกแต่ง (เดินไม่ได้)', 'Decoration (not walkable)') } },
+  { ch: 'g', get label() { return L('หญ้า', 'Grass') },          walkable: true,  get hint() { return L('สนามหญ้าเขียว — เดินเข้าแล้วสถานะ = พัก (โซนสวน)', 'Green lawn — entering sets status = Break (garden)') }, group: 'สวน' },
+  { ch: 'p', get label() { return L('ทางเดินหิน', 'Stone path') },     walkable: true,  get hint() { return L('แผ่นหินบนหญ้า (โซนสวน)', 'Stepping stones on grass (garden)') }, group: 'สวน' },
+  { ch: 'w', get label() { return L('บ่อน้ำ', 'Pond') },         walkable: false, get hint() { return L('น้ำกระเพื่อม มีปลา — ขอบบ่อต่อกันเอง', 'Rippling water with fish — edges auto-join') }, group: 'สวน' },
+  { ch: 'f', get label() { return L('แปลงดอกไม้', 'Flower bed') },     walkable: false, get hint() { return L('ดอกไม้หลากสี', 'Colorful flowers') }, group: 'สวน' },
+  { ch: 'h', get label() { return L('รั้วพุ่มไม้', 'Hedge') },      walkable: false, get hint() { return L('พุ่มไม้ตัดแต่ง ต่อกันเป็นแนวรั้ว', 'Trimmed bushes forming a hedge line') }, group: 'สวน' },
 ]
 const KNOWN_TILES = new Set(TILE_PALETTE.map(t => t.ch))
 
@@ -232,26 +233,26 @@ export function maskRows(rows: string[], blocked: Set<string>): string[] {
 
 export function validateMap(rows: string[], blocked: Set<string> = new Set()): MapIssue[] {
   const out: MapIssue[] = []
-  if (rows.length < MAP_MIN) out.push({ level: 'error', text: `สูงอย่างน้อย ${MAP_MIN} แถว` })
+  if (rows.length < MAP_MIN) out.push({ level: 'error', text: L(`สูงอย่างน้อย ${MAP_MIN} แถว`, `At least ${MAP_MIN} rows tall`) })
   const w = rows[0]?.length ?? 0
-  if (w < MAP_MIN) out.push({ level: 'error', text: `กว้างอย่างน้อย ${MAP_MIN} ช่อง` })
-  if (rows.some(r => r.length !== w)) out.push({ level: 'error', text: 'ทุกแถวต้องยาวเท่ากัน' })
+  if (w < MAP_MIN) out.push({ level: 'error', text: L(`กว้างอย่างน้อย ${MAP_MIN} ช่อง`, `At least ${MAP_MIN} tiles wide`) })
+  if (rows.some(r => r.length !== w)) out.push({ level: 'error', text: L('ทุกแถวต้องยาวเท่ากัน', 'All rows must be the same length') })
   const unknown = new Set<string>()
   for (const r of rows) for (const ch of r) if (!KNOWN_TILES.has(ch)) unknown.add(ch)
-  if (unknown.size) out.push({ level: 'error', text: `มีตัวอักษรที่ไม่รู้จัก: ${[...unknown].join(' ')}` })
+  if (unknown.size) out.push({ level: 'error', text: L(`มีตัวอักษรที่ไม่รู้จัก: ${[...unknown].join(' ')}`, `Unknown characters: ${[...unknown].join(' ')}`) })
   if (out.some(i => i.level === 'error')) return out
 
   // สิ่งของชิ้นใหญ่ (น้ำตก ศาลา ...) ขวางทางเหมือนเฟอร์นิเจอร์ — ตรวจทางเดินบนผังที่มีของวางแล้ว
   const m = parseMap(maskRows(rows, blocked))
   const border = [...Array(m.width).keys()].every(x => tileAt(m, x, 0) === '#' && tileAt(m, x, m.height - 1) === '#')
     && [...Array(m.height).keys()].every(y => tileAt(m, 0, y) === '#' && tileAt(m, m.width - 1, y) === '#')
-  if (!border) out.push({ level: 'error', text: 'ขอบนอกสุดต้องเป็นกำแพงทั้งหมด' })
+  if (!border) out.push({ level: 'error', text: L('ขอบนอกสุดต้องเป็นกำแพงทั้งหมด', 'The outer border must be all walls') })
   let spawns = 0, walkable = 0
   for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
     if (tileAt(m, x, y) === '.') spawns++
     if (isWalkable(m, x, y)) walkable++
   }
-  if (!spawns) out.push({ level: 'error', text: 'ต้องมีพื้นโต๊ะทำงาน (.) อย่างน้อย 1 ช่อง — เป็นจุดเกิด' })
+  if (!spawns) out.push({ level: 'error', text: L('ต้องมีพื้นโต๊ะทำงาน (.) อย่างน้อย 1 ช่อง — เป็นจุดเกิด', 'Need at least 1 desk floor tile (.) — it is the spawn point') })
   if (out.some(i => i.level === 'error')) return out
 
   // ช่องเดินได้ที่ไปไม่ถึงจากจุดเกิด = ห้องที่ถูกกำแพงล้อม คนจะเข้าไม่ได้ (หรือติดอยู่ข้างใน)
@@ -267,10 +268,10 @@ export function validateMap(rows: string[], blocked: Set<string> = new Set()): M
     }
   }
   const unreachable = walkable - seen.size
-  if (unreachable > 0) out.push({ level: 'warn', text: `มีพื้นที่เดินได้ ${unreachable} ช่องที่เดินไปไม่ถึง (ถูกกำแพง/เฟอร์นิเจอร์ล้อม)` })
+  if (unreachable > 0) out.push({ level: 'warn', text: L(`มีพื้นที่เดินได้ ${unreachable} ช่องที่เดินไปไม่ถึง (ถูกกำแพง/เฟอร์นิเจอร์ล้อม)`, `${unreachable} walkable tiles can't be reached (enclosed by walls/furniture)`) })
   for (const z of ['M', 'F', 'C'] as const) {
-    if (!rows.some(r => r.includes(z))) out.push({ level: 'warn', text: `ไม่มี${TILE_PALETTE.find(t => t.ch === z)!.label} — สถานะนั้นจะตั้งด้วยการเดินไม่ได้` })
+    if (!rows.some(r => r.includes(z))) out.push({ level: 'warn', text: L(`ไม่มี${TILE_PALETTE.find(t => t.ch === z)!.label} — สถานะนั้นจะตั้งด้วยการเดินไม่ได้`, `No ${TILE_PALETTE.find(t => t.ch === z)!.label} — that status can't be set by walking`) })
   }
-  if (!rows.some(r => r.includes('S') || r.includes('E'))) out.push({ level: 'warn', text: 'ไม่มีโซนไซต์/ประตู — "ออกไซต์" จะตั้งด้วยการเดินไม่ได้' })
+  if (!rows.some(r => r.includes('S') || r.includes('E'))) out.push({ level: 'warn', text: L('ไม่มีโซนไซต์/ประตู — "ออกไซต์" จะตั้งด้วยการเดินไม่ได้', 'No site zone/door — "On site" can\'t be set by walking') })
   return out
 }

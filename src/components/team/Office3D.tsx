@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { L } from '../../i18n/labels'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
@@ -257,7 +258,7 @@ export default function Office3D({ rows, props, desks, items, robot, feeders, pe
     const watch = fpsWatch(() => {
       if (qualityRef.current !== 'ultra') return
       qualityRef.current = 'balanced'; setQuality('balanced')
-      setNotice('เครื่องนี้เริ่มกระตุก — ลดเป็นคุณภาพ "สมดุล" ให้แล้ว (กดสลับกลับได้)')
+      setNotice(L('เครื่องนี้เริ่มกระตุก — ลดเป็นคุณภาพ "สมดุล" ให้แล้ว (กดสลับกลับได้)', 'This device is lagging — switched to "Balanced" quality (you can switch back)'))
     })
     /** แสงตามเวลาจริง (อัปเดตทีละนาที) */
     const applyLight = (st: NonNullable<typeof sceneRef.current>) => {
@@ -640,9 +641,9 @@ export default function Office3D({ rows, props, desks, items, robot, feeders, pe
         className="relative w-full h-full outline-none rounded-2xl overflow-hidden" />
       <div className="absolute top-2 left-2 z-10 flex items-center gap-1 text-[11px]">
         <button onClick={() => pickQuality(quality === 'ultra' ? 'balanced' : 'ultra')}
-          title="คุณภาพภาพ — สูงสุด: เงาตามซอกมุม ความละเอียดเต็ม · สมดุล: เบากว่า สำหรับเครื่องทั่วไป"
+          title={L('คุณภาพภาพ — สูงสุด: เงาตามซอกมุม ความละเอียดเต็ม · สมดุล: เบากว่า สำหรับเครื่องทั่วไป', 'Graphics quality — Ultra: ambient occlusion, full resolution · Balanced: lighter, for typical devices')}
           className="px-2 py-1 rounded-lg bg-white/90 dark:bg-gray-900/90 shadow border border-gray-200 dark:border-gray-700">
-          {quality === 'ultra' ? '✨ คุณภาพสูงสุด' : '⚖️ สมดุล'}
+          {quality === 'ultra' ? L('✨ คุณภาพสูงสุด', '✨ Ultra quality') : L('⚖️ สมดุล', '⚖️ Balanced')}
         </button>
         {notice && <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 shadow">{notice}</span>}
       </div>

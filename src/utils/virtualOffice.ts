@@ -5,6 +5,7 @@
 //
 // ตรรกะอยู่ที่นี่เพื่อทดสอบได้ — การแมปสถานะ→ห้องถ้าผิด คนจะ "หาย" จากแผนผังทั้งที่ยังทำงานอยู่
 
+import { L } from '../i18n/labels'
 import type { StatusType } from '../types/teamStatus'
 
 export type RoomKey = 'desk' | 'focus' | 'meeting' | 'site' | 'lounge' | 'away'
@@ -17,12 +18,12 @@ export interface Room {
 }
 
 export const ROOMS: Room[] = [
-  { key: 'desk',    label: 'โต๊ะทำงาน',   icon: '🪑', hint: 'ว่าง — ทักได้เลย' },
-  { key: 'focus',   label: 'ห้องโฟกัส',   icon: '🎧', hint: 'ไม่ว่าง — ติดงานอยู่' },
-  { key: 'meeting', label: 'ห้องประชุม',  icon: '🗣️', hint: 'ประชุม (ตั้งเอง หรือจาก Outlook)' },
-  { key: 'site',    label: 'ไซต์ลูกค้า',  icon: '🚗', hint: 'ออกไซต์ / เดินทาง' },
-  { key: 'lounge',  label: 'มุมพัก',      icon: '☕', hint: 'พักอยู่ — ทักได้ถ้าไม่ด่วน' },
-  { key: 'away',    label: 'ไม่อยู่',     icon: '🌙', hint: 'เลิกงาน / ลา' },
+  { key: 'desk',    get label() { return L('โต๊ะทำงาน', 'Desk') },   icon: '🪑', get hint() { return L('ว่าง — ทักได้เลย', 'Free — say hi') } },
+  { key: 'focus',   get label() { return L('ห้องโฟกัส', 'Focus room') },   icon: '🎧', get hint() { return L('ไม่ว่าง — ติดงานอยู่', 'Busy — heads down') } },
+  { key: 'meeting', get label() { return L('ห้องประชุม', 'Meeting room') },  icon: '🗣️', get hint() { return L('ประชุม (ตั้งเอง หรือจาก Outlook)', 'In a meeting (manual or Outlook)') } },
+  { key: 'site',    get label() { return L('ไซต์ลูกค้า', 'Client site') },  icon: '🚗', get hint() { return L('ออกไซต์ / เดินทาง', 'On site / travelling') } },
+  { key: 'lounge',  get label() { return L('มุมพัก', 'Lounge') },      icon: '☕', get hint() { return L('พักอยู่ — ทักได้ถ้าไม่ด่วน', 'On a break — ping if not urgent') } },
+  { key: 'away',    get label() { return L('ไม่อยู่', 'Away') },     icon: '🌙', get hint() { return L('เลิกงาน / ลา', 'Off work / on leave') } },
 ]
 
 export interface Occupant {

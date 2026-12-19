@@ -1,3 +1,5 @@
+import { L } from '../i18n/labels'
+
 // คลังแหล่งอ้างอิงความรู้ขององค์กร (SharePoint list: PM_References)
 // เป็นคลังกลาง ไม่ผูกกับโครงการใดโครงการหนึ่ง — หนังสือเล่มเดียวใช้ได้หลายโครงการ
 // การผูกเข้าโครงการอยู่ที่ลิสต์เชื่อม PM_ProjectReferences (ดู ProjectReferenceLink)
@@ -37,15 +39,15 @@ export const REF_TYPES = [
 ] as const
 
 export const REF_TYPE_TH: Record<string, string> = {
-  Book: 'หนังสือ',
-  Standard: 'มาตรฐาน',
+  get Book() { return L('หนังสือ', 'Book') },
+  get Standard() { return L('มาตรฐาน', 'Standard') },
   RFC: 'RFC',
-  Article: 'บทความ',
-  'Vendor doc': 'เอกสารผู้ผลิต',
-  Video: 'วิดีโอ',
-  Course: 'คอร์ส/อบรม',
-  Internal: 'เอกสารภายใน',
-  Other: 'อื่นๆ',
+  get Article() { return L('บทความ', 'Article') },
+  get 'Vendor doc'() { return L('เอกสารผู้ผลิต', 'Vendor doc') },
+  get Video() { return L('วิดีโอ', 'Video') },
+  get Course() { return L('คอร์ส/อบรม', 'Course/Training') },
+  get Internal() { return L('เอกสารภายใน', 'Internal doc') },
+  get Other() { return L('อื่นๆ', 'Other') },
 }
 
 export const REF_TYPE_ICON: Record<string, string> = {

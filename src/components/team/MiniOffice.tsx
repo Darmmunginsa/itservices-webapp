@@ -4,6 +4,7 @@ import { AvatarSprite } from './AvatarSprite'
 import { ScreenVideo } from './ScreenVideo'
 import { NearbyTalkBar } from './NearbyTalkBar'
 import type { Avatar, Facing } from '../../utils/officeAvatar'
+import { L } from '../../i18n/labels'
 
 // ── ออฟฟิศย่อในหน้าต่างลอย: แผนที่ย่อ + ตัวละครทุกคน + ไมค์ + จอที่แชร์ ──
 // แผนที่วาดเป็นสีพื้นต่อช่อง (เบา ไม่วาดของตกแต่ง) — ไว้ดูว่าใครอยู่ไหน ใครกำลังพูด
@@ -51,7 +52,7 @@ function MiniOfficeBase({ rows, people, zoneLabel, unread, micOn, muted, onToggl
         <div className="relative flex-1 min-h-0 flex items-center justify-center bg-slate-700 overflow-hidden" style={{ containerType: 'size' }}>
           {/* แผนที่คงอัตราส่วน ย่อ/ขยายตามขนาดหน้าต่างลอย */}
           <div className={`relative ${onTileClick ? 'cursor-pointer' : ''}`} style={{ aspectRatio: `${w} / ${h}`, width: `min(100cqw, ${(w / h).toFixed(4)} * 100cqh)` }}
-            title={onTileClick ? 'คลิกเพื่อเดินไปตรงนั้น' : undefined}
+            title={onTileClick ? L('คลิกเพื่อเดินไปตรงนั้น', 'Click to walk there') : undefined}
             onClick={e => {
               if (!onTileClick) return
               const r = e.currentTarget.getBoundingClientRect()
@@ -79,21 +80,21 @@ function MiniOfficeBase({ rows, people, zoneLabel, unread, micOn, muted, onToggl
         <span className="truncate text-gray-500">📍 {zoneLabel}</span>
         {unread > 0 && <span className="inline-flex items-center gap-0.5 px-1.5 rounded-full bg-red-500 text-white"><MessageCircle size={10} /> {unread}</span>}
         {goList && goList.length > 0 && onGoTo && (
-          <select value="" onChange={e => { if (e.target.value) onGoTo(e.target.value) }} title="เดินไปหาคนนั้น (หรือไปที่โต๊ะของเขา)"
+          <select value="" onChange={e => { if (e.target.value) onGoTo(e.target.value) }} title={L('เดินไปหาคนนั้น (หรือไปที่โต๊ะของเขา)', 'Walk to that person (or to their desk)')}
             className="max-w-[7.5rem] text-[11px] rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-1.5 py-0.5">
-            <option value="">🚶 ไปหา…</option>
+            <option value="">{L('🚶 ไปหา…', '🚶 Go to…')}</option>
             {goList.map(g => <option key={g.email} value={g.email}>{g.online ? '🟢' : '🪑'} {g.name}</option>)}
           </select>
         )}
         <span className="ml-auto" />
         {micOn && (
           <>
-            <button onClick={onToggleMute} title={muted ? 'เปิดไมค์' : 'ปิดไมค์'}
+            <button onClick={onToggleMute} title={muted ? L('เปิดไมค์', 'Unmute mic') : L('ปิดไมค์', 'Mute mic')}
               className={`p-1.5 rounded-full ${muted ? 'bg-red-600 text-white' : 'bg-green-600 text-white'}`}>{muted ? <MicOff size={12} /> : <Mic size={12} />}</button>
-            <button onClick={onLeaveVoice} title="ออกจากเสียง" className="p-1.5 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-red-100"><PhoneOff size={12} /></button>
+            <button onClick={onLeaveVoice} title={L('ออกจากเสียง', 'Leave voice')} className="p-1.5 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-red-100"><PhoneOff size={12} /></button>
           </>
         )}
-        <button onClick={onBack} title="กลับไปหน้าต่างออฟฟิศ" className="p-1.5 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-primary-100"><Maximize2 size={12} /></button>
+        <button onClick={onBack} title={L('กลับไปหน้าต่างออฟฟิศ', 'Back to the office window')} className="p-1.5 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-primary-100"><Maximize2 size={12} /></button>
       </div>
     </div>
   )

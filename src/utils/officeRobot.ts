@@ -3,6 +3,7 @@
 // ไม่ต้องส่งข้อมูลผ่าน SharePoint: ทุกเครื่องสร้างเส้นทางเดียวกันจากผังเดียวกัน (สุ่มแบบมี seed)
 // แล้วดูว่าตอนนี้ควรอยู่ช่องไหนจากนาฬิกา → ทุกคนเห็นหุ่นอยู่ที่เดียวกันพร้อมกัน
 
+import { L } from '../i18n/labels'
 import { findPath, isWalkable, tileAt, type OfficeMap, type Pos } from './officeMap'
 
 export const ROBOT_STEP_MS = 900
@@ -76,12 +77,12 @@ export function robotAt(route: Pos[], now: number): { pos: Pos; deg: number; lef
   return { pos: a, deg, left }
 }
 
-export const ROBOT_LINES = [
-  '🤖 บี๊บ ๆ กำลังดูดฝุ่นอยู่นะครับ',
-  '🤖 ขอทางหน่อยครับ พื้นตรงนี้ยังไม่สะอาด',
-  '🤖 แบตเหลือเยอะ ทำงานได้ทั้งวัน',
-  '🤖 เจอเศษขนมใต้โต๊ะอีกแล้ว…',
-  '🤖 อย่าลืมพักสายตาด้วยนะครับ',
+export const robotLines = (): string[] => [
+  L('🤖 บี๊บ ๆ กำลังดูดฝุ่นอยู่นะครับ', '🤖 Beep beep, vacuuming here!'),
+  L('🤖 ขอทางหน่อยครับ พื้นตรงนี้ยังไม่สะอาด', '🤖 Excuse me, this spot isn\'t clean yet'),
+  L('🤖 แบตเหลือเยอะ ทำงานได้ทั้งวัน', '🤖 Battery\'s full, good for all day'),
+  L('🤖 เจอเศษขนมใต้โต๊ะอีกแล้ว…', '🤖 Found snack crumbs under a desk again…'),
+  L('🤖 อย่าลืมพักสายตาด้วยนะครับ', '🤖 Don\'t forget to rest your eyes'),
 ]
 
 /** แผนของหุ่น (แท่นชาร์จ + เส้นทาง) จำไว้ต่อผัง — ผังเดิมไม่คำนวณซ้ำทุกเฟรม */
@@ -222,12 +223,12 @@ export function robotLabel(r: RobotNow, nameOf?: (email: string, realName: strin
   if (!r.mission) return null
   const who = nameOf ? nameOf(r.mission.byEmail, r.mission.by) : r.mission.by.split(/\s+/)[0]
   switch (r.phase) {
-    case 'go': return `→ ไปกวาดให้ ${who}`
-    case 'sweep': return `🧹 กวาดให้ ${who}`
-    case 'fetch': return `☕ ไปชงกาแฟให้ ${who}`
-    case 'brew': return '☕ กำลังกดชง… ฟู่ววว'
-    case 'carry': return `☕ ถือกาแฟไปส่ง ${who}`
-    case 'give': return `☕ กาแฟมาแล้วครับ ${who}!`
-    default: return r.mission.kind === 'coffee' ? '😊 ส่งแล้ว กลับไปทำงานต่อ' : '✨ สะอาดแล้ว กลับไปทำงานต่อ'
+    case 'go': return L(`→ ไปกวาดให้ ${who}`, `→ Going to sweep for ${who}`)
+    case 'sweep': return L(`🧹 กวาดให้ ${who}`, `🧹 Sweeping for ${who}`)
+    case 'fetch': return L(`☕ ไปชงกาแฟให้ ${who}`, `☕ Making coffee for ${who}`)
+    case 'brew': return L('☕ กำลังกดชง… ฟู่ววว', '☕ Brewing… whoosh')
+    case 'carry': return L(`☕ ถือกาแฟไปส่ง ${who}`, `☕ Delivering coffee to ${who}`)
+    case 'give': return L(`☕ กาแฟมาแล้วครับ ${who}!`, `☕ Here's your coffee, ${who}!`)
+    default: return r.mission.kind === 'coffee' ? L('😊 ส่งแล้ว กลับไปทำงานต่อ', '😊 Delivered, back to work') : L('✨ สะอาดแล้ว กลับไปทำงานต่อ', '✨ All clean, back to work')
   }
 }

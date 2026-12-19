@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { L } from '../../i18n/labels'
 import { createPortal } from 'react-dom'
 import { CornerUpLeft, Users, Keyboard, Mic, MicOff, PhoneOff, Headphones, Phone, Lock, MonitorUp, MonitorX, Maximize2, Map as MapIcon, Expand, PictureInPicture2 } from 'lucide-react'
 import {
@@ -34,7 +35,7 @@ import { AvatarSprite } from './AvatarSprite'
 import { AvatarEditor } from './AvatarEditor'
 import { parseAvatar, serializeAvatar, facingFrom, displayName, type Avatar, type Facing } from '../../utils/officeAvatar'
 import { getAllAvatars, saveMyAvatar } from '../../services/officeAvatar'
-import { robotPlan, robotNow as robotStateAt, planMissions, parseCleanRequests, robotLabel, coffeeSpot, ROBOT_STEP_MS, ROBOT_LINES, ROBOT_ROOM } from '../../utils/officeRobot'
+import { robotPlan, robotNow as robotStateAt, planMissions, parseCleanRequests, robotLabel, coffeeSpot, ROBOT_STEP_MS, robotLines, ROBOT_ROOM } from '../../utils/officeRobot'
 import { getMySound, saveMySound } from '../../services/officeSound'
 import { notifyNew } from '../../utils/officeAlerts'
 import { DecorSprite } from './DecorSprite'
@@ -236,7 +237,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
         setRowId(r.id); setPos(p)
         zoneRef.current = zoneAt(map, p.x, p.y)
       })
-      .catch(() => fail('เข้าออฟฟิศไม่ได้ — ตรวจว่ามี list HD_OfficePresence แล้ว (ดู docs/Team-Status.md)'))
+      .catch(() => fail(L('เข้าออฟฟิศไม่ได้ — ตรวจว่ามี list HD_OfficePresence แล้ว (ดู docs/Team-Status.md)', 'Can\'t enter the office — check the HD_OfficePresence list exists (see docs/Team-Status.md)')))
   }, [map, me, meEmail, meName, fail])
 
   // poll ตำแหน่งคนอื่น + แชท
@@ -274,12 +275,12 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
             if (fresh.length && (document.hidden || !document.hasFocus())) {
               setUnread(u => u + fresh.length)
               const last = fresh[fresh.length - 1]
-              notifyNew(`${last.UserName} · ${last.Room ? 'ห้อง' : 'ทั้งออฟฟิศ'}`, previewText(last.Message || last.Title), 'hd-office-chat')
+              notifyNew(L(`${last.UserName} · ${last.Room ? 'ห้อง' : 'ทั้งออฟฟิศ'}`, `${last.UserName} · ${last.Room ? 'Room' : 'Whole office'}`), previewText(last.Message || last.Title), 'hd-office-chat')
             }
           }
         }
-        if (!p) fail('อ่านตำแหน่งทีมไม่ได้ — ตรวจว่ามี list HD_OfficePresence')
-        else if (!c) fail('อ่านแชทไม่ได้ — ตรวจว่ามี list HD_OfficeChat')
+        if (!p) fail(L('อ่านตำแหน่งทีมไม่ได้ — ตรวจว่ามี list HD_OfficePresence', 'Can\'t read team positions — check the HD_OfficePresence list exists'))
+        else if (!c) fail(L('อ่านแชทไม่ได้ — ตรวจว่ามี list HD_OfficeChat', 'Can\'t read chat — check the HD_OfficeChat list exists'))
       })
     }
     tick()
@@ -383,10 +384,10 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
       const room = tab === 'all' || tab === 'dm' ? '' : tab
       const r = await sendWithFiles(CHAT_LIST, raw => sendChat({ email: meEmail, name: meName, text: raw, room }), t, files, reply)
       setChat(prev => [...prev, { id: r.id, Title: r.raw.slice(0, 255), Message: r.raw.length > 255 ? r.raw : undefined, UserEmail: meEmail, UserName: meName, Room: room, Created: new Date().toISOString() }])
-      if (r.failed.length) cb.current.onError(`แนบไฟล์ไม่สำเร็จ: ${r.failed.join(', ')}`)
+      if (r.failed.length) cb.current.onError(L(`แนบไฟล์ไม่สำเร็จ: ${r.failed.join(', ')}`, `Attachment failed: ${r.failed.join(', ')}`))
       setReply(null)
       return true
-    } catch { cb.current.onError('ส่งข้อความไม่สำเร็จ — ตรวจว่ามี list HD_OfficeChat'); return false }
+    } catch { cb.current.onError(L('ส่งข้อความไม่สำเร็จ — ตรวจว่ามี list HD_OfficeChat', 'Message failed — check the HD_OfficeChat list exists')); return false }
     finally { setSending(false) }
   }
 
@@ -451,7 +452,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
   // แถบ "อยู่ใกล้" — กดซ่อนแล้วไม่เด้งซ้ำ 2 นาที (เวลาที่ซ่อน)
   const [nearHidden, setNearHidden] = useState<Record<string, number>>({})
 
-  const onVoiceMoved = useCallback(() => (onInfo ?? cb.current.onError)('🎧 ย้ายเสียงไปใช้ที่หน้าต่างอื่นแล้ว (ใช้เสียงได้ทีละหน้าต่าง)'), [onInfo])
+  const onVoiceMoved = useCallback(() => (onInfo ?? cb.current.onError)(L('🎧 ย้ายเสียงไปใช้ที่หน้าต่างอื่นแล้ว (ใช้เสียงได้ทีละหน้าต่าง)', '🎧 Voice moved to another window (one window at a time)')), [onInfo])
   const voice = useOfficeVoice({ map, meEmail, mePos: pos, others: online, onError: onVoiceError, onMicChange, privatePeer: dm.callWith, onMoved: onVoiceMoved })
 
   // ปิด/เปิดไมค์ → บอกคนอื่นผ่านตำแหน่ง (ป้าย 🔇 บนตัวเรา) · กดค้างพูดไม่นับ (สั้นเกินกว่าจะส่งทัน)
@@ -478,8 +479,8 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
       const name = who ? nickOf(e, who.UserName) : e.split('@')[0]
       const zone = who ? ZONE_LABEL[zoneAt(map, who.x, who.y)] : ''
       const info = onInfo ?? cb.current.onError
-      info(`🖥️ ${name} กำลังแชร์จอที่${zone} — คลิกภาพจอเหนือหัวเพื่อเดินไปดู (เข้าร่วมเสียงด้วยถึงจะเห็นจอ)`)
-      notifyNew(`🖥️ ${name} กำลังแชร์จอ`, `ที่${zone} — เปิดออฟฟิศแล้วเดินเข้าไปดูได้`, `hd-share-${e}`)
+      info(L(`🖥️ ${name} กำลังแชร์จอที่${zone} — คลิกภาพจอเหนือหัวเพื่อเดินไปดู (เข้าร่วมเสียงด้วยถึงจะเห็นจอ)`, `🖥️ ${name} is sharing their screen in ${zone} — click the screen above their head to walk over (join voice to see it)`))
+      notifyNew(L(`🖥️ ${name} กำลังแชร์จอ`, `🖥️ ${name} is sharing their screen`), L(`ที่${zone} — เปิดออฟฟิศแล้วเดินเข้าไปดูได้`, `In ${zone} — open the office and walk over to watch`), `hd-share-${e}`)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shareKey, amFree])
@@ -488,7 +489,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
   const joinVoice = () => {
     const crowd = joinMuted(voice.peers.length || inMyZone.filter(o => o.mic).length)
     voice.start({ muted: crowd })
-    if (crowd) onVoiceError('เข้าร่วมแบบปิดไมค์ไว้ก่อน เพราะในห้องมีหลายคน — กด M เพื่อเปิดไมค์ หรือกดค้าง Space เพื่อพูด')
+    if (crowd) onVoiceError(L('เข้าร่วมแบบปิดไมค์ไว้ก่อน เพราะในห้องมีหลายคน — กด M เพื่อเปิดไมค์ หรือกดค้าง Space เพื่อพูด', 'Joined muted because the room is crowded — press M to unmute or hold Space to talk'))
   }
 
   // คีย์ลัด: M = เปิด/ปิดไมค์ · กดค้าง Space = พูดชั่วคราวตอนปิดไมค์ — ไม่ทำงานตอนพิมพ์ในช่องข้อความ
@@ -537,8 +538,8 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
     const json = serializeAvatar(a)
     setSavingAvatar(true)
     saveMyAvatar(meEmail, meName, json)
-      .then(() => { setAvatars(m0 => new Map(m0).set(me, json)); setDressing(false); onDecorInfo('👤 บันทึกตัวละครแล้ว — ทุกคนเห็นตัวใหม่ของคุณ') })
-      .catch(() => cb.current.onError('บันทึกตัวละครไม่สำเร็จ — เพิ่มคอลัมน์ Avatar ใน HD_OfficeDecor (ดู docs/Team-Status.md)'))
+      .then(() => { setAvatars(m0 => new Map(m0).set(me, json)); setDressing(false); onDecorInfo(L('👤 บันทึกตัวละครแล้ว — ทุกคนเห็นตัวใหม่ของคุณ', '👤 Character saved — everyone sees your new look')) })
+      .catch(() => cb.current.onError(L('บันทึกตัวละครไม่สำเร็จ — เพิ่มคอลัมน์ Avatar ใน HD_OfficeDecor (ดู docs/Team-Status.md)', 'Couldn\'t save character — add an Avatar column to HD_OfficeDecor (see docs/Team-Status.md)')))
       .finally(() => setSavingAvatar(false))
   }
   // ช่องที่สิ่งของชิ้นใหญ่ขวาง — โต๊ะส่วนตัววางทับไม่ได้ และเดินผ่านไม่ได้
@@ -559,9 +560,9 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
   const sitOn = (s: Seat) => {
     const cur = posRef.current
     if (!cur) return
-    if (s.owner && s.owner !== me) { onDecorInfo(`เก้าอี้โต๊ะของ ${nickOf(s.owner, allDecor.find(d => d.email === s.owner)?.name ?? s.owner)} — นั่งได้เฉพาะเจ้าของโต๊ะ`); return }
+    if (s.owner && s.owner !== me) { onDecorInfo(L(`เก้าอี้โต๊ะของ ${nickOf(s.owner, allDecor.find(d => d.email === s.owner)?.name ?? s.owner)} — นั่งได้เฉพาะเจ้าของโต๊ะ`, `This is ${nickOf(s.owner, allDecor.find(d => d.email === s.owner)?.name ?? s.owner)}'s desk chair — only the owner can sit`)); return }
     const who = takenBy(s)
-    if (who) { onDecorInfo(`มีคนนั่งตรงนั้นแล้ว 😄 (${nickOf(who.email, who.UserName)})`); return }
+    if (who) { onDecorInfo(L(`มีคนนั่งตรงนั้นแล้ว 😄 (${nickOf(who.email, who.UserName)})`, `Someone's already sitting there 😄 (${nickOf(who.email, who.UserName)})`)); return }
     if (canSitFrom(cur, s)) { stopWalk(); sitDown(s); return }
     const to = seatApproach((x, y) => isWalkable(walkRef.current, x, y), s)
     if (!to) return
@@ -578,7 +579,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
     // เก้าอี้บนพื้นที่อยู่ติดตัว — ก้าวขึ้นไปนั่ง
     const near = cur && seats.find(x => x.walk && nextToSeat(cur, x) && mine(x) && !takenBy(x))
     if (near) { sitOn(near); return }
-    onDecorInfo('เดินไปที่เก้าอี้ ม้านั่ง หรือโซฟาก่อน แล้วกด E หรือคลิกที่นั่ง')
+    onDecorInfo(L('เดินไปที่เก้าอี้ ม้านั่ง หรือโซฟาก่อน แล้วกด E หรือคลิกที่นั่ง', 'Walk to a chair, bench or sofa first, then press E or click the seat'))
   }
   const toggleSitRef = useRef(toggleSit)
   useEffect(() => { toggleSitRef.current = toggleSit })
@@ -610,8 +611,8 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
       const t = `${kind}:${pos.x},${pos.y}`
       const res = await sendChat({ email: meEmail, name: meName, text: t, room: ROBOT_ROOM })
       setChat(prev => [...prev, { id: res.id, Title: t, UserEmail: meEmail, UserName: meName, Room: ROBOT_ROOM, Created: new Date().toISOString() }])
-      onDecorInfo(kind === 'coffee' ? '🤖 รับทราบครับ! เดี๋ยวไปชงกาแฟมาให้ ☕' : '🤖 รับทราบครับ! กำลังเดินไปกวาดให้')
-    } catch { cb.current.onError('เรียกหุ่นไม่สำเร็จ — ตรวจว่ามี list HD_OfficeChat') }
+      onDecorInfo(kind === 'coffee' ? L('🤖 รับทราบครับ! เดี๋ยวไปชงกาแฟมาให้ ☕', '🤖 Got it! Making you a coffee ☕') : L('🤖 รับทราบครับ! กำลังเดินไปกวาดให้', '🤖 Got it! On my way to sweep'))
+    } catch { cb.current.onError(L('เรียกหุ่นไม่สำเร็จ — ตรวจว่ามี list HD_OfficeChat', 'Couldn\'t call the robot — check the HD_OfficeChat list exists')) }
     finally { setRequesting(false) }
   }
   useEffect(() => {
@@ -644,7 +645,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
       saveMySound(meEmail, meName, serializeSound({ focus: m, garden: g })).catch(() => {
         if (syncWarned.current) return
         syncWarned.current = true
-        onError?.('ค่าเสียงยังไม่ถูกบันทึกกับบัญชี (ใช้ได้เฉพาะเครื่องนี้) — เพิ่มคอลัมน์ Sound ใน HD_OfficeDecor (ดู docs/Team-Status.md)')
+        onError?.(L('ค่าเสียงยังไม่ถูกบันทึกกับบัญชี (ใช้ได้เฉพาะเครื่องนี้) — เพิ่มคอลัมน์ Sound ใน HD_OfficeDecor (ดู docs/Team-Status.md)', 'Sound settings aren\'t saved to your account (this device only) — add a Sound column to HD_OfficeDecor (see docs/Team-Status.md)'))
       })
     }, 1500)
   }
@@ -758,7 +759,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
       const e = o.email.toLowerCase(), st = o.seat ? seatAt(seats, o.seat.x, o.seat.y) : null
       return { email: e, x: (st ?? o).x, y: (st ?? o).y, name: nickOf(e, o.UserName), avatar: avatarOf(e), face: st ? st.face : motion[e]?.face ?? 'down', speaking: speakingSet.has(e), muted: !!o.muted, sitting: !!st }
     }),
-    ...(pos ? [{ email: me, x: (seat ?? pos).x, y: (seat ?? pos).y, name: myAvatar.nick || 'ฉัน', avatar: myAvatar, face: seat ? seat.face : myFace, speaking: voice.meSpeaking, muted: voice.micOn && voice.muted, me: true, sitting: !!seat }] : []),
+    ...(pos ? [{ email: me, x: (seat ?? pos).x, y: (seat ?? pos).y, name: myAvatar.nick || L('ฉัน', 'Me'), avatar: myAvatar, face: seat ? seat.face : myFace, speaking: voice.meSpeaking, muted: voice.micOn && voice.muted, me: true, sitting: !!seat }] : []),
   ] : []
   const statusDot = (slot: TeamStatusSlot | null | undefined) =>
     slot ? STATUS_META[slot.StatusType as StatusType]?.color ?? '#6366f1' : STATUS_META.Available.color
@@ -780,7 +781,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
       const mo = motion[e]
       return { email: e, x: (st ?? o).x, y: (st ?? o).y, name: nickOf(e, o.UserName), avatar: avatarOf(e), face: st ? st.face : mo?.face ?? 'down', moving: !st && !!mo && mo.until > robotNow, sitting: !!st, speaking: speakingSet.has(e), statusColor: statusDot(memberBy.get(e)?.slot), me: false }
     }),
-    ...(pos ? [{ email: me, x: (seat ?? pos).x, y: (seat ?? pos).y, name: myAvatar.nick || 'ฉัน', avatar: myAvatar, face: seat ? seat.face : myFace, moving: meMoving && !seat, sitting: !!seat, speaking: voice.meSpeaking, statusColor: statusDot(memberBy.get(me)?.slot), me: true }] : []),
+    ...(pos ? [{ email: me, x: (seat ?? pos).x, y: (seat ?? pos).y, name: myAvatar.nick || L('ฉัน', 'Me'), avatar: myAvatar, face: seat ? seat.face : myFace, moving: meMoving && !seat, sitting: !!seat, speaking: voice.meSpeaking, statusColor: statusDot(memberBy.get(me)?.slot), me: true }] : []),
   ] : []
   const desks3d = view3d ? allDecor.filter(d => d.decor.desk).map(d => ({ email: d.email, desk: d.decor.desk! })) : []
   const robot3d: Robot3D | null = view3d && robot ? {
@@ -834,18 +835,18 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
         {dm.asks.slice(0, 1).map(a => (
           <div key={a.askId} className="mb-2 p-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800 text-xs flex items-center gap-2 flex-wrap shadow-sm">
             <span className="text-base animate-bounce">📞</span>
-            <span className="flex-1 min-w-0"><b>{a.name}</b> ถามว่า สะดวกคุยด้วยเสียงไหม?</span>
+            <span className="flex-1 min-w-0"><b>{a.name}</b> {L('ถามว่า สะดวกคุยด้วยเสียงไหม?', 'asks: free for a voice call?')}</span>
             <button onClick={async () => { if (dm.callWith && dm.callWith !== a.partner) await dm.send(dm.callWith, 'voice-end'); dm.send(a.partner, 'voice-yes'); openDM(a.partner) }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-600 text-white hover:bg-green-700"><Phone size={11} /> สะดวก</button>
-            <button onClick={() => openDM(a.partner)} className="px-2.5 py-1 rounded-full border border-gray-300 dark:border-gray-600">ตอบในแชท</button>
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-600 text-white hover:bg-green-700"><Phone size={11} /> {L('สะดวก', 'Accept')}</button>
+            <button onClick={() => openDM(a.partner)} className="px-2.5 py-1 rounded-full border border-gray-300 dark:border-gray-600">{L('ตอบในแชท', 'Reply in chat')}</button>
           </div>
         ))}
         {dm.callWith && (
           <div className="mb-2 p-2 rounded-xl bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-xs flex items-center gap-2">
             <Lock size={12} className="text-green-600" />
-            <span className="flex-1 min-w-0">กำลังคุยส่วนตัวกับ <b>{nameOf(dm.callWith)}</b> — คนรอบตัวไม่ได้ยิน
-              {voice.peers.find(p => p.email === dm.callWith)?.state !== 'connected' && <span className="text-gray-400"> · กำลังต่อสาย…</span>}</span>
-            <button onClick={() => dm.send(dm.callWith!, 'voice-end')} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-600 text-white hover:bg-red-700"><PhoneOff size={11} /> วางสาย</button>
+            <span className="flex-1 min-w-0">{L('กำลังคุยส่วนตัวกับ ', 'Private call with ')}<b>{nameOf(dm.callWith)}</b>{L(' — คนรอบตัวไม่ได้ยิน', ' — people nearby can\'t hear')}
+              {voice.peers.find(p => p.email === dm.callWith)?.state !== 'connected' && <span className="text-gray-400">{L(' · กำลังต่อสาย…', ' · connecting…')}</span>}</span>
+            <button onClick={() => dm.send(dm.callWith!, 'voice-end')} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-600 text-white hover:bg-red-700"><PhoneOff size={11} /> {L('วางสาย', 'Hang up')}</button>
           </div>
         )}
         <div className="relative">
@@ -855,24 +856,24 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
             e.stopPropagation()
             if (pip.win) { pip.close(); return }
             const why = pipBlockReason()
-            if (why) { cb.current.onError(`เปิดหน้าต่างลอยไม่ได้ — ${why}`); return }
-            openPip().then(ok => { if (!ok) cb.current.onError('เปิดหน้าต่างลอยไม่ได้ — เบราว์เซอร์ปฏิเสธ (ลองกดอีกครั้ง หรือดูว่าถูกบล็อกโดยนโยบายองค์กรไหม)') })
+            if (why) { cb.current.onError(L(`เปิดหน้าต่างลอยไม่ได้ — ${why}`, `Can't open floating window — ${why}`)); return }
+            openPip().then(ok => { if (!ok) cb.current.onError(L('เปิดหน้าต่างลอยไม่ได้ — เบราว์เซอร์ปฏิเสธ (ลองกดอีกครั้ง หรือดูว่าถูกบล็อกโดยนโยบายองค์กรไหม)', 'Can\'t open floating window — the browser refused (try again, or check if org policy blocks it)')) })
           }}
-          title={pip.win ? 'ปิดหน้าต่างลอย' : 'หน้าต่างลอย — ลอยอยู่บนสุดเสมอ ย่อหน้าต่างนี้ลงแล้วยังเห็นออฟฟิศ (กดก่อนย่อ)'}
-          aria-label="หน้าต่างลอย"
+          title={pip.win ? L('ปิดหน้าต่างลอย', 'Close floating window') : L('หน้าต่างลอย — ลอยอยู่บนสุดเสมอ ย่อหน้าต่างนี้ลงแล้วยังเห็นออฟฟิศ (กดก่อนย่อ)', 'Floating window — always on top, keeps the office visible when minimized (click before minimizing)')}
+          aria-label={L('หน้าต่างลอย', 'Floating window')}
           className={`absolute top-2 right-2 z-30 p-1.5 rounded-lg shadow border ${pip.win ? 'bg-primary-600 text-white border-primary-600' : 'bg-white/90 dark:bg-gray-900/90 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:text-primary-600'}`}>
           <PictureInPicture2 size={15} />
         </button>
         {pipSupported() && (
           <button type="button" onClick={e => { e.stopPropagation(); togglePipAuto() }}
-            title={pipAuto ? 'เปิดหน้าต่างลอยอัตโนมัติอยู่ — คลิกครั้งแรกในหน้านี้จะเปิดให้เอง (กดเพื่อปิด)' : 'ให้เปิดหน้าต่างลอยอัตโนมัติทุกครั้งที่เข้าออฟฟิศ (เปิดตอนคลิกครั้งแรก — เบราว์เซอร์ไม่ให้เปิดเองโดยไม่มีการกด)'}
+            title={pipAuto ? L('เปิดหน้าต่างลอยอัตโนมัติอยู่ — คลิกครั้งแรกในหน้านี้จะเปิดให้เอง (กดเพื่อปิด)', 'Auto floating window is on — opens on your first click on this page (click to turn off)') : L('ให้เปิดหน้าต่างลอยอัตโนมัติทุกครั้งที่เข้าออฟฟิศ (เปิดตอนคลิกครั้งแรก — เบราว์เซอร์ไม่ให้เปิดเองโดยไม่มีการกด)', 'Auto-open the floating window whenever you enter the office (on first click — browsers require a click)')}
             className={`absolute top-2 right-11 z-30 px-1.5 py-1 rounded-lg shadow border text-[10px] ${pipAuto ? 'bg-primary-50 text-primary-700 border-primary-300 dark:bg-primary-900/40 dark:text-primary-300' : 'bg-white/90 dark:bg-gray-900/90 text-gray-500 border-gray-200 dark:border-gray-700'}`}>
-            {pipAuto ? '📌 ลอยอัตโนมัติ' : '📌'}
+            {pipAuto ? L('📌 ลอยอัตโนมัติ', '📌 Auto float') : '📌'}
           </button>
         )}
         {view3d && !theaterOn && (
           <div className={`rounded-2xl border-2 ${focused ? 'border-primary-400 ring-2 ring-primary-200 dark:ring-primary-900' : 'border-gray-200 dark:border-gray-800'}`} style={{ height: '70vh' }}>
-            <Suspense fallback={<div className="h-full flex items-center justify-center text-xs text-gray-400">กำลังโหลดมุมมอง 3D…</div>}>
+            <Suspense fallback={<div className="h-full flex items-center justify-center text-xs text-gray-400">{L('กำลังโหลดมุมมอง 3D…', 'Loading 3D view…')}</div>}>
               <Office3D rows={map.rows} props={mapProps} desks={desks3d} items={items3d} people={people3d} pets={pets} onFocusChange={setFocused}
                 robot={robot3d}
                 feeders={[...(feeding && pos ? [pos] : []), ...online.filter(o => o.feed).map(o => ({ x: o.x, y: o.y }))]}
@@ -889,7 +890,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
           className={`hd-office-map relative overflow-auto rounded-2xl border-2 outline-none select-none ${theaterOn || view3d ? 'hidden' : ''} ${focused ? 'border-primary-400 ring-2 ring-primary-200 dark:ring-primary-900' : 'border-gray-200 dark:border-gray-800'}`}
           style={{ maxHeight: '70vh' }}>
           {!focused && pos && (
-            <div className="absolute z-20 top-2 left-1/2 -translate-x-1/2 text-[11px] px-2 py-1 rounded-full bg-black/60 text-white pointer-events-none">คลิกที่แผนที่แล้วใช้ลูกศรเดิน</div>
+            <div className="absolute z-20 top-2 left-1/2 -translate-x-1/2 text-[11px] px-2 py-1 rounded-full bg-black/60 text-white pointer-events-none">{L('คลิกที่แผนที่แล้วใช้ลูกศรเดิน', 'Click the map, then walk with arrow keys')}</div>
           )}
           <div className="relative" style={{ width: map.width * TILE, height: map.height * TILE, zoom }}>
             {/* พื้น */}
@@ -904,7 +905,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
                     if (st) { e.stopPropagation(); boardRef.current?.focus(); sitOn(st); return }
                     if (walk) { e.stopPropagation(); boardRef.current?.focus(); walkTo({ x, y }) }
                   }}
-                  title={st && !decor.decorating ? 'คลิกเพื่อนั่ง (หรือยืนข้าง ๆ แล้วกด E)' : undefined}
+                  title={st && !decor.decorating ? L('คลิกเพื่อนั่ง (หรือยืนข้าง ๆ แล้วกด E)', 'Click to sit (or stand next to it and press E)') : undefined}
                   className={`absolute ${decor.decorating ? 'cursor-crosshair' : walk || st ? 'cursor-pointer hd-tile-walk' : ''}`}
                   style={{ left: x * TILE, top: y * TILE, width: TILE, height: TILE, zIndex: isFurnitureTile(ch) ? 1 : undefined }}>
                   <OfficeTile rows={map.rows} x={x} y={y} size={TILE} />
@@ -949,7 +950,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
               {d.decor.desk && (
                 <div className="absolute pointer-events-none z-[4] flex justify-center" style={{ left: (d.decor.desk.x - 1) * TILE, top: (d.decor.desk.y - 1) * TILE - 8, width: TILE * 3 }}>
                   <span className={`text-[10px] leading-none px-1.5 py-0.5 rounded shadow-sm truncate max-w-full ${d.email === me ? 'bg-primary-600 text-white' : 'bg-amber-900/85 text-amber-50'}`}>
-                    {d.email === me ? 'โต๊ะฉัน' : d.name.split(/\s+/)[0]}
+                    {d.email === me ? L('โต๊ะฉัน', 'My desk') : d.name.split(/\s+/)[0]}
                   </span>
                 </div>
               )}
@@ -976,8 +977,8 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
               <div className="absolute pointer-events-none" style={{ left: dockPos.x * TILE, top: dockPos.y * TILE, width: TILE, height: TILE, zIndex: 2 }}><RobotDock size={TILE} /></div>
             )}
             {robot && (
-              <button type="button" title="หุ่นยนต์ทำความสะอาด"
-                onClick={e => { e.stopPropagation(); onDecorInfo(ROBOT_LINES[Math.floor(robotNow / ROBOT_STEP_MS) % ROBOT_LINES.length]) }}
+              <button type="button" title={L('หุ่นยนต์ทำความสะอาด', 'Cleaning robot')}
+                onClick={e => { e.stopPropagation(); onDecorInfo(robotLines()[Math.floor(robotNow / ROBOT_STEP_MS) % robotLines().length]) }}
                 className="absolute z-[9] flex items-center justify-center cursor-pointer"
                 style={{ left: robot.pos.x * TILE, top: robot.pos.y * TILE - 10, width: TILE, height: TILE, transition: `left ${ROBOT_STEP_MS}ms linear, top ${ROBOT_STEP_MS}ms linear` }}>
                 {/* หันตามก้าวแนวนอนล่าสุด */}
@@ -997,7 +998,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
               const name = nickOf(g.sharer.email, g.sharer.UserName)
               return (
                 <button key={`share-${g.sharer.email}`} type="button" onClick={e => { e.stopPropagation(); boardRef.current?.focus(); walkTo({ x: g.sharer.x, y: g.sharer.y + 1 }) }}
-                  title={`${name} กำลังแชร์จอ — คลิกเพื่อเดินไปดู`}
+                  title={L(`${name} กำลังแชร์จอ — คลิกเพื่อเดินไปดู`, `${name} is sharing their screen — click to walk over`)}
                   className="absolute z-20 -translate-x-1/2 flex flex-col items-center cursor-pointer hd-share-pop" style={{ left: cx, top }}>
                   <span className="rounded-lg border-2 border-slate-700 bg-slate-800 p-[3px] shadow-lg">
                     <svg viewBox="0 0 64 36" width="64" height="36" aria-hidden="true">
@@ -1011,14 +1012,14 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
                     </svg>
                   </span>
                   <span className="mt-0.5 text-[9px] px-1.5 py-px rounded-full bg-slate-800 text-white whitespace-nowrap shadow">
-                    🖥️ {name} แชร์จอ{g.viewers.length ? ` · ${g.viewers.length} คนดูอยู่` : ''}
+                    🖥️ {name} {L('แชร์จอ', 'sharing')}{g.viewers.length ? L(` · ${g.viewers.length} คนดูอยู่`, ` · ${g.viewers.length} watching`) : ''}
                   </span>
                 </button>
               )
             })}
             {/* สัตว์เลี้ยง — วิ่งตามแบบหน่วงกว่าเจ้าของนิดหน่อย (transition ยาวกว่า) */}
             {pets.map(p => (
-              <div key={p.id} className="absolute pointer-events-none" title={p.mode === 'sleep' ? 'หลับอยู่ข้างโต๊ะ' : undefined}
+              <div key={p.id} className="absolute pointer-events-none" title={p.mode === 'sleep' ? L('หลับอยู่ข้างโต๊ะ', 'Sleeping by the desk') : undefined}
                 style={{ left: p.x * TILE + (TILE - 26) / 2, top: p.y * TILE + TILE - 25, zIndex: p.mode === 'sleep' ? 3 : 9,
                   transition: p.roam ? 'left 1.3s ease-in-out, top 1.3s ease-in-out' : p.owner === me ? 'left .55s ease-out, top .55s ease-out' : 'left 2.9s linear, top 2.9s linear' }}>
                 <PetSprite kind={p.kind} mode={p.mode} left={p.face === 'left'} />
@@ -1034,17 +1035,17 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
               const mo = motion[e]
               return (
                 <button key={r.id} onClick={ev => { ev.stopPropagation(); openDM(r.UserEmail) }}
-                  title={`${nickOf(e, r.UserName)}${m?.slot ? ` · ${STATUS_META[m.slot.StatusType as StatusType]?.label} · ${m.slot.Title}` : ' · ว่าง'} — คลิกเพื่อแชทส่วนตัว`}
+                  title={`${nickOf(e, r.UserName)}${m?.slot ? ` · ${STATUS_META[m.slot.StatusType as StatusType]?.label} · ${m.slot.Title}` : L(' · ว่าง', ' · free')}${L(' — คลิกเพื่อแชทส่วนตัว', ' — click for private chat')}`}
                   className="absolute z-10 flex flex-col items-center cursor-pointer"
                   style={{ left: p.x * TILE, top: os ? p.y * TILE + os.sy - 44 : p.y * TILE + TILE - 62, width: TILE, transition: 'left 2.4s linear, top 2.4s linear', zIndex: os?.behind ? 0 : undefined }}>
                   <NameTag name={nickOf(e, r.UserName)} color={statusDot(m?.slot)} />
                   <span className="relative">
                     {speakingSet.has(e) && <span className="absolute left-1/2 bottom-0.5 -translate-x-1/2 w-7 h-2.5 rounded-full hd-speaking" />}
                     <AvatarSprite a={avatarOf(e)} facing={os ? os.face : mo?.face ?? 'down'} moving={!os && !!mo && mo.until > robotNow} sitting={!!os} />
-                    {r.mic && <span className="absolute right-0 top-3 w-3.5 h-3.5 rounded-full bg-white dark:bg-gray-900 flex items-center justify-center shadow" title={r.muted ? 'ปิดไมค์อยู่' : 'เปิดไมค์อยู่'}>
+                    {r.mic && <span className="absolute right-0 top-3 w-3.5 h-3.5 rounded-full bg-white dark:bg-gray-900 flex items-center justify-center shadow" title={r.muted ? L('ปิดไมค์อยู่', 'Muted') : L('เปิดไมค์อยู่', 'Mic on')}>
                       {r.muted ? <MicOff size={8} className="text-red-600" /> : <Mic size={8} className="text-green-600" />}</span>}
                   </span>
-                  {dm.callWith === e && <span className="absolute top-0 -right-2 text-[10px]" title="กำลังคุยส่วนตัว">🔒</span>}
+                  {dm.callWith === e && <span className="absolute top-0 -right-2 text-[10px]" title={L('กำลังคุยส่วนตัว', 'In a private call')}>🔒</span>}
                 </button>
               )
             })}
@@ -1054,11 +1055,11 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
               return (
                 <div ref={meRef} className="absolute z-10 flex flex-col items-center pointer-events-none"
                   style={{ left: (seat ?? pos).x * TILE, top: seat ? seat.y * TILE + seat.sy - 44 : pos.y * TILE + TILE - 62, width: TILE, transition: 'left .12s linear, top .12s linear', zIndex: seat?.behind ? 0 : undefined }}>
-                  <NameTag name={myAvatar.nick || 'ฉัน'} color={statusDot(m?.slot)} mine />
+                  <NameTag name={myAvatar.nick || L('ฉัน', 'Me')} color={statusDot(m?.slot)} mine />
                   <span className="relative">
                     {voice.meSpeaking && <span className="absolute left-1/2 bottom-0.5 -translate-x-1/2 w-7 h-2.5 rounded-full hd-speaking" />}
                     <AvatarSprite a={myAvatar} facing={seat ? seat.face : myFace} moving={meMoving && !seat} sitting={!!seat} />
-                    {voice.micOn && voice.muted && !voice.talking && <span className="absolute right-0 top-3 w-3.5 h-3.5 rounded-full bg-red-600 flex items-center justify-center shadow" title="ปิดไมค์อยู่"><MicOff size={8} className="text-white" /></span>}
+                    {voice.micOn && voice.muted && !voice.talking && <span className="absolute right-0 top-3 w-3.5 h-3.5 rounded-full bg-red-600 flex items-center justify-center shadow" title={L('ปิดไมค์อยู่', 'Muted')}><MicOff size={8} className="text-white" /></span>}
                   </span>
                 </div>
               )
@@ -1069,57 +1070,57 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
         {/* ใต้แผนที่: แถบเครื่องมือ · จอที่แชร์ · สถานะเสียง · การ์ดของห้อง (เพลง/เสียงสวน/ให้อาหารนก) */}
         <div className="mt-2">
         <div className="flex items-center gap-2 mb-2 text-xs text-gray-500 flex-wrap">
-          <span className="inline-flex items-center gap-1"><Keyboard size={12} /> ลูกศร / WASD เดิน · คลิกช่องว่างเพื่อเดินไป</span>
-          <span className="ml-auto inline-flex items-center gap-1"><Users size={12} /> ออนไลน์ {online.length + (pos ? 1 : 0)} คน</span>
+          <span className="inline-flex items-center gap-1"><Keyboard size={12} /> {L('ลูกศร / WASD เดิน · คลิกช่องว่างเพื่อเดินไป', 'Arrows / WASD to walk · click an empty tile to go there')}</span>
+          <span className="ml-auto inline-flex items-center gap-1"><Users size={12} /> {L(`ออนไลน์ ${online.length + (pos ? 1 : 0)} คน`, `${online.length + (pos ? 1 : 0)} online`)}</span>
           {/* สลับ 2D / 3D */}
-          <button onClick={() => pick3d(!view3d)} title={view3d ? 'กลับไปมุมมอง 2D' : 'มุมมอง 3D — ลากเพื่อหมุนกล้อง · ล้อเมาส์ซูม · คลิกพื้นเพื่อเดิน'}
+          <button onClick={() => pick3d(!view3d)} title={view3d ? L('กลับไปมุมมอง 2D', 'Back to 2D view') : L('มุมมอง 3D — ลากเพื่อหมุนกล้อง · ล้อเมาส์ซูม · คลิกพื้นเพื่อเดิน', '3D view — drag to rotate · scroll to zoom · click floor to walk')}
             className={`px-2.5 py-1 rounded-full border ${view3d ? 'bg-primary-600 text-white border-primary-600' : 'border-gray-200 dark:border-gray-700 hover:border-primary-400 hover:text-primary-600'}`}>
             {view3d ? '🗺️ 2D' : '🧊 3D'}
           </button>
           {/* ย่อ/ขยายแผนที่ */}
           <span className="inline-flex items-center rounded-full border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <button onClick={() => stepZoom(-0.1)} title="ย่อแผนที่" className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-800">−</button>
-            <button onClick={() => pickZoom(zoomPref === 'fit' ? 1 : 'fit')} title={zoomPref === 'fit' ? 'กลับขนาดจริง' : 'ย่อให้เห็นทั้งออฟฟิศ'}
+            <button onClick={() => stepZoom(-0.1)} title={L('ย่อแผนที่', 'Zoom out')} className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-800">−</button>
+            <button onClick={() => pickZoom(zoomPref === 'fit' ? 1 : 'fit')} title={zoomPref === 'fit' ? L('กลับขนาดจริง', 'Actual size') : L('ย่อให้เห็นทั้งออฟฟิศ', 'Fit the whole office')}
               className={`px-2 py-1 border-x border-gray-200 dark:border-gray-700 tabular-nums ${zoomPref === 'fit' ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
-              {zoomPref === 'fit' ? 'พอดีจอ' : `${Math.round(zoom * 100)}%`}
+              {zoomPref === 'fit' ? L('พอดีจอ', 'Fit') : `${Math.round(zoom * 100)}%`}
             </button>
-            <button onClick={() => stepZoom(0.1)} title="ขยายแผนที่" className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-800">+</button>
+            <button onClick={() => stepZoom(0.1)} title={L('ขยายแผนที่', 'Zoom in')} className="px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-800">+</button>
           </span>
           {!decor.decorating && (
-            <button onClick={decor.begin} title="วางโต๊ะของคุณตรงไหนก็ได้ เลือกแบบโต๊ะ แล้วแต่งด้วยของที่ชอบ — ทุกคนเห็น"
+            <button onClick={decor.begin} title={L('วางโต๊ะของคุณตรงไหนก็ได้ เลือกแบบโต๊ะ แล้วแต่งด้วยของที่ชอบ — ทุกคนเห็น', 'Place your desk anywhere, pick a style and decorate it — everyone sees it')}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:border-primary-400 hover:text-primary-600">
-              🎨 {decor.saved.desk ? 'ตกแต่งโต๊ะ' : 'วางโต๊ะของฉัน'}
+              🎨 {decor.saved.desk ? L('ตกแต่งโต๊ะ', 'Decorate desk') : L('วางโต๊ะของฉัน', 'Place my desk')}
             </button>
           )}
           {!decor.decorating && (
-            <button onClick={() => setDressing(true)} title="แต่งตัวละครของคุณ — ผม เสื้อผ้า ของประดับ · ทุกคนเห็น"
+            <button onClick={() => setDressing(true)} title={L('แต่งตัวละครของคุณ — ผม เสื้อผ้า ของประดับ · ทุกคนเห็น', 'Customize your character — hair, clothes, accessories · everyone sees it')}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:border-primary-400 hover:text-primary-600">
-              👤 แต่งตัวละคร
+              👤 {L('แต่งตัวละคร', 'Customize character')}
             </button>
           )}
           {/* ปุ่มลัดสัตว์เลี้ยง: วิ่งตาม ⇄ นอนที่โต๊ะ (บันทึกทันที ไม่ต้องเข้าโหมดตกแต่ง) */}
           {!decor.decorating && petsOf(decor.saved).length > 0 && (() => {
             const following = petsOf(decor.saved).some(p => p.follow)
             return (
-              <span className="inline-flex rounded-full border border-gray-200 dark:border-gray-700 overflow-hidden" title="สัตว์เลี้ยงของฉัน">
+              <span className="inline-flex rounded-full border border-gray-200 dark:border-gray-700 overflow-hidden" title={L('สัตว์เลี้ยงของฉัน', 'My pets')}>
                 <button onClick={() => decor.setPetsFollow(true)}
-                  className={`px-2.5 py-1 ${following ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 font-medium' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}>🐾 วิ่งตาม</button>
+                  className={`px-2.5 py-1 ${following ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 font-medium' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}>🐾 {L('วิ่งตาม', 'Follow')}</button>
                 <button onClick={() => decor.setPetsFollow(false)} disabled={!decor.saved.desk}
-                  title={decor.saved.desk ? 'ให้นอนรอที่โต๊ะ' : 'ต้องวางโต๊ะก่อน สัตว์ถึงจะมีที่นอน'}
-                  className={`px-2.5 py-1 border-l border-gray-200 dark:border-gray-700 disabled:opacity-40 ${!following ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 font-medium' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}>💤 นอนที่โต๊ะ</button>
+                  title={decor.saved.desk ? L('ให้นอนรอที่โต๊ะ', 'Sleep at the desk') : L('ต้องวางโต๊ะก่อน สัตว์ถึงจะมีที่นอน', 'Place a desk first so pets have a bed')}
+                  className={`px-2.5 py-1 border-l border-gray-200 dark:border-gray-700 disabled:opacity-40 ${!following ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 font-medium' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}>💤 {L('นอนที่โต๊ะ', 'Stay at desk')}</button>
               </span>
             )
           })()}
           {pos && !decor.decorating && (
             <>
               <button onClick={() => requestRobot('clean')} disabled={requesting || myPending}
-                title="เรียกหุ่นยนต์มากวาดตรงที่คุณยืนอยู่ — ทุกคนเห็นหุ่นเดินมา"
+                title={L('เรียกหุ่นยนต์มากวาดตรงที่คุณยืนอยู่ — ทุกคนเห็นหุ่นเดินมา', 'Call the robot to sweep where you stand — everyone sees it come')}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:border-amber-400 hover:text-amber-600 disabled:opacity-50">
-                🧹 {myPending ? 'หุ่นกำลังมา…' : 'Request Cleaning'}
+                🧹 {myPending ? L('หุ่นกำลังมา…', 'Robot on the way…') : 'Request Cleaning'}
               </button>
               {hasCoffee && (
                 <button onClick={() => requestRobot('coffee')} disabled={requesting || myPending}
-                  title="ให้หุ่นยนต์ไปกดกาแฟที่มุมกาแฟ แล้วถือมาส่งตรงที่คุณยืนอยู่"
+                  title={L('ให้หุ่นยนต์ไปกดกาแฟที่มุมกาแฟ แล้วถือมาส่งตรงที่คุณยืนอยู่', 'Have the robot brew coffee at the coffee corner and bring it to you')}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:border-amber-700 hover:text-amber-800 disabled:opacity-50">
                   ☕ Request Coffee
                 </button>
@@ -1128,29 +1129,29 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
           )}
           {/* เสียง — เปิดไมค์แล้วได้ยินคนเปิดไมค์ที่อยู่ห้องเดียวกัน / โต๊ะใกล้กัน */}
           {!voice.micOn ? (
-            <button onClick={joinVoice} title={`เข้าร่วมเสียง — คุยกับคนในห้องเดียวกัน หรือโต๊ะในระยะ ${HEAR_RADIUS} ช่อง (เฉพาะคนที่เข้าร่วมเสียง) · ห้องคนเยอะจะเข้าแบบปิดไมค์ไว้ก่อน`}
+            <button onClick={joinVoice} title={L(`เข้าร่วมเสียง — คุยกับคนในห้องเดียวกัน หรือโต๊ะในระยะ ${HEAR_RADIUS} ช่อง (เฉพาะคนที่เข้าร่วมเสียง) · ห้องคนเยอะจะเข้าแบบปิดไมค์ไว้ก่อน`, `Join voice — talk with people in the same room or within ${HEAR_RADIUS} tiles (voice participants only) · crowded rooms join muted`)}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-600 text-white hover:bg-primary-700">
-              <Headphones size={12} /> เข้าร่วมเสียง
+              <Headphones size={12} /> {L('เข้าร่วมเสียง', 'Join voice')}
             </button>
           ) : (<>
             {/* ปุ่มบอก "สิ่งที่จะเกิดเมื่อกด" ไม่ใช่สถานะ — เดิมป้าย "ไมค์เปิด" ดูเหมือนแค่ป้ายบอก คนเลยหาปุ่มปิดไมค์ไม่เจอ */}
-            <button onClick={voice.toggleMute} title={voice.muted ? 'เปิดไมค์ (กด M) · หรือกดค้าง Space เพื่อพูดชั่วคราว' : 'ปิดไมค์ (กด M) — ยังได้ยินคนอื่นตามปกติ'}
+            <button onClick={voice.toggleMute} title={voice.muted ? L('เปิดไมค์ (กด M) · หรือกดค้าง Space เพื่อพูดชั่วคราว', 'Unmute (M) · or hold Space to talk') : L('ปิดไมค์ (กด M) — ยังได้ยินคนอื่นตามปกติ', 'Mute (M) — you can still hear others')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium shadow-sm ${voice.muted
                 ? (voice.talking ? 'bg-green-600 text-white' : 'bg-red-600 text-white hover:bg-red-700')
                 : `border ${voice.meSpeaking ? 'border-green-400 text-green-700 bg-green-50 dark:bg-green-900/20' : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 hover:border-red-400 hover:text-red-600'}`}`}>
               {voice.muted && !voice.talking ? <MicOff size={13} /> : <Mic size={13} />}
-              {voice.muted ? (voice.talking ? 'กำลังพูด…' : 'เปิดไมค์') : 'ปิดไมค์'}
+              {voice.muted ? (voice.talking ? L('กำลังพูด…', 'Talking…') : L('เปิดไมค์', 'Unmute')) : L('ปิดไมค์', 'Mute')}
               <kbd className={`text-[9px] px-1 rounded ${voice.muted ? 'bg-white/25' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'}`}>M</kbd>
             </button>
             {voice.canShare && (voice.sharing ? (
-              <button onClick={voice.stopShare} title="หยุดแชร์หน้าจอ" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-600 text-white hover:bg-red-700"><MonitorX size={12} /> หยุดแชร์</button>
+              <button onClick={voice.stopShare} title={L('หยุดแชร์หน้าจอ', 'Stop screen sharing')} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-600 text-white hover:bg-red-700"><MonitorX size={12} /> {L('หยุดแชร์', 'Stop sharing')}</button>
             ) : (
-              <button onClick={voice.startShare} title="แชร์หน้าจอให้คนที่กำลังคุยด้วย (ห้องเดียวกัน / สายส่วนตัว)"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:border-primary-400 hover:text-primary-600"><MonitorUp size={12} /> แชร์จอ</button>
+              <button onClick={voice.startShare} title={L('แชร์หน้าจอให้คนที่กำลังคุยด้วย (ห้องเดียวกัน / สายส่วนตัว)', 'Share your screen with people you\'re talking to (same room / private call)')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:border-primary-400 hover:text-primary-600"><MonitorUp size={12} /> {L('แชร์จอ', 'Share screen')}</button>
             ))}
-            <button onClick={voice.stop} title="ออกจากเสียง — วางทุกสาย คืนไมค์" className="p-1.5 rounded-full text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><PhoneOff size={13} /></button>
+            <button onClick={voice.stop} title={L('ออกจากเสียง — วางทุกสาย คืนไมค์', 'Leave voice — end all calls, release mic')} className="p-1.5 rounded-full text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><PhoneOff size={13} /></button>
           </>)}
-          <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800">คุณอยู่: {ZONE_LABEL[myZone]}</span>
+          <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800">{L('คุณอยู่: ', 'You are in: ')}{ZONE_LABEL[myZone]}</span>
         </div>
         {/* จอที่แชร์ — ของคนอื่น (เลือกดูได้) + ตัวอย่างของเราเองว่ากำลังส่งอะไรอยู่ */}
         {(shown || voice.myScreen) && (
@@ -1158,14 +1159,14 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
             className={`mb-2 rounded-xl overflow-hidden border border-gray-800 bg-black relative ${theaterOn ? 'flex items-center justify-center' : ''}`}
             style={theaterOn ? { height: 'calc(100vh - 12rem)', minHeight: 420 } : undefined}>
             {shown?.screen ? (
-              <div onDoubleClick={fullscreen} title="ดับเบิลคลิก = เต็มจอ" className={theaterOn ? 'w-full h-full' : ''}>
+              <div onDoubleClick={fullscreen} title={L('ดับเบิลคลิก = เต็มจอ', 'Double-click = fullscreen')} className={theaterOn ? 'w-full h-full' : ''}>
                 <ScreenVideo stream={shown.screen} className={theaterOn ? 'w-full h-full object-contain' : 'w-full max-h-[45vh] object-contain'} />
               </div>
             ) : (
               <div className="py-8 pr-44 pl-4 text-xs text-gray-300">
                 {connected.length > 0
-                  ? <>กำลังแชร์หน้าจอให้ <b>{connected.map(p => nameOf(p.email).split(/\s+/)[0]).join(', ')}</b></>
-                  : <>ยังไม่มีใครเห็นจอคุณ — เดินเข้าห้องเดียวกับคนที่เปิดไมค์ หรือขอคุยเสียงในแชทส่วนตัว แล้วเขาจะเห็นเอง</>}
+                  ? <>{L('กำลังแชร์หน้าจอให้ ', 'Sharing your screen with ')}<b>{connected.map(p => nameOf(p.email).split(/\s+/)[0]).join(', ')}</b></>
+                  : <>{L('ยังไม่มีใครเห็นจอคุณ — เดินเข้าห้องเดียวกับคนที่เปิดไมค์ หรือขอคุยเสียงในแชทส่วนตัว แล้วเขาจะเห็นเอง', 'Nobody sees your screen yet — walk into a room with someone whose mic is on, or start a voice call in private chat')}</>}
               </div>
             )}
             <div className="absolute top-2 left-2 flex flex-wrap gap-1">
@@ -1178,21 +1179,21 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
             </div>
             <div className="absolute top-2 right-2 flex gap-1">
               {shown?.screen && (theaterOn ? (
-                <button onClick={() => setTheaterOffFor(shown.screen)} title="ย่อจอ — กลับไปเห็นแผนที่ออฟฟิศ"
-                  className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-black/60 text-white hover:bg-black/80"><MapIcon size={12} /> แผนที่</button>
+                <button onClick={() => setTheaterOffFor(shown.screen)} title={L('ย่อจอ — กลับไปเห็นแผนที่ออฟฟิศ', 'Shrink — back to the office map')}
+                  className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-black/60 text-white hover:bg-black/80"><MapIcon size={12} /> {L('แผนที่', 'Map')}</button>
               ) : (
-                <button onClick={() => setTheaterOffFor(null)} title="ขยายจอที่แชร์เต็มพื้นที่"
-                  className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-black/60 text-white hover:bg-black/80"><Expand size={12} /> ขยาย</button>
+                <button onClick={() => setTheaterOffFor(null)} title={L('ขยายจอที่แชร์เต็มพื้นที่', 'Expand the shared screen')}
+                  className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-black/60 text-white hover:bg-black/80"><Expand size={12} /> {L('ขยาย', 'Expand')}</button>
               ))}
               {shown?.screen && (
-                <button onClick={fullscreen} title="เต็มจอ (หรือดับเบิลคลิกที่ภาพ) — Esc เพื่อออก"
+                <button onClick={fullscreen} title={L('เต็มจอ (หรือดับเบิลคลิกที่ภาพ) — Esc เพื่อออก', 'Fullscreen (or double-click the image) — Esc to exit')}
                   className="p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80"><Maximize2 size={13} /></button>
               )}
             </div>
             {voice.myScreen && (
               <div className="absolute bottom-2 right-2 w-40 rounded-lg overflow-hidden ring-2 ring-red-500 shadow-lg bg-black">
                 <ScreenVideo stream={voice.myScreen} className="w-full" />
-                <span className="absolute top-1 left-1 text-[10px] px-1.5 rounded bg-red-600 text-white">● กำลังแชร์</span>
+                <span className="absolute top-1 left-1 text-[10px] px-1.5 rounded bg-red-600 text-white">{L('● กำลังแชร์', '● Sharing')}</span>
               </div>
             )}
           </div>
@@ -1203,28 +1204,28 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
           <div className="mb-2 flex items-center gap-2 text-xs">
             <button onClick={() => setFeed(!feeding)}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border ${feeding ? 'bg-amber-100 border-amber-300 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' : 'border-gray-200 dark:border-gray-700 hover:border-amber-400 hover:text-amber-700'}`}>
-              🌾 {feeding ? 'กำลังให้อาหารนก… (กดอีกครั้งเพื่อหยุด)' : 'ให้อาหารนก'}
+              🌾 {feeding ? L('กำลังให้อาหารนก… (กดอีกครั้งเพื่อหยุด)', 'Feeding birds… (click again to stop)') : L('ให้อาหารนก', 'Feed birds')}
             </button>
-            {feeding && <span className="text-gray-500">นกบินมารุมกินแล้ว — เดินออกไปเมื่อไรนกจะแยกย้ายกลับที่เดิม</span>}
+            {feeding && <span className="text-gray-500">{L('นกบินมารุมกินแล้ว — เดินออกไปเมื่อไรนกจะแยกย้ายกลับที่เดิม', 'The birds are flocking in — walk away and they\'ll scatter back')}</span>}
           </div>
         )}
         {voice.micOn && voice.muted && (
-          <p className="mb-1 text-[11px] text-red-600">🔇 ปิดไมค์อยู่ — คนอื่นไม่ได้ยินคุณ · กดค้าง <kbd className="px-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-600">Space</kbd> เพื่อพูดชั่วคราว หรือกด <kbd className="px-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-600">M</kbd> เปิดไมค์</p>
+          <p className="mb-1 text-[11px] text-red-600">{L('🔇 ปิดไมค์อยู่ — คนอื่นไม่ได้ยินคุณ · กดค้าง ', '🔇 Muted — others can\'t hear you · hold ')}<kbd className="px-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-600">Space</kbd>{L(' เพื่อพูดชั่วคราว หรือกด ', ' to talk, or press ')}<kbd className="px-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-600">M</kbd>{L(' เปิดไมค์', ' to unmute')}</p>
         )}
         {voice.micOn && !dm.callWith && (
           <div className="flex items-center gap-1.5 mb-2 text-[11px] flex-wrap">
             {voice.peers.length === 0
-              ? <span className="text-gray-400">🎧 ยังไม่มีใครใกล้ ๆ ที่เปิดไมค์ — เดินเข้าห้องเดียวกัน หรือไปยืนข้างโต๊ะเพื่อน</span>
+              ? <span className="text-gray-400">{L('🎧 ยังไม่มีใครใกล้ ๆ ที่เปิดไมค์ — เดินเข้าห้องเดียวกัน หรือไปยืนข้างโต๊ะเพื่อน', '🎧 No one nearby has their mic on — walk into the same room or stand by a teammate\'s desk')}</span>
               : voice.peers.map(p => (
                 <span key={p.email} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${p.state === 'connected' ? (p.speaking ? 'border-green-400 bg-green-50 dark:bg-green-900/20 text-green-700' : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300') : 'border-dashed border-gray-300 text-gray-400'}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${p.state === 'connected' ? 'bg-green-500' : 'bg-amber-400 animate-pulse'}`} />
                   {nameOf(p.email)}
-                  {p.screen && <span title="กำลังแชร์หน้าจอ">🖥️</span>}
-                  {online.find(o => o.email.toLowerCase() === p.email)?.muted && <span title="ปิดไมค์อยู่">🔇</span>}
-                  {p.state === 'connected' ? (p.volume < 1 ? <span className="text-gray-400">· {Math.round(p.volume * 100)}%</span> : null) : <span>· กำลังต่อ…</span>}
+                  {p.screen && <span title={L('กำลังแชร์หน้าจอ', 'Sharing screen')}>🖥️</span>}
+                  {online.find(o => o.email.toLowerCase() === p.email)?.muted && <span title={L('ปิดไมค์อยู่', 'Muted')}>🔇</span>}
+                  {p.state === 'connected' ? (p.volume < 1 ? <span className="text-gray-400">· {Math.round(p.volume * 100)}%</span> : null) : <span>{L('· กำลังต่อ…', '· connecting…')}</span>}
                 </span>
               ))}
-            {connected.length > 0 && <span className="text-gray-400 ml-1">เดินออกห่าง = เสียงเบาลง / วางสายเอง</span>}
+            {connected.length > 0 && <span className="text-gray-400 ml-1">{L('เดินออกห่าง = เสียงเบาลง / วางสายเอง', 'Walk away = quieter / auto hang-up')}</span>}
           </div>
         )}
         </div>
@@ -1240,12 +1241,12 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
             togglePet={decor.togglePet} togglePetFollow={decor.togglePetFollow} />
         ) : (<>
         <div className="flex text-xs border-b border-gray-200 dark:border-gray-800 items-stretch">
-          <button onClick={() => setTab('all')} className={`flex-1 py-2 ${tab === 'all' ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold' : 'text-gray-500'}`}>ทั้งออฟฟิศ</button>
+          <button onClick={() => setTab('all')} className={`flex-1 py-2 ${tab === 'all' ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold' : 'text-gray-500'}`}>{L('ทั้งออฟฟิศ', 'Whole office')}</button>
           <button onClick={() => setTab(myZone)} className={`flex-1 py-2 ${tab !== 'all' && tab !== 'dm' ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold' : 'text-gray-500'}`}>
             {ZONE_LABEL[myZone]} ({inMyZone.length + 1})
           </button>
           <button onClick={() => setTab('dm')} className={`flex-1 py-2 relative ${tab === 'dm' ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold' : 'text-gray-500'}`}>
-            ส่วนตัว
+            {L('ส่วนตัว', 'Private')}
             {dmUnread > 0 && <span className="ml-1 text-[10px] px-1.5 rounded-full bg-red-500 text-white">{dmUnread}</span>}
           </button>
           {/* กระดิ่ง = เมนูตั้งค่าแจ้งเตือน (กดได้เสมอ: อนุญาต / ปิด-เปิด / ทดสอบ / วิธีแก้เมื่อถูกบล็อก / เสียง) */}
@@ -1257,7 +1258,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
             people={members.map(mm => ({ email: mm.email, name: mm.name, profileId: mm.profileId, photoFile: mm.photoFile, online: online.some(o => o.email.toLowerCase() === mm.email.toLowerCase()) }))} />
         ) : (<>
         <div className="flex-1 overflow-y-auto p-2 space-y-1.5 bg-gray-50/60 dark:bg-gray-900/40">
-          {visibleChat.length === 0 && <p className="text-[11px] text-gray-400 text-center py-6">{tab === 'all' ? 'ยังไม่มีข้อความ — ทักทายทีมได้เลย' : `ข้อความในนี้เห็นเฉพาะคนที่อยู่${ZONE_LABEL[myZone]}`}</p>}
+          {visibleChat.length === 0 && <p className="text-[11px] text-gray-400 text-center py-6">{tab === 'all' ? L('ยังไม่มีข้อความ — ทักทายทีมได้เลย', 'No messages yet — say hi to the team') : L(`ข้อความในนี้เห็นเฉพาะคนที่อยู่${ZONE_LABEL[myZone]}`, `Only people in ${ZONE_LABEL[myZone]} see messages here`)}</p>}
           {visibleChat.map(c => {
             const mine = (c.UserEmail ?? '').toLowerCase() === me
             const { text: body, meta } = decodeMsg(c.Message || c.Title)
@@ -1272,13 +1273,13 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
                     {body}
                     {meta.files?.map(f => <ChatAttachment key={f} list={CHAT_LIST} itemId={c.id} name={f} mine={mine} />)}
                   </div>
-                  <button onClick={() => setReply({ id: c.id, who, text: snippet(body) })} title="ตอบกลับข้อความนี้"
+                  <button onClick={() => setReply({ id: c.id, who, text: snippet(body) })} title={L('ตอบกลับข้อความนี้', 'Reply to this message')}
                     className="shrink-0 p-1 rounded-full text-gray-400 opacity-0 group-hover:opacity-100 hover:text-primary-600 hover:bg-gray-100 dark:hover:bg-gray-800"><CornerUpLeft size={12} /></button>
                 </div>
                 <span className="text-[9px] text-gray-300 px-1">
                   {fmtClock(c.Created)}
                   {mine && readers.length > 0 && (
-                    <span className="ml-1 text-primary-500" title={`อ่านแล้ว: ${readers.map(e => nickOf(e, online.find(o => o.email.toLowerCase() === e)?.UserName ?? memberBy.get(e)?.name ?? e)).join(', ')}`}>✓✓ อ่านแล้ว {readers.length}</span>
+                    <span className="ml-1 text-primary-500" title={`${L('อ่านแล้ว', 'Read by')}: ${readers.map(e => nickOf(e, online.find(o => o.email.toLowerCase() === e)?.UserName ?? memberBy.get(e)?.name ?? e)).join(', ')}`}>✓✓ {L('อ่านแล้ว', 'Read')} {readers.length}</span>
                   )}
                 </span>
               </div>
@@ -1286,7 +1287,7 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
           })}
           <div ref={chatEndRef} />
         </div>
-        <ChatComposer placeholder={tab === 'all' ? 'พิมพ์ถึงทั้งออฟฟิศ…' : `พิมพ์ถึงคนใน${ZONE_LABEL[myZone]}…`}
+        <ChatComposer placeholder={tab === 'all' ? L('พิมพ์ถึงทั้งออฟฟิศ…', 'Message the whole office…') : L(`พิมพ์ถึงคนใน${ZONE_LABEL[myZone]}…`, `Message people in ${ZONE_LABEL[myZone]}…`)}
           busy={sending} reply={reply} onCancelReply={() => setReply(null)} onSend={submit} onError={msg => cb.current.onError(msg)} />
         </>)}
         </>)}

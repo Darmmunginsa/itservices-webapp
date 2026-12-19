@@ -22,6 +22,7 @@ import {
   type FolderRow, type FolderNode,
 } from '../utils/folderTree'
 import { useT } from '../i18n/useT'
+import { L } from '../i18n/labels'
 
 const LIST = 'PM_References'
 const NL = String.fromCharCode(10)
@@ -124,26 +125,26 @@ export default function References() {
       Media: form.Media || undefined,
     }
     try {
-      if (editing) { await spUpdate(LIST, editing.id, payload); addToast('success', 'อัปเดตแหล่งอ้างอิงแล้ว') }
-      else { await spCreate(LIST, payload); addToast('success', 'เพิ่มเข้าคลังแล้ว') }
+      if (editing) { await spUpdate(LIST, editing.id, payload); addToast('success', L('อัปเดตแหล่งอ้างอิงแล้ว', 'Reference updated')) }
+      else { await spCreate(LIST, payload); addToast('success', L('เพิ่มเข้าคลังแล้ว', 'Added to library')) }
       setShowModal(false); load()
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ') } finally { setSaving(false) }
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ', 'Save failed')) } finally { setSaving(false) }
   }
 
   async function remove(r: ProjectReference) {
     const used = usage.filter(u => u.ReferenceID === r.id)
     const warn = used.length
-      ? `\n\nแหล่งนี้ถูกอ้างอิงอยู่ใน ${used.length} โครงการ — ลบแล้วโครงการเหล่านั้นจะเสียแหล่งที่มาไปด้วย`
+      ? L(`\n\nแหล่งนี้ถูกอ้างอิงอยู่ใน ${used.length} โครงการ — ลบแล้วโครงการเหล่านั้นจะเสียแหล่งที่มาไปด้วย`, `\n\nThis source is cited in ${used.length} projects — deleting it removes the source from those projects too`)
       : ''
-    if (!window.confirm(`ลบ "${r.Title}" ออกจากคลัง?${warn}`)) return
+    if (!window.confirm(L(`ลบ "${r.Title}" ออกจากคลัง?${warn}`, `Delete "${r.Title}" from the library?${warn}`))) return
     try {
       await spDelete(LIST, r.id)
       // เก็บกวาดลิสต์เชื่อม ไม่ให้เหลือรายการชี้ไปหาของที่ไม่มีแล้ว
       for (const u of used) { try { await spDelete(LINK_LIST, u.id) } catch { /* ข้ามไป */ } }
       setRows(prev => prev.filter(x => x.id !== r.id))
       setUsage(prev => prev.filter(u => u.ReferenceID !== r.id))
-      addToast('success', 'ลบแล้ว')
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+      addToast('success', L('ลบแล้ว', 'Deleted'))
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   async function copy(text: string, key: string) {
@@ -155,7 +156,7 @@ export default function References() {
         document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove()
       }
       setCopied(key); setTimeout(() => setCopied(''), 1500)
-    } catch { addToast('error', 'คัดลอกไม่สำเร็จ') }
+    } catch { addToast('error', L('คัดลอกไม่สำเร็จ', 'Copy failed')) }
   }
 
   // หัวข้อทั้งหมดที่มีในคลัง เรียงตามจำนวนที่ใช้ — พอหนังสือเยอะ ตัวกรองนี้แคบกว่าประเภท
@@ -227,26 +228,26 @@ export default function References() {
       if (fEditId) {
         await spUpdate(FOLDER_LIST, fEditId, { Title: name, ParentID: fParent })
         setFolders(prev => prev.map(f => f.id === fEditId ? { ...f, Title: name, ParentID: fParent } : f))
-        addToast('success', 'บันทึกตะกร้าแล้ว')
+        addToast('success', L('บันทึกตะกร้าแล้ว', 'Folder saved'))
       } else {
         const res = await spCreate(FOLDER_LIST, { Title: name, ParentID: fParent })
         setFolders(prev => [...prev, { id: res.id, Title: name, ParentID: fParent }])
         // กางตะกร้าแม่ให้เห็นตัวที่เพิ่งสร้าง ไม่ต้องไปหาเอง
         if (fParent) setExpanded(prev => new Set(prev).add(fParent))
-        addToast('success', 'สร้างตะกร้าแล้ว')
+        addToast('success', L('สร้างตะกร้าแล้ว', 'Folder created'))
       }
       setFName(''); setFEditId(null); setFParent(ROOT)
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ — ลิสต์ PM_RefFolders มีหรือยัง') }
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ — ลิสต์ PM_RefFolders มีหรือยัง', 'Save failed — does the PM_RefFolders list exist?')) }
   }
 
   async function removeFolder(node: FolderNode) {
     const ids = subtreeIds(tree, node.id)
     const items = rows.filter(r => ids.includes(Number(r.FolderID ?? 0)))
     const msg = ids.length > 1
-      ? `ลบ "${node.name}" และตะกร้าย่อยอีก ${ids.length - 1} อัน?`
-      : `ลบตะกร้า "${node.name}"?`
+      ? L(`ลบ "${node.name}" และตะกร้าย่อยอีก ${ids.length - 1} อัน?`, `Delete "${node.name}" and ${ids.length - 1} subfolders?`)
+      : L(`ลบตะกร้า "${node.name}"?`, `Delete folder "${node.name}"?`)
     const warn = items.length
-      ? `\n\nรายการ ${items.length} ชิ้นข้างในจะถูกย้ายไป "ยังไม่จัดเข้าตะกร้า" (ไม่ถูกลบ)`
+      ? L(`\n\nรายการ ${items.length} ชิ้นข้างในจะถูกย้ายไป "ยังไม่จัดเข้าตะกร้า" (ไม่ถูกลบ)`, `\n\nThe ${items.length} items inside will be moved to "Unfiled" (not deleted)`)
       : ''
     if (!window.confirm(msg + warn)) return
     try {
@@ -260,8 +261,8 @@ export default function References() {
       setRows(prev => prev.map(r => ids.includes(Number(r.FolderID ?? 0)) ? { ...r, FolderID: 0 } : r))
       setFolders(prev => prev.filter(f => !ids.includes(f.id)))
       if (folderFilter !== null && ids.includes(folderFilter)) setFolderFilter(null)
-      addToast('success', 'ลบตะกร้าแล้ว')
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+      addToast('success', L('ลบตะกร้าแล้ว', 'Folder deleted'))
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   async function moveRefTo(r: ProjectReference, folderId: number) {
@@ -269,44 +270,44 @@ export default function References() {
       await spUpdate(LIST, r.id, { FolderID: folderId || null })
       setRows(prev => prev.map(x => x.id === r.id ? { ...x, FolderID: folderId } : x))
       setMovingRef(null)
-      addToast('success', folderId ? `ย้ายไป "${pathLabel(tree, folderId)}" แล้ว` : 'นำออกจากตะกร้าแล้ว')
-    } catch { addToast('error', 'ย้ายไม่สำเร็จ') }
+      addToast('success', folderId ? L(`ย้ายไป "${pathLabel(tree, folderId)}" แล้ว`, `Moved to "${pathLabel(tree, folderId)}"`) : L('นำออกจากตะกร้าแล้ว', 'Removed from folder'))
+    } catch { addToast('error', L('ย้ายไม่สำเร็จ', 'Move failed')) }
   }
 
   async function exportExcel() {
     try {
       const XLSX = await import('xlsx')
       const rowsOut = filtered.map(r => ({
-        'ประเภท': REF_TYPE_TH[r.RefType ?? 'Other'] ?? r.RefType ?? '',
-        'ชื่อเรื่อง': r.Title,
-        'ผู้แต่ง': r.Authors ?? '',
-        'ปี': r.Year ?? '',
-        'สำนักพิมพ์': r.Publisher ?? '',
-        'ครั้งที่พิมพ์': r.Edition ?? '',
-        'เลขอ้างอิง': r.Identifier ?? '',
-        'ตำแหน่งที่อ้างถึง': r.Locator ?? '',
-        'ตะกร้าเก็บ': pathLabel(tree, Number(r.FolderID ?? 0)),
-        'หัวข้อ': r.Topics ?? '',
+        [L('ประเภท', 'Type')]: REF_TYPE_TH[r.RefType ?? 'Other'] ?? r.RefType ?? '',
+        [L('ชื่อเรื่อง', 'Title')]: r.Title,
+        [L('ผู้แต่ง', 'Authors')]: r.Authors ?? '',
+        [L('ปี', 'Year')]: r.Year ?? '',
+        [L('สำนักพิมพ์', 'Publisher')]: r.Publisher ?? '',
+        [L('ครั้งที่พิมพ์', 'Edition')]: r.Edition ?? '',
+        [L('เลขอ้างอิง', 'Identifier')]: r.Identifier ?? '',
+        [L('ตำแหน่งที่อ้างถึง', 'Location cited')]: r.Locator ?? '',
+        [L('ตะกร้าเก็บ', 'Folder')]: pathLabel(tree, Number(r.FolderID ?? 0)),
+        [L('หัวข้อ', 'Topics')]: r.Topics ?? '',
         'URL': r.URL ?? '',
-        'จำนวนคลิป/ลิงก์': parseMediaLinks(r.Media).length,
-        'จำนวนหัวข้อ': parseSections(r.Summary).filter(x => x.heading).length,
-        'ลิงก์ในเนื้อหา': countLinks(r.Summary),
-        'ใช้ในโครงการ': (usageByRef.get(r.id) ?? []).map(u => projectNames[u.ProjectID] ?? `#${u.ProjectID}`).join(', '),
-        'สรุปสาระ': r.Summary ?? '',
-        'บรรทัดอ้างอิง': formatCitation(r),
+        [L('จำนวนคลิป/ลิงก์', 'Clips/links')]: parseMediaLinks(r.Media).length,
+        [L('จำนวนหัวข้อ', 'Sections')]: parseSections(r.Summary).filter(x => x.heading).length,
+        [L('ลิงก์ในเนื้อหา', 'Links in content')]: countLinks(r.Summary),
+        [L('ใช้ในโครงการ', 'Used in projects')]: (usageByRef.get(r.id) ?? []).map(u => projectNames[u.ProjectID] ?? `#${u.ProjectID}`).join(', '),
+        [L('สรุปสาระ', 'Summary')]: r.Summary ?? '',
+        [L('บรรทัดอ้างอิง', 'Citation')]: formatCitation(r),
       }))
       const ws = XLSX.utils.json_to_sheet(rowsOut)
       ws['!cols'] = [12, 40, 24, 6, 20, 12, 20, 18, 26, 22, 34, 14, 11, 13, 28, 60, 60].map(w => ({ wch: w }))
       const wb = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(wb, ws, 'แหล่งอ้างอิง')
+      XLSX.utils.book_append_sheet(wb, ws, L('แหล่งอ้างอิง', 'References'))
       XLSX.writeFile(wb, `references-${new Date().toISOString().slice(0, 10)}.xlsx`)
-    } catch { addToast('error', 'สร้างไฟล์ Excel ไม่สำเร็จ') }
+    } catch { addToast('error', L('สร้างไฟล์ Excel ไม่สำเร็จ', 'Failed to create Excel file')) }
   }
 
   // ── มุมมองตาราง — ใช้ตอนคลังใหญ่ เรียง/กวาดสายตาได้เร็วกว่าการ์ด ──
   const columns: Column<ProjectReference>[] = [
     {
-      key: 'type', label: 'ประเภท', sortValue: r => REF_TYPE_TH[r.RefType ?? 'Other'] ?? '',
+      key: 'type', label: L('ประเภท', 'Type'), sortValue: r => REF_TYPE_TH[r.RefType ?? 'Other'] ?? '',
       render: r => (
         <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
           {REF_TYPE_ICON[r.RefType ?? 'Other'] ?? '🔖'} {REF_TYPE_TH[r.RefType ?? 'Other'] ?? r.RefType}
@@ -314,7 +315,7 @@ export default function References() {
       ),
     },
     {
-      key: 'title', label: 'ชื่อเรื่อง', sortValue: r => r.Title ?? '',
+      key: 'title', label: L('ชื่อเรื่อง', 'Title'), sortValue: r => r.Title ?? '',
       render: r => (
         <div className="min-w-0">
           <p className="font-medium text-gray-900 dark:text-gray-100 truncate max-w-[320px]">{r.Title}</p>
@@ -322,14 +323,14 @@ export default function References() {
         </div>
       ),
     },
-    { key: 'authors', label: 'ผู้แต่ง', sortValue: r => r.Authors ?? '',
+    { key: 'authors', label: L('ผู้แต่ง', 'Authors'), sortValue: r => r.Authors ?? '',
       render: r => <span className="text-gray-600 dark:text-gray-300 truncate block max-w-[180px]">{r.Authors || '-'}</span> },
-    { key: 'year', label: 'ปี', align: 'center', sortValue: r => r.Year ?? '',
+    { key: 'year', label: L('ปี', 'Year'), align: 'center', sortValue: r => r.Year ?? '',
       render: r => <span className="text-gray-500">{r.Year || '-'}</span> },
-    { key: 'ident', label: 'เลขอ้างอิง', sortValue: r => r.Identifier ?? '',
+    { key: 'ident', label: L('เลขอ้างอิง', 'Identifier'), sortValue: r => r.Identifier ?? '',
       render: r => <span className="text-gray-500 truncate block max-w-[160px]">{r.Identifier || '-'}</span> },
     {
-      key: 'folder', label: 'ตะกร้า', sortValue: r => pathLabel(tree, Number(r.FolderID ?? 0)),
+      key: 'folder', label: L('ตะกร้า', 'Folder'), sortValue: r => pathLabel(tree, Number(r.FolderID ?? 0)),
       render: r => {
         const f = Number(r.FolderID ?? 0)
         return f
@@ -338,7 +339,7 @@ export default function References() {
       },
     },
     {
-      key: 'sections', label: 'หัวข้อ', align: 'center',
+      key: 'sections', label: L('หัวข้อ', 'Sections'), align: 'center',
       sortValue: r => parseSections(r.Summary).filter(x => x.heading).length,
       render: r => {
         const n = parseSections(r.Summary).filter(x => x.heading).length
@@ -349,14 +350,14 @@ export default function References() {
       },
     },
     {
-      key: 'media', label: 'คลิป', align: 'center', sortValue: r => parseMediaLinks(r.Media).length,
+      key: 'media', label: L('คลิป', 'Clips'), align: 'center', sortValue: r => parseMediaLinks(r.Media).length,
       render: r => {
         const n = parseMediaLinks(r.Media).length
         return n ? <span className="text-red-600 dark:text-red-400 font-medium">▶ {n}</span> : <span className="text-gray-300">-</span>
       },
     },
     {
-      key: 'usage', label: 'ใช้ในโครงการ', align: 'center', sortValue: r => (usageByRef.get(r.id) ?? []).length,
+      key: 'usage', label: L('ใช้ในโครงการ', 'Used in projects'), align: 'center', sortValue: r => (usageByRef.get(r.id) ?? []).length,
       render: r => {
         const n = (usageByRef.get(r.id) ?? []).length
         return n ? <span className="text-primary-600 font-medium">{n}</span> : <span className="text-gray-300">-</span>
@@ -366,18 +367,18 @@ export default function References() {
       key: 'actions', label: '', align: 'right',
       render: r => (
         <div className="flex items-center gap-1 justify-end" onClick={e => e.stopPropagation()}>
-          <button onClick={() => copy(formatCitation(r), String(r.id))} title="คัดลอกบรรทัดอ้างอิง"
+          <button onClick={() => copy(formatCitation(r), String(r.id))} title={L('คัดลอกบรรทัดอ้างอิง', 'Copy citation')}
             className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600">
             {copied === String(r.id) ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
           </button>
           {canEdit && (
-            <button onClick={() => openEdit(r)} title="แก้ไข"
+            <button onClick={() => openEdit(r)} title={L('แก้ไข', 'Edit')}
               className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600">
               <Edit2 size={13} />
             </button>
           )}
           {canDelete && (
-            <button onClick={() => remove(r)} title="ลบออกจากคลัง"
+            <button onClick={() => remove(r)} title={L('ลบออกจากคลัง', 'Delete from library')}
               className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-red-400 hover:text-red-600">
               <Trash2 size={13} />
             </button>
@@ -404,30 +405,30 @@ export default function References() {
         {missing ? (
           <div className="text-center py-16 text-gray-400">
             <BookOpen size={36} className="mx-auto mb-3 opacity-30" />
-            <p className="text-sm">ยังไม่มีลิสต์ <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_References</code> ใน SharePoint</p>
-            <p className="text-xs mt-1">ดูคอลัมน์ที่ต้องสร้างในเอกสาร References-Setup.md</p>
+            <p className="text-sm">{L('ยังไม่มีลิสต์', 'Missing list')} <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_References</code> {L('ใน SharePoint', 'in SharePoint')}</p>
+            <p className="text-xs mt-1">{L('ดูคอลัมน์ที่ต้องสร้างในเอกสาร References-Setup.md', 'See the required columns in References-Setup.md')}</p>
           </div>
         ) : (<>
           <div className="flex flex-wrap items-center gap-2">
-            {canEdit && <Button onClick={openAdd}><Plus size={15} /> เพิ่มแหล่งอ้างอิง</Button>}
+            {canEdit && <Button onClick={openAdd}><Plus size={15} /> {L('เพิ่มแหล่งอ้างอิง', 'Add reference')}</Button>}
             <div className="flex items-center gap-2 flex-1 min-w-[200px] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2">
               <Search size={16} className="text-gray-400" />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาชื่อเรื่อง / ผู้แต่ง / ISBN / หัวข้อ..."
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder={L('ค้นหาชื่อเรื่อง / ผู้แต่ง / ISBN / หัวข้อ...', 'Search title / author / ISBN / topic...')}
                 className="flex-1 bg-transparent text-sm focus:outline-none" />
             </div>
             {canEdit && (
               <Button variant="secondary" onClick={() => { setFName(''); setFEditId(null); setFParent(ROOT); setShowFolderMgr(true) }}>
-                <FolderPlus size={15} /> ตะกร้าเก็บ
+                <FolderPlus size={15} /> {L('ตะกร้าเก็บ', 'Folders')}
               </Button>
             )}
             {rows.length > 0 && (<>
               <ViewToggle mode={view} onChange={setView} />
               <Button variant="secondary" onClick={() => copy(formatBibliography(filtered), '__all__')}
-                title="คัดลอกบรรณานุกรมของรายการที่เห็นอยู่">
+                title={L('คัดลอกบรรณานุกรมของรายการที่เห็นอยู่', 'Copy bibliography of visible items')}>
                 {copied === '__all__' ? <Check size={15} className="text-emerald-500" /> : <Copy size={15} />}
-                คัดลอกบรรณานุกรม
+                {L('คัดลอกบรรณานุกรม', 'Copy bibliography')}
               </Button>
-              <Button variant="secondary" onClick={exportExcel} title="ส่งออกรายการที่กรองอยู่">
+              <Button variant="secondary" onClick={exportExcel} title={L('ส่งออกรายการที่กรองอยู่', 'Export filtered items')}>
                 <FileSpreadsheet size={15} /> Excel
               </Button>
             </>)}
@@ -437,7 +438,7 @@ export default function References() {
             <div className="flex flex-wrap gap-1.5">
               <button onClick={() => setTypeFilter('')}
                 className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${!typeFilter ? 'bg-primary-600 text-white border-primary-600' : 'border-gray-200 dark:border-gray-700 text-gray-500'}`}>
-                ทั้งหมด ({rows.length})
+                {L('ทั้งหมด', 'All')} ({rows.length})
               </button>
               {REF_TYPES.filter(t => typeCounts.has(t)).map(t => (
                 <button key={t} onClick={() => setTypeFilter(typeFilter === t ? '' : t)}
@@ -450,7 +451,7 @@ export default function References() {
 
           {topicCounts.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-gray-400 mr-0.5">หัวข้อ</span>
+              <span className="text-[11px] text-gray-400 mr-0.5">{L('หัวข้อ', 'Topics')}</span>
               {topicCounts.slice(0, 14).map(([t, n]) => (
                 <button key={t} onClick={() => setTopicFilter(topicFilter === t ? '' : t)}
                   className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${topicFilter === t ? 'bg-primary-600 text-white border-primary-600' : 'border-gray-200 dark:border-gray-700 text-gray-500'}`}>
@@ -459,7 +460,7 @@ export default function References() {
               ))}
               {topicFilter && (
                 <button onClick={() => setTopicFilter('')} className="text-xs text-gray-400 hover:text-red-500 inline-flex items-center gap-0.5">
-                  <X size={11} /> ล้าง
+                  <X size={11} /> {L('ล้าง', 'Clear')}
                 </button>
               )}
             </div>
@@ -469,17 +470,17 @@ export default function References() {
           {(folders.length > 0 || unfiled > 0) && (
             <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-2">
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                <span className="text-[11px] text-gray-400">ตะกร้าเก็บ</span>
+                <span className="text-[11px] text-gray-400">{L('ตะกร้าเก็บ', 'Folders')}</span>
                 {folders.length > 0 && (
                   <label className="flex items-center gap-1 text-[11px] text-gray-500 cursor-pointer select-none">
                     <input type="checkbox" checked={withSub} onChange={e => setWithSub(e.target.checked)}
                       className="w-3 h-3 accent-primary-600" />
-                    รวมตะกร้าย่อย
+                    {L('รวมตะกร้าย่อย', 'Include subfolders')}
                   </label>
                 )}
                 {folderFilter !== null && (
                   <span className="text-[11px] text-primary-600">
-                    {folderFilter === ROOT ? 'ยังไม่จัดเข้าตะกร้า' : pathLabel(tree, folderFilter)}
+                    {folderFilter === ROOT ? L('ยังไม่จัดเข้าตะกร้า', 'Unfiled') : pathLabel(tree, folderFilter)}
                   </span>
                 )}
               </div>
@@ -487,12 +488,12 @@ export default function References() {
               <div className="flex flex-wrap gap-1">
                 <button onClick={() => setFolderFilter(null)}
                   className={`text-xs px-2.5 py-1 rounded-lg transition-colors ${folderFilter === null ? 'bg-primary-600 text-white' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
-                  ทั้งหมด ({rows.length})
+                  {L('ทั้งหมด', 'All')} ({rows.length})
                 </button>
                 {unfiled > 0 && (
                   <button onClick={() => setFolderFilter(folderFilter === ROOT ? null : ROOT)}
                     className={`text-xs px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-colors ${folderFilter === ROOT ? 'bg-primary-600 text-white' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
-                    <Inbox size={12} /> ยังไม่จัดเข้าตะกร้า ({unfiled})
+                    <Inbox size={12} /> {L('ยังไม่จัดเข้าตะกร้า', 'Unfiled')} ({unfiled})
                   </button>
                 )}
               </div>
@@ -525,11 +526,11 @@ export default function References() {
                       {canEdit && (
                         <span className="flex items-center gap-0.5 opacity-0 group-hover/f:opacity-100 transition-opacity flex-shrink-0">
                           <button onClick={() => { setFEditId(null); setFParent(n.id); setFName(''); setShowFolderMgr(true) }}
-                            title="สร้างตะกร้าย่อยข้างใน" className="p-0.5 text-gray-400 hover:text-primary-600"><FolderPlus size={12} /></button>
+                            title={L('สร้างตะกร้าย่อยข้างใน', 'Create subfolder inside')} className="p-0.5 text-gray-400 hover:text-primary-600"><FolderPlus size={12} /></button>
                           <button onClick={() => { setFEditId(n.id); setFName(n.name); setFParent(n.parentId); setShowFolderMgr(true) }}
-                            title="เปลี่ยนชื่อ / ย้าย" className="p-0.5 text-gray-400 hover:text-primary-600"><Edit2 size={12} /></button>
+                            title={L('เปลี่ยนชื่อ / ย้าย', 'Rename / Move')} className="p-0.5 text-gray-400 hover:text-primary-600"><Edit2 size={12} /></button>
                           {canDelete && (
-                            <button onClick={() => removeFolder(n)} title="ลบตะกร้า"
+                            <button onClick={() => removeFolder(n)} title={L('ลบตะกร้า', 'Delete folder')}
                               className="p-0.5 text-gray-400 hover:text-red-500"><Trash2 size={12} /></button>
                           )}
                         </span>
@@ -544,17 +545,17 @@ export default function References() {
           {/* จำนวนที่เห็นอยู่ตอนนี้ — พอกรองแล้วต้องรู้ว่าเหลือเท่าไหร่จากทั้งหมด */}
           {!loading && rows.length > 0 && (
             <p className="text-[11px] text-gray-400">
-              แสดง {filtered.length} จาก {rows.length} รายการ
-              {(typeFilter || topicFilter || search.trim()) && ' (กรองอยู่)'}
+              {L(`แสดง ${filtered.length} จาก ${rows.length} รายการ`, `Showing ${filtered.length} of ${rows.length} items`)}
+              {(typeFilter || topicFilter || search.trim()) && L(' (กรองอยู่)', ' (filtered)')}
             </p>
           )}
 
           {loading ? (
-            <p className="text-center text-sm text-gray-400 py-12">กำลังโหลด...</p>
+            <p className="text-center text-sm text-gray-400 py-12">{L('กำลังโหลด...', 'Loading...')}</p>
           ) : filtered.length === 0 ? (
             <div className="text-center py-16 text-gray-400">
               <BookOpen size={32} className="mx-auto mb-3 opacity-30" />
-              <p className="text-sm">{rows.length === 0 ? 'ยังไม่มีแหล่งอ้างอิงในคลัง' : 'ไม่พบรายการที่ค้นหา'}</p>
+              <p className="text-sm">{rows.length === 0 ? L('ยังไม่มีแหล่งอ้างอิงในคลัง', 'No references in the library yet') : L('ไม่พบรายการที่ค้นหา', 'No matching items')}</p>
             </div>
           ) : view === 'table' ? (
             <DataTable
@@ -562,7 +563,7 @@ export default function References() {
               columns={columns}
               rowKey={r => r.id}
               onRowClick={r => setDetail(r)}
-              emptyText="ไม่พบรายการ"
+              emptyText={L('ไม่พบรายการ', 'No items found')}
             />
           ) : (
             <div className="space-y-5">
@@ -602,7 +603,7 @@ export default function References() {
                                 )}
                                 {parseSections(r.Summary).filter(x => x.heading).length > 0 && (
                                   <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-                                    {parseSections(r.Summary).filter(x => x.heading).length} หัวข้อ
+                                    {L(`${parseSections(r.Summary).filter(x => x.heading).length} หัวข้อ`, `${parseSections(r.Summary).filter(x => x.heading).length} sections`)}
                                   </Badge>
                                 )}
                                 {countLinks(r.Summary) > 0 && (
@@ -612,13 +613,13 @@ export default function References() {
                                 )}
                                 {parseMediaLinks(r.Media).length > 0 && (
                                   <Badge className="bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400">
-                                    ▶ {parseMediaLinks(r.Media).length} คลิป
+                                    ▶ {L(`${parseMediaLinks(r.Media).length} คลิป`, `${parseMediaLinks(r.Media).length} clips`)}
                                   </Badge>
                                 )}
                                 {r.URL && (
                                   <a href={r.URL} target="_blank" rel="noopener noreferrer"
                                     className="inline-flex items-center gap-1 text-xs text-primary-600 hover:underline">
-                                    เปิดลิงก์ <ExternalLink size={10} />
+                                    {L('เปิดลิงก์', 'Open link')} <ExternalLink size={10} />
                                   </a>
                                 )}
                               </div>
@@ -630,35 +631,35 @@ export default function References() {
                                     <Link key={u.id} to={`/projects/${u.ProjectID}`}
                                       className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors"
                                       title={u.AppliedTo || undefined}>
-                                      {projectNames[u.ProjectID] ?? `โครงการ #${u.ProjectID}`}
+                                      {projectNames[u.ProjectID] ?? L(`โครงการ #${u.ProjectID}`, `Project #${u.ProjectID}`)}
                                     </Link>
                                   ))}
                                 </div>
                               )}
                             </div>
                             <div className="flex items-center gap-1 flex-shrink-0">
-                              <button onClick={() => copy(citation, String(r.id))} title="คัดลอกบรรทัดอ้างอิง"
+                              <button onClick={() => copy(citation, String(r.id))} title={L('คัดลอกบรรทัดอ้างอิง', 'Copy citation')}
                                 className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600 transition-colors">
                                 {copied === String(r.id) ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                               </button>
                               {canEdit && (
-                            <button onClick={() => setMovingRef(r)} title="ย้ายเข้าตะกร้า"
+                            <button onClick={() => setMovingRef(r)} title={L('ย้ายเข้าตะกร้า', 'Move to folder')}
                               className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600 transition-colors">
                               <FolderInput size={13} />
                             </button>
                           )}
-                          <button onClick={() => setOpenId(open ? null : r.id)} title="สรุป / ไฟล์แนบ"
+                          <button onClick={() => setOpenId(open ? null : r.id)} title={L('สรุป / ไฟล์แนบ', 'Summary / Attachments')}
                                 className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${open ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`}>
                                 <Paperclip size={13} />
                               </button>
                               {canEdit && (
-                                <button onClick={() => openEdit(r)} title="แก้ไข"
+                                <button onClick={() => openEdit(r)} title={L('แก้ไข', 'Edit')}
                                   className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600 transition-colors">
                                   <Edit2 size={13} />
                                 </button>
                               )}
                               {canDelete && (
-                                <button onClick={() => remove(r)} title="ลบออกจากคลัง"
+                                <button onClick={() => remove(r)} title={L('ลบออกจากคลัง', 'Delete from library')}
                                   className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-red-400 hover:text-red-600 transition-colors">
                                   <Trash2 size={13} />
                                 </button>
@@ -669,7 +670,7 @@ export default function References() {
                           {open && (
                             <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-3">
                               <AttachmentSection listName={LIST} itemId={r.id} readOnly={!canEdit} />
-                              {r.Author?.Title && <p className="text-[11px] text-gray-400">เพิ่มเข้าคลังโดย {r.Author.Title}</p>}
+                              {r.Author?.Title && <p className="text-[11px] text-gray-400">{L(`เพิ่มเข้าคลังโดย ${r.Author.Title}`, `Added by ${r.Author.Title}`)}</p>}
                             </div>
                           )}
                         </div>
@@ -685,17 +686,17 @@ export default function References() {
 
       {/* ── สร้าง / แก้ตะกร้าเก็บ ── */}
       <Modal open={showFolderMgr} onClose={() => setShowFolderMgr(false)}
-        title={fEditId ? 'แก้ไขตะกร้าเก็บ' : 'สร้างตะกร้าเก็บ'} size="md">
+        title={fEditId ? L('แก้ไขตะกร้าเก็บ', 'Edit folder') : L('สร้างตะกร้าเก็บ', 'Create folder')} size="md">
         <form onSubmit={e => { void saveFolder(e); }} className="space-y-3">
           <div>
-            <label className={labelCx}>ชื่อตะกร้า *</label>
+            <label className={labelCx}>{L('ชื่อตะกร้า *', 'Folder name *')}</label>
             <input required autoFocus value={fName} onChange={e => setFName(e.target.value)}
-              className={inputCx} placeholder="เช่น Network, Firewall, Fortigate" />
+              className={inputCx} placeholder={L('เช่น Network, Firewall, Fortigate', 'e.g. Network, Firewall, Fortigate')} />
           </div>
           <div>
-            <label className={labelCx}>อยู่ใต้ตะกร้า</label>
+            <label className={labelCx}>{L('อยู่ใต้ตะกร้า', 'Parent folder')}</label>
             <select value={String(fParent)} onChange={e => setFParent(Number(e.target.value))} className={inputCx}>
-              <option value="0">— ชั้นบนสุด —</option>
+              <option value="0">{L('— ชั้นบนสุด —', '— Top level —')}</option>
               {/* ตอนแก้ไข ต้องไม่ให้เลือกตัวเองหรือลูกหลาน ไม่งั้นกิ่งจะหลุดหายทั้งกิ่ง */}
               {(fEditId ? moveTargets(tree, fEditId) : flatten(tree)).map(n => (
                 <option key={n.id} value={String(n.id)}>
@@ -705,34 +706,34 @@ export default function References() {
             </select>
             {fEditId && (
               <p className="text-[11px] text-gray-400 mt-1">
-                ตะกร้าของตัวเองและตะกร้าย่อยไม่ขึ้นในรายการนี้ — ย้ายเข้าไปในตัวเองไม่ได้
+                {L('ตะกร้าของตัวเองและตะกร้าย่อยไม่ขึ้นในรายการนี้ — ย้ายเข้าไปในตัวเองไม่ได้', 'This folder and its subfolders are not listed — a folder cannot be moved into itself')}
               </p>
             )}
           </div>
           <div className="flex gap-2">
-            <Button type="submit" className="flex-1 justify-center">{fEditId ? 'บันทึก' : 'สร้าง'}</Button>
-            <Button type="button" variant="ghost" onClick={() => setShowFolderMgr(false)}>ปิด</Button>
+            <Button type="submit" className="flex-1 justify-center">{fEditId ? L('บันทึก', 'Save') : L('สร้าง', 'Create')}</Button>
+            <Button type="button" variant="ghost" onClick={() => setShowFolderMgr(false)}>{L('ปิด', 'Close')}</Button>
           </div>
           {!fEditId && folders.length > 0 && (
             <p className="text-[11px] text-gray-400">
-              สร้างแล้วหน้าต่างนี้ไม่ปิด — พิมพ์ชื่อถัดไปได้เลย สร้างหลายอันรวดเดียว
+              {L('สร้างแล้วหน้าต่างนี้ไม่ปิด — พิมพ์ชื่อถัดไปได้เลย สร้างหลายอันรวดเดียว', 'This window stays open after creating — type the next name to create several at once')}
             </p>
           )}
         </form>
       </Modal>
 
       {/* ── ย้ายรายการเข้าตะกร้า ── */}
-      <Modal open={!!movingRef} onClose={() => setMovingRef(null)} title="ย้ายเข้าตะกร้าเก็บ" size="md">
+      <Modal open={!!movingRef} onClose={() => setMovingRef(null)} title={L('ย้ายเข้าตะกร้าเก็บ', 'Move to folder')} size="md">
         {movingRef && (
           <div className="space-y-2">
             <p className="text-sm text-gray-700 dark:text-gray-200 truncate">{movingRef.Title}</p>
             <p className="text-[11px] text-gray-400">
-              อยู่ที่: {Number(movingRef.FolderID ?? 0) ? pathLabel(tree, Number(movingRef.FolderID)) : 'ยังไม่จัดเข้าตะกร้า'}
+              {L('อยู่ที่:', 'Currently in:')} {Number(movingRef.FolderID ?? 0) ? pathLabel(tree, Number(movingRef.FolderID)) : L('ยังไม่จัดเข้าตะกร้า', 'Unfiled')}
             </p>
             <div className="max-h-[45vh] overflow-y-auto space-y-0.5 border-t border-gray-100 dark:border-gray-800 pt-2">
               <button onClick={() => void moveRefTo(movingRef, 0)}
                 className="w-full text-left text-xs px-2 py-1.5 rounded-lg inline-flex items-center gap-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300">
-                <Inbox size={12} /> — นำออกจากตะกร้า —
+                <Inbox size={12} /> {L('— นำออกจากตะกร้า —', '— Remove from folder —')}
               </button>
               {flatten(tree).map(n => (
                 <button key={n.id} onClick={() => void moveRefTo(movingRef, n.id)}
@@ -745,7 +746,7 @@ export default function References() {
               ))}
             </div>
             {folders.length === 0 && (
-              <p className="text-xs text-gray-400 text-center py-3">ยังไม่มีตะกร้า — กด "ตะกร้าเก็บ" เพื่อสร้างก่อน</p>
+              <p className="text-xs text-gray-400 text-center py-3">{L('ยังไม่มีตะกร้า — กด "ตะกร้าเก็บ" เพื่อสร้างก่อน', 'No folders yet — click "Folders" to create one first')}</p>
             )}
           </div>
         )}
@@ -767,7 +768,7 @@ export default function References() {
               {canEdit && (
                 <button onClick={() => { const r = detail; setDetail(null); setMovingRef(r) }}
                   className="text-[11px] text-primary-600 hover:underline inline-flex items-center gap-1">
-                  <FolderInput size={11} /> ย้ายตะกร้า
+                  <FolderInput size={11} /> {L('ย้ายตะกร้า', 'Move folder')}
                 </button>
               )}
               {(detail.Topics || '').split(',').map(t => t.trim()).filter(Boolean).map(t => (
@@ -777,7 +778,7 @@ export default function References() {
 
             <div className="flex items-start gap-2 bg-gray-50 dark:bg-gray-800/50 rounded-lg p-2.5">
               <p className="text-xs text-gray-700 dark:text-gray-200 break-words flex-1">{formatCitation(detail)}</p>
-              <button onClick={() => copy(formatCitation(detail), `d${detail.id}`)} title="คัดลอกบรรทัดอ้างอิง"
+              <button onClick={() => copy(formatCitation(detail), `d${detail.id}`)} title={L('คัดลอกบรรทัดอ้างอิง', 'Copy citation')}
                 className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400 hover:text-primary-600 flex-shrink-0">
                 {copied === `d${detail.id}` ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
               </button>
@@ -794,13 +795,13 @@ export default function References() {
 
             {(usageByRef.get(detail.id) ?? []).length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1.5">ใช้ในโครงการ</p>
+                <p className="text-xs font-semibold text-gray-500 mb-1.5">{L('ใช้ในโครงการ', 'Used in projects')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {(usageByRef.get(detail.id) ?? []).map(u => (
                     <Link key={u.id} to={`/projects/${u.ProjectID}`} onClick={() => setDetail(null)}
                       className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors"
                       title={u.AppliedTo || undefined}>
-                      {projectNames[u.ProjectID] ?? `โครงการ #${u.ProjectID}`}
+                      {projectNames[u.ProjectID] ?? L(`โครงการ #${u.ProjectID}`, `Project #${u.ProjectID}`)}
                     </Link>
                   ))}
                 </div>
@@ -814,23 +815,23 @@ export default function References() {
             {canEdit && (
               <Button variant="secondary" className="w-full justify-center"
                 onClick={() => { const r = detail; setDetail(null); openEdit(r) }}>
-                <Edit2 size={14} /> แก้ไขรายการนี้
+                <Edit2 size={14} /> {L('แก้ไขรายการนี้', 'Edit this item')}
               </Button>
             )}
           </div>
         )}
       </Modal>
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editing ? 'แก้ไขแหล่งอ้างอิง' : 'เพิ่มแหล่งอ้างอิงเข้าคลัง'} size="lg">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editing ? L('แก้ไขแหล่งอ้างอิง', 'Edit reference') : L('เพิ่มแหล่งอ้างอิงเข้าคลัง', 'Add reference to library')} size="lg">
         <form onSubmit={save} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label className={labelCx}>ชื่อเรื่อง / ชื่อหนังสือ *</label>
+              <label className={labelCx}>{L('ชื่อเรื่อง / ชื่อหนังสือ *', 'Title / Book title *')}</label>
               <input required value={form.Title} onChange={e => set('Title', e.target.value)} className={inputCx}
-                placeholder="เช่น Site Reliability Engineering" />
+                placeholder={L('เช่น Site Reliability Engineering', 'e.g. Site Reliability Engineering')} />
             </div>
             <div>
-              <label className={labelCx}>ประเภท</label>
+              <label className={labelCx}>{L('ประเภท', 'Type')}</label>
               <select value={form.RefType} onChange={e => set('RefType', e.target.value)} className={inputCx}>
                 {REF_TYPES.map(t => <option key={t} value={t}>{REF_TYPE_ICON[t]} {REF_TYPE_TH[t]}</option>)}
               </select>
@@ -839,35 +840,35 @@ export default function References() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label className={labelCx}>ผู้แต่ง / องค์กร</label>
+              <label className={labelCx}>{L('ผู้แต่ง / องค์กร', 'Authors / Organization')}</label>
               <input value={form.Authors} onChange={e => set('Authors', e.target.value)} className={inputCx}
-                placeholder="เช่น Beyer, B., Jones, C." />
+                placeholder={L('เช่น Beyer, B., Jones, C.', 'e.g. Beyer, B., Jones, C.')} />
             </div>
             <div>
-              <label className={labelCx}>ปี</label>
+              <label className={labelCx}>{L('ปี', 'Year')}</label>
               <input value={form.Year} onChange={e => set('Year', e.target.value)} className={inputCx} placeholder="2016" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelCx}>สำนักพิมพ์ / ผู้เผยแพร่</label>
+              <label className={labelCx}>{L('สำนักพิมพ์ / ผู้เผยแพร่', 'Publisher')}</label>
               <input value={form.Publisher} onChange={e => set('Publisher', e.target.value)} className={inputCx} placeholder="O'Reilly Media" />
             </div>
             <div>
-              <label className={labelCx}>ครั้งที่พิมพ์ / เวอร์ชัน</label>
+              <label className={labelCx}>{L('ครั้งที่พิมพ์ / เวอร์ชัน', 'Edition / Version')}</label>
               <input value={form.Edition} onChange={e => set('Edition', e.target.value)} className={inputCx} placeholder="2nd ed. / v3.1" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelCx}>เลขอ้างอิง (ISBN / DOI / RFC)</label>
+              <label className={labelCx}>{L('เลขอ้างอิง (ISBN / DOI / RFC)', 'Identifier (ISBN / DOI / RFC)')}</label>
               <input value={form.Identifier} onChange={e => set('Identifier', e.target.value)} className={inputCx} placeholder="ISBN 978-1491929124" />
             </div>
             <div>
-              <label className={labelCx}>ตำแหน่งที่มักอ้างถึง</label>
-              <input value={form.Locator} onChange={e => set('Locator', e.target.value)} className={inputCx} placeholder="บทที่ 4 น.120-135" />
+              <label className={labelCx}>{L('ตำแหน่งที่มักอ้างถึง', 'Commonly cited location')}</label>
+              <input value={form.Locator} onChange={e => set('Locator', e.target.value)} className={inputCx} placeholder={L('บทที่ 4 น.120-135', 'Ch. 4 pp.120-135')} />
             </div>
           </div>
 
@@ -877,63 +878,63 @@ export default function References() {
           </div>
 
           <div>
-            <label className={labelCx}>หัวข้อ / แท็ก (คั่นด้วย ,)</label>
+            <label className={labelCx}>{L('หัวข้อ / แท็ก (คั่นด้วย ,)', 'Topics / Tags (comma-separated)')}</label>
             <input value={form.Topics} onChange={e => set('Topics', e.target.value)} className={inputCx} placeholder="SRE, SLO, Monitoring" />
           </div>
 
           <div>
-            <label className={labelCx}>คลิป / ลิงก์ (บรรทัดละ 1 ใส่ได้ไม่จำกัด)</label>
+            <label className={labelCx}>{L('คลิป / ลิงก์ (บรรทัดละ 1 ใส่ได้ไม่จำกัด)', 'Clips / Links (one per line, unlimited)')}</label>
             <textarea value={form.Media} onChange={e => set('Media', e.target.value)} rows={3} className={inputCx}
-              placeholder={['https://youtu.be/xxxxxxxxxxx', 'ตอนที่ 2 SLO | https://youtu.be/yyyyyyyyyyy'].join('\n')} />
+              placeholder={['https://youtu.be/xxxxxxxxxxx', L('ตอนที่ 2 SLO | https://youtu.be/yyyyyyyyyyy', 'Part 2 SLO | https://youtu.be/yyyyyyyyyyy')].join('\n')} />
             <p className="text-[11px] text-gray-400 mt-1">
-              คลิป YouTube เล่นได้ในหน้าเลย · ตั้งชื่อคลิปด้วยรูปแบบ <code>ชื่อ | ลิงก์</code>
-              {parseMediaLinks(form.Media).length > 0 && ` · ตอนนี้ ${parseMediaLinks(form.Media).length} รายการ`}
+              {L('คลิป YouTube เล่นได้ในหน้าเลย · ตั้งชื่อคลิปด้วยรูปแบบ', 'YouTube clips play inline · Name a clip with the format')} <code>{L('ชื่อ | ลิงก์', 'name | link')}</code>
+              {parseMediaLinks(form.Media).length > 0 && L(` · ตอนนี้ ${parseMediaLinks(form.Media).length} รายการ`, ` · ${parseMediaLinks(form.Media).length} items now`)}
             </p>
           </div>
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <label className={labelCx + ' !mb-0'}>เนื้อหา / บันทึกความรู้</label>
+              <label className={labelCx + ' !mb-0'}>{L('เนื้อหา / บันทึกความรู้', 'Content / Knowledge notes')}</label>
               {parseSections(form.Summary).filter(x => x.heading).length > 0 && (
                 <span className="text-[11px] text-gray-400">
-                  {parseSections(form.Summary).filter(x => x.heading).length} หัวข้อ · {countLinks(form.Summary)} ลิงก์
+                  {L(`${parseSections(form.Summary).filter(x => x.heading).length} หัวข้อ · ${countLinks(form.Summary)} ลิงก์`, `${parseSections(form.Summary).filter(x => x.heading).length} sections · ${countLinks(form.Summary)} links`)}
                 </span>
               )}
               <button type="button" onClick={() => setPreview(p => !p)}
                 className="ml-auto text-[11px] text-primary-600 hover:underline">
-                {preview ? 'กลับไปแก้ไข' : 'ดูตัวอย่าง'}
+                {preview ? L('กลับไปแก้ไข', 'Back to edit') : L('ดูตัวอย่าง', 'Preview')}
               </button>
             </div>
             {preview ? (
               <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 min-h-[8rem] bg-gray-50 dark:bg-gray-800/40">
                 {form.Summary.trim()
                   ? <RichNote text={form.Summary} defaultOpenFirst={false} />
-                  : <p className="text-xs text-gray-400">ยังไม่มีเนื้อหา</p>}
+                  : <p className="text-xs text-gray-400">{L('ยังไม่มีเนื้อหา', 'No content yet')}</p>}
               </div>
             ) : (
               <textarea value={form.Summary} onChange={e => set('Summary', e.target.value)} rows={10}
                 className={inputCx + ' font-mono text-[13px] leading-relaxed'}
                 placeholder={[
-                  'สรุปสั้น ๆ ว่าแหล่งนี้บอกอะไร',
+                  L('สรุปสั้น ๆ ว่าแหล่งนี้บอกอะไร', 'A short summary of what this source says'),
                   '',
-                  '## การตั้ง SLO',
-                  '- เริ่มจาก SLI ที่ลูกค้ารู้สึกได้จริง',
-                  '- อ้างอิงเพิ่ม https://sre.google/workbook/implementing-slos/',
+                  L('## การตั้ง SLO', '## Setting SLOs'),
+                  L('- เริ่มจาก SLI ที่ลูกค้ารู้สึกได้จริง', '- Start with SLIs customers actually feel'),
+                  L('- อ้างอิงเพิ่ม https://sre.google/workbook/implementing-slos/', '- Further reading https://sre.google/workbook/implementing-slos/'),
                   '',
                   '## Error budget',
-                  'ดูตัวอย่างการคำนวณที่ [หน้า workbook](https://sre.google/workbook/) ประกอบ',
+                  L('ดูตัวอย่างการคำนวณที่ [หน้า workbook](https://sre.google/workbook/) ประกอบ', 'See the calculation example on the [workbook page](https://sre.google/workbook/)'),
                 ].join(String.fromCharCode(10))} />
             )}
             <p className="text-[11px] text-gray-400 mt-1">
-              เพิ่มหัวข้อใหม่ด้วย <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">## ชื่อหัวข้อ</code> ·
-              รายการย่อยด้วย <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">-</code> ·
-              วาง URL ตรงไหนก็กดได้ หรือตั้งชื่อลิงก์ด้วย <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">[ชื่อ](url)</code> ·
-              แทรกไฟล์แนบด้วย <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">[[ชื่อไฟล์.png]]</code>
+              {L('เพิ่มหัวข้อใหม่ด้วย', 'Add a heading with')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">{L('## ชื่อหัวข้อ', '## Heading')}</code> ·
+              {L('รายการย่อยด้วย', 'bullets with')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">-</code> ·
+              {L('วาง URL ตรงไหนก็กดได้ หรือตั้งชื่อลิงก์ด้วย', 'URLs are clickable anywhere, or name a link with')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">{L('[ชื่อ](url)', '[name](url)')}</code> ·
+              {L('แทรกไฟล์แนบด้วย', 'insert attachments with')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">{L('[[ชื่อไฟล์.png]]', '[[filename.png]]')}</code>
             </p>
           </div>
 
           <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-2.5">
-            <p className="text-[11px] text-gray-500 mb-1">บรรทัดอ้างอิงที่จะได้</p>
+            <p className="text-[11px] text-gray-500 mb-1">{L('บรรทัดอ้างอิงที่จะได้', 'Resulting citation')}</p>
             <p className="text-xs text-gray-700 dark:text-gray-200 break-words">{formatCitation(form) || '—'}</p>
           </div>
 
@@ -943,7 +944,7 @@ export default function References() {
               {/* กดชื่อไฟล์เพื่อแทรกลงในเนื้อหา — พิมพ์ [[ชื่อไฟล์]] เองก็ได้ แต่พิมพ์ผิดง่าย */}
               {(editing.AttachmentFiles ?? []).length > 0 && (
                 <div>
-                  <p className="text-[11px] text-gray-500 mb-1">แทรกไฟล์ลงในเนื้อหา (กดเพื่อเพิ่มท้ายเนื้อหา)</p>
+                  <p className="text-[11px] text-gray-500 mb-1">{L('แทรกไฟล์ลงในเนื้อหา (กดเพื่อเพิ่มท้ายเนื้อหา)', 'Insert file into content (click to append)')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {(editing.AttachmentFiles ?? []).map(f => (
                       <button key={f.FileName} type="button"
@@ -961,7 +962,7 @@ export default function References() {
                 const missingFiles = referencedFiles(form.Summary).filter(n => !attached.includes(n.toLowerCase()))
                 return missingFiles.length > 0 ? (
                   <p className="text-[11px] text-amber-600">
-                    ⚠ เนื้อหาอ้างถึงไฟล์ที่ยังไม่ได้แนบ: {missingFiles.join(', ')}
+                    {L('⚠ เนื้อหาอ้างถึงไฟล์ที่ยังไม่ได้แนบ:', '⚠ Content references files not yet attached:')} {missingFiles.join(', ')}
                   </p>
                 ) : null
               })()}
@@ -969,9 +970,9 @@ export default function References() {
           )}
 
           <Button type="submit" disabled={saving} className="w-full justify-center">
-            {saving ? 'กำลังบันทึก...' : editing ? 'บันทึกการแก้ไข' : 'เพิ่มเข้าคลัง'}
+            {saving ? L('กำลังบันทึก...', 'Saving...') : editing ? L('บันทึกการแก้ไข', 'Save changes') : L('เพิ่มเข้าคลัง', 'Add to library')}
           </Button>
-          {!editing && <p className="text-[11px] text-gray-400 text-center">แนบไฟล์ได้หลังบันทึกแล้ว (กดแก้ไขอีกครั้ง)</p>}
+          {!editing && <p className="text-[11px] text-gray-400 text-center">{L('แนบไฟล์ได้หลังบันทึกแล้ว (กดแก้ไขอีกครั้ง)', 'Files can be attached after saving (open Edit again)')}</p>}
         </form>
       </Modal>
     </div>

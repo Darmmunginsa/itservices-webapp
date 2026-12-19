@@ -4,6 +4,7 @@
 // → เก็บเป็นชั้นแยก: ชนิด + มุมซ้ายบน · ภาพวาดทั้งชิ้นทีเดียว · ช่องไหนขวางทางกำหนดด้วย mask
 // เก็บใน HD_Options Category='OfficeMapProps' 1 แถว/ชิ้น (Title = "ชนิด,x,y") — ไม่ต้องสร้างคอลัมน์ใหม่
 
+import { L } from '../i18n/labels'
 import type { Pos } from './officeMap'
 
 export type PropGroup = 'สวน' | 'สันทนาการ' | 'ครัว/คาเฟ่' | 'สำนักงาน'
@@ -21,37 +22,37 @@ export interface PropDef {
 
 export const PROPS: PropDef[] = [
   // ── สวน ──
-  { kind: 'waterfall', label: 'น้ำตก + บ่อปลา', group: 'สวน', w: 8, h: 4, hint: 'น้ำตกไหลลงบ่อ มีปลาคาร์ฟว่าย เป็ดลอย' },
-  { kind: 'bench',     label: 'ม้านั่งสวน',      group: 'สวน', w: 2, h: 1, hint: 'ม้านั่งไม้ขาเหล็ก' },
-  { kind: 'fountain',  label: 'น้ำพุ',           group: 'สวน', w: 2, h: 2, hint: 'น้ำพุหินพุ่งเป็นสาย' },
-  { kind: 'gazebo',    label: 'ศาลาพักผ่อน',     group: 'สวน', w: 3, h: 3, mask: ['X.X', '...', 'X.X'], hint: 'ศาลาหลังคาจั่ว เดินเข้าไปนั่งข้างในได้' },
-  { kind: 'arch',      label: 'ซุ้มดอกไม้',       group: 'สวน', w: 3, h: 1, mask: ['X.X'], hint: 'ซุ้มโค้งมีดอกไม้เลื้อย เดินลอดได้' },
-  { kind: 'swing',     label: 'ชิงช้า',          group: 'สวน', w: 2, h: 2, hint: 'ชิงช้าไม้แกว่งเบา ๆ' },
-  { kind: 'gardenlamp', label: 'โคมไฟสวน',      group: 'สวน', w: 1, h: 1, hint: 'เสาไฟสวนสไตล์วินเทจ' },
-  { kind: 'birdbath',  label: 'อ่างน้ำนก',       group: 'สวน', w: 1, h: 1, hint: 'อ่างหินมีนกกระจอกเล่นน้ำ' },
-  { kind: 'picnic',    label: 'โต๊ะปิกนิก',       group: 'สวน', w: 3, h: 2, hint: 'โต๊ะไม้มีม้านั่งสองฝั่ง ร่มกันแดด' },
-  { kind: 'duck',      label: 'เป็ดว่ายน้ำ',      group: 'สวน', w: 1, h: 1, mask: ['.'], hint: 'วางบนบ่อน้ำ — ว่ายไปมา' },
-  { kind: 'stones',    label: 'กองหินประดับ',     group: 'สวน', w: 2, h: 1, hint: 'หินแม่น้ำกับมอสเขียว' },
+  { kind: 'waterfall', get label() { return L('น้ำตก + บ่อปลา', 'Waterfall + fish pond') }, group: 'สวน', w: 8, h: 4, get hint() { return L('น้ำตกไหลลงบ่อ มีปลาคาร์ฟว่าย เป็ดลอย', 'Waterfall into a pond with koi and ducks') } },
+  { kind: 'bench',     get label() { return L('ม้านั่งสวน', 'Garden bench') },      group: 'สวน', w: 2, h: 1, get hint() { return L('ม้านั่งไม้ขาเหล็ก', 'Wooden bench, iron legs') } },
+  { kind: 'fountain',  get label() { return L('น้ำพุ', 'Fountain') },           group: 'สวน', w: 2, h: 2, get hint() { return L('น้ำพุหินพุ่งเป็นสาย', 'Stone fountain with jets') } },
+  { kind: 'gazebo',    get label() { return L('ศาลาพักผ่อน', 'Gazebo') },     group: 'สวน', w: 3, h: 3, mask: ['X.X', '...', 'X.X'], get hint() { return L('ศาลาหลังคาจั่ว เดินเข้าไปนั่งข้างในได้', 'Gabled pavilion, walk in and sit') } },
+  { kind: 'arch',      get label() { return L('ซุ้มดอกไม้', 'Flower arch') },       group: 'สวน', w: 3, h: 1, mask: ['X.X'], get hint() { return L('ซุ้มโค้งมีดอกไม้เลื้อย เดินลอดได้', 'Arch with climbing flowers, walk through') } },
+  { kind: 'swing',     get label() { return L('ชิงช้า', 'Swing') },          group: 'สวน', w: 2, h: 2, get hint() { return L('ชิงช้าไม้แกว่งเบา ๆ', 'Gently swaying wooden swing') } },
+  { kind: 'gardenlamp', get label() { return L('โคมไฟสวน', 'Garden lamp') },      group: 'สวน', w: 1, h: 1, get hint() { return L('เสาไฟสวนสไตล์วินเทจ', 'Vintage garden lamp post') } },
+  { kind: 'birdbath',  get label() { return L('อ่างน้ำนก', 'Bird bath') },       group: 'สวน', w: 1, h: 1, get hint() { return L('อ่างหินมีนกกระจอกเล่นน้ำ', 'Stone basin with bathing sparrows') } },
+  { kind: 'picnic',    get label() { return L('โต๊ะปิกนิก', 'Picnic table') },       group: 'สวน', w: 3, h: 2, get hint() { return L('โต๊ะไม้มีม้านั่งสองฝั่ง ร่มกันแดด', 'Wooden table, benches both sides, parasol') } },
+  { kind: 'duck',      get label() { return L('เป็ดว่ายน้ำ', 'Swimming duck') },      group: 'สวน', w: 1, h: 1, mask: ['.'], get hint() { return L('วางบนบ่อน้ำ — ว่ายไปมา', 'Place on a pond — swims around') } },
+  { kind: 'stones',    get label() { return L('กองหินประดับ', 'Decorative rocks') },     group: 'สวน', w: 2, h: 1, get hint() { return L('หินแม่น้ำกับมอสเขียว', 'River stones with green moss') } },
   // ── สันทนาการ ──
-  { kind: 'pingpong',  label: 'โต๊ะปิงปอง',       group: 'สันทนาการ', w: 3, h: 2, hint: 'โต๊ะเขียวมีตาข่าย' },
-  { kind: 'pool',      label: 'โต๊ะพูล',          group: 'สันทนาการ', w: 3, h: 2, hint: 'โต๊ะสนุ้กเกอร์ผ้าเขียว' },
-  { kind: 'foosball',  label: 'โต๊ะฟุตบอล',       group: 'สันทนาการ', w: 2, h: 1, hint: 'โต๊ะโกล์หมุน' },
-  { kind: 'sofa',      label: 'โซฟายาว',          group: 'สันทนาการ', w: 3, h: 1, hint: 'โซฟาผ้าสามที่นั่ง' },
-  { kind: 'hammock',   label: 'เปลญวน',          group: 'สันทนาการ', w: 3, h: 1, hint: 'เปลผ้าห้อยระหว่างเสา' },
-  { kind: 'tvwall',    label: 'จอทีวีใหญ่',       group: 'สันทนาการ', w: 3, h: 1, hint: 'ทีวีจอใหญ่บนตู้วาง' },
+  { kind: 'pingpong',  get label() { return L('โต๊ะปิงปอง', 'Ping-pong table') },       group: 'สันทนาการ', w: 3, h: 2, get hint() { return L('โต๊ะเขียวมีตาข่าย', 'Green table with net') } },
+  { kind: 'pool',      get label() { return L('โต๊ะพูล', 'Pool table') },          group: 'สันทนาการ', w: 3, h: 2, get hint() { return L('โต๊ะสนุ้กเกอร์ผ้าเขียว', 'Green-felt snooker table') } },
+  { kind: 'foosball',  get label() { return L('โต๊ะฟุตบอล', 'Foosball table') },       group: 'สันทนาการ', w: 2, h: 1, get hint() { return L('โต๊ะโกล์หมุน', 'Spinning-rod table') } },
+  { kind: 'sofa',      get label() { return L('โซฟายาว', 'Long sofa') },          group: 'สันทนาการ', w: 3, h: 1, get hint() { return L('โซฟาผ้าสามที่นั่ง', 'Three-seat fabric sofa') } },
+  { kind: 'hammock',   get label() { return L('เปลญวน', 'Hammock') },          group: 'สันทนาการ', w: 3, h: 1, get hint() { return L('เปลผ้าห้อยระหว่างเสา', 'Fabric hammock between posts') } },
+  { kind: 'tvwall',    get label() { return L('จอทีวีใหญ่', 'Big TV') },       group: 'สันทนาการ', w: 3, h: 1, get hint() { return L('ทีวีจอใหญ่บนตู้วาง', 'Big TV on a stand') } },
   // ── ครัว/คาเฟ่ ──
-  { kind: 'bar',       label: 'เคาน์เตอร์บาร์',    group: 'ครัว/คาเฟ่', w: 4, h: 1, hint: 'บาร์ไม้กับเก้าอี้สูง' },
-  { kind: 'vending',   label: 'ตู้ขายขนม',        group: 'ครัว/คาเฟ่', w: 1, h: 1, hint: 'ตู้กดขนม/น้ำ ไฟสว่าง' },
-  { kind: 'bigfridge', label: 'ตู้เย็นสองประตู',   group: 'ครัว/คาเฟ่', w: 1, h: 1, hint: 'ตู้เย็นสแตนเลส' },
-  { kind: 'microwave', label: 'ไมโครเวฟ',         group: 'ครัว/คาเฟ่', w: 1, h: 1, hint: 'บนชั้นวาง' },
-  { kind: 'fruits',    label: 'ตะกร้าผลไม้',      group: 'ครัว/คาเฟ่', w: 1, h: 1, hint: 'ผลไม้สดบนโต๊ะเล็ก' },
+  { kind: 'bar',       get label() { return L('เคาน์เตอร์บาร์', 'Bar counter') },    group: 'ครัว/คาเฟ่', w: 4, h: 1, get hint() { return L('บาร์ไม้กับเก้าอี้สูง', 'Wooden bar with tall stools') } },
+  { kind: 'vending',   get label() { return L('ตู้ขายขนม', 'Vending machine') },        group: 'ครัว/คาเฟ่', w: 1, h: 1, get hint() { return L('ตู้กดขนม/น้ำ ไฟสว่าง', 'Lit snack/drink machine') } },
+  { kind: 'bigfridge', get label() { return L('ตู้เย็นสองประตู', 'Double-door fridge') },   group: 'ครัว/คาเฟ่', w: 1, h: 1, get hint() { return L('ตู้เย็นสแตนเลส', 'Stainless fridge') } },
+  { kind: 'microwave', get label() { return L('ไมโครเวฟ', 'Microwave') },         group: 'ครัว/คาเฟ่', w: 1, h: 1, get hint() { return L('บนชั้นวาง', 'On a shelf') } },
+  { kind: 'fruits',    get label() { return L('ตะกร้าผลไม้', 'Fruit basket') },      group: 'ครัว/คาเฟ่', w: 1, h: 1, get hint() { return L('ผลไม้สดบนโต๊ะเล็ก', 'Fresh fruit on a side table') } },
   // ── สำนักงาน ──
-  { kind: 'printer',   label: 'เครื่องพิมพ์',      group: 'สำนักงาน', w: 1, h: 1, hint: 'เครื่องพิมพ์ใหญ่ มีกระดาษออกมา' },
-  { kind: 'cabinet',   label: 'ตู้เอกสาร',        group: 'สำนักงาน', w: 1, h: 1, hint: 'ตู้เหล็ก 4 ลิ้นชัก' },
-  { kind: 'cooler',    label: 'ตู้กดน้ำ',          group: 'สำนักงาน', w: 1, h: 1, hint: 'ถังน้ำมีฟองลอย' },
-  { kind: 'notice',    label: 'บอร์ดประกาศ',      group: 'สำนักงาน', w: 2, h: 1, hint: 'บอร์ดไม้ก๊อก ปักกระดาษ' },
-  { kind: 'logo',      label: 'ป้ายโลโก้บริษัท',   group: 'สำนักงาน', w: 3, h: 1, hint: 'ป้ายเรืองแสง iT Services' },
-  { kind: 'clock',     label: 'นาฬิกาตั้งพื้น',    group: 'สำนักงาน', w: 1, h: 1, hint: 'เข็มเดินตามเวลาจริง' },
+  { kind: 'printer',   get label() { return L('เครื่องพิมพ์', 'Printer') },      group: 'สำนักงาน', w: 1, h: 1, get hint() { return L('เครื่องพิมพ์ใหญ่ มีกระดาษออกมา', 'Big printer printing paper') } },
+  { kind: 'cabinet',   get label() { return L('ตู้เอกสาร', 'File cabinet') },        group: 'สำนักงาน', w: 1, h: 1, get hint() { return L('ตู้เหล็ก 4 ลิ้นชัก', '4-drawer steel cabinet') } },
+  { kind: 'cooler',    get label() { return L('ตู้กดน้ำ', 'Water cooler') },          group: 'สำนักงาน', w: 1, h: 1, get hint() { return L('ถังน้ำมีฟองลอย', 'Water jug with bubbles') } },
+  { kind: 'notice',    get label() { return L('บอร์ดประกาศ', 'Notice board') },      group: 'สำนักงาน', w: 2, h: 1, get hint() { return L('บอร์ดไม้ก๊อก ปักกระดาษ', 'Corkboard with pinned notes') } },
+  { kind: 'logo',      get label() { return L('ป้ายโลโก้บริษัท', 'Company logo sign') },   group: 'สำนักงาน', w: 3, h: 1, get hint() { return L('ป้ายเรืองแสง iT Services', 'Glowing iT Services sign') } },
+  { kind: 'clock',     get label() { return L('นาฬิกาตั้งพื้น', 'Grandfather clock') },    group: 'สำนักงาน', w: 1, h: 1, get hint() { return L('เข็มเดินตามเวลาจริง', 'Shows the real time') } },
 ]
 const DEF = new Map(PROPS.map(p => [p.kind, p]))
 export const propDef = (kind: string): PropDef | undefined => DEF.get(kind)
@@ -86,14 +87,14 @@ export type PropCheck = { ok: true } | { ok: false; reason: string }
 /** วางชิ้นนี้ที่มุมซ้ายบน at ได้ไหม */
 export function canPlaceProp(rows: string[], props: Prop[], kind: string, at: Pos): PropCheck {
   const d = propDef(kind)
-  if (!d) return { ok: false, reason: 'ไม่รู้จักของชิ้นนี้' }
+  if (!d) return { ok: false, reason: L('ไม่รู้จักของชิ้นนี้', 'Unknown item') }
   const h = rows.length, w = rows[0]?.length ?? 0
-  if (at.x < 1 || at.y < 1 || at.x + d.w > w - 1 || at.y + d.h > h - 1) return { ok: false, reason: `${d.label} (${d.w}×${d.h}) ล้นขอบผัง` }
+  if (at.x < 1 || at.y < 1 || at.x + d.w > w - 1 || at.y + d.h > h - 1) return { ok: false, reason: L(`${d.label} (${d.w}×${d.h}) ล้นขอบผัง`, `${d.label} (${d.w}×${d.h}) goes off the map`) }
   const tiles = propTiles({ kind, ...at })
-  if (tiles.some(t => rows[t.y][t.x] === '#')) return { ok: false, reason: 'ทับกำแพง' }
-  if (kind === 'duck' && rows[at.y][at.x] !== 'w') return { ok: false, reason: 'เป็ดต้องอยู่บนบ่อน้ำ' }
+  if (tiles.some(t => rows[t.y][t.x] === '#')) return { ok: false, reason: L('ทับกำแพง', 'Overlaps a wall') }
+  if (kind === 'duck' && rows[at.y][at.x] !== 'w') return { ok: false, reason: L('เป็ดต้องอยู่บนบ่อน้ำ', 'The duck must be on a pond') }
   const taken = new Set(props.flatMap(p => propTiles(p)).map(t => `${t.x},${t.y}`))
-  if (tiles.some(t => taken.has(`${t.x},${t.y}`))) return { ok: false, reason: 'ทับของชิ้นอื่น' }
+  if (tiles.some(t => taken.has(`${t.x},${t.y}`))) return { ok: false, reason: L('ทับของชิ้นอื่น', 'Overlaps another item') }
   return { ok: true }
 }
 

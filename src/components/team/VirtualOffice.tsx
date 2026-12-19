@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { L } from '../../i18n/labels'
 import { MessageSquare, Phone, Mail, X, CheckCircle2, Clock } from 'lucide-react'
 import { PersonPhoto } from '../common/PersonPhoto'
 import { ROOMS, groupByRoom, teamsChatLink, teamsCallLink, type RoomKey } from '../../utils/virtualOffice'
@@ -62,7 +63,7 @@ export function VirtualOffice({ people, meEmail, now, remaining, fmtTime, onEndM
                 <span className="text-[10px] text-gray-400 ml-auto">{occupants.length}</span>
               </div>
               {occupants.length === 0 ? (
-                <p className="text-[11px] text-gray-300 dark:text-gray-600 text-center pt-3">— ว่าง —</p>
+                <p className="text-[11px] text-gray-300 dark:text-gray-600 text-center pt-3">{L('— ว่าง —', '— empty —')}</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {occupants.map(p => {
@@ -70,14 +71,14 @@ export function VirtualOffice({ people, meEmail, now, remaining, fmtTime, onEndM
                     const isSel = picked === p.email.toLowerCase()
                     return (
                       <button key={p.email} onClick={() => setPicked(isSel ? null : p.email.toLowerCase())}
-                        title={`${p.name}${p.slot ? ` · ${p.slot.Title}` : p.calBusy ? ` · ${p.calBusy.Title}` : ' · ว่าง'}`}
+                        title={`${p.name}${p.slot ? ` · ${p.slot.Title}` : p.calBusy ? ` · ${p.calBusy.Title}` : L(' · ว่าง', ' · free')}`}
                         className={`flex flex-col items-center w-14 group ${isSel ? 'scale-105' : ''} transition-transform`}>
                         <span className={`rounded-full p-0.5 ring-2 ${isMe ? 'ring-offset-2 ring-offset-white dark:ring-offset-gray-900' : ''}`}
                           style={{ ['--tw-ring-color' as string]: ringColor(p) }}>
                           <PersonPhoto itemId={p.profileId} fileName={p.photoFile} name={p.name} size={36} />
                         </span>
                         <span className={`text-[10px] mt-1 truncate w-full text-center ${isMe ? 'font-semibold text-primary-600' : 'text-gray-600 dark:text-gray-300'} group-hover:text-primary-600`}>
-                          {isMe ? 'ฉัน' : p.name.split(/\s+/)[0]}
+                          {isMe ? L('ฉัน', 'Me') : p.name.split(/\s+/)[0]}
                         </span>
                       </button>
                     )
@@ -100,31 +101,31 @@ export function VirtualOffice({ people, meEmail, now, remaining, fmtTime, onEndM
             <PersonPhoto itemId={sel.profileId} fileName={sel.photoFile} name={sel.name} size={44} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                {sel.name}{isMe ? ' (ฉัน)' : ''}
+                {sel.name}{isMe ? L(' (ฉัน)', ' (me)') : ''}
                 {sel.supportGroup && <span className="ml-1 text-[11px] font-normal text-gray-400">· {sel.supportGroup}</span>}
               </p>
               <p className="text-xs truncate" style={{ color: free ? STATUS_META.Available.color : meta?.color ?? '#6366f1' }}>
                 {sel.slot
-                  ? `${meta?.label} · ${sel.slot.Title} · ${remaining(sel.slot.EndTime, now)} (ถึง ${fmtTime(sel.slot.EndTime)})`
+                  ? L(`${meta?.label} · ${sel.slot.Title} · ${remaining(sel.slot.EndTime, now)} (ถึง ${fmtTime(sel.slot.EndTime)})`, `${meta?.label} · ${sel.slot.Title} · ${remaining(sel.slot.EndTime, now)} (until ${fmtTime(sel.slot.EndTime)})`)
                   : sel.calBusy
-                    ? `📅 ${sel.calBusy.Title} · ถึง ${fmtTime(sel.calBusy.EndTime)}`
-                    : '🟢 ว่าง — ทักได้เลย'}
+                    ? L(`📅 ${sel.calBusy.Title} · ถึง ${fmtTime(sel.calBusy.EndTime)}`, `📅 ${sel.calBusy.Title} · until ${fmtTime(sel.calBusy.EndTime)}`)
+                    : L('🟢 ว่าง — ทักได้เลย', '🟢 Free — say hi')}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {isMe ? (
                 <>
-                  {sel.slot && <button onClick={() => onEndMine(sel.slot!.id)} className={`${btn} text-green-600 border-green-300`}><CheckCircle2 size={13} /> เสร็จแล้ว / ว่าง</button>}
-                  <button onClick={onSetMine} className={btn}><Clock size={13} /> {sel.slot ? 'ตั้งใหม่' : 'แจ้งว่าไม่ว่าง'}</button>
+                  {sel.slot && <button onClick={() => onEndMine(sel.slot!.id)} className={`${btn} text-green-600 border-green-300`}><CheckCircle2 size={13} /> {L('เสร็จแล้ว / ว่าง', 'Done / free')}</button>}
+                  <button onClick={onSetMine} className={btn}><Clock size={13} /> {sel.slot ? L('ตั้งใหม่', 'Reset') : L('แจ้งว่าไม่ว่าง', 'Set busy')}</button>
                 </>
               ) : (
                 <>
-                  <a href={teamsChatLink(sel.email)} target="_blank" rel="noopener noreferrer" className={btn} title="เปิดแชทใน Microsoft Teams"><MessageSquare size={13} /> แชท Teams</a>
-                  <a href={teamsCallLink(sel.email)} target="_blank" rel="noopener noreferrer" className={`${btn} ${free ? '' : 'opacity-60'}`} title={free ? 'โทรผ่าน Teams' : 'กำลังไม่ว่าง — โทรได้แต่ควรแชทก่อน'}><Phone size={13} /> โทร</a>
-                  <a href={`mailto:${sel.email}`} className={btn}><Mail size={13} /> เมล</a>
+                  <a href={teamsChatLink(sel.email)} target="_blank" rel="noopener noreferrer" className={btn} title={L('เปิดแชทใน Microsoft Teams', 'Open chat in Microsoft Teams')}><MessageSquare size={13} /> {L('แชท Teams', 'Teams chat')}</a>
+                  <a href={teamsCallLink(sel.email)} target="_blank" rel="noopener noreferrer" className={`${btn} ${free ? '' : 'opacity-60'}`} title={free ? L('โทรผ่าน Teams', 'Call via Teams') : L('กำลังไม่ว่าง — โทรได้แต่ควรแชทก่อน', 'Busy — you can call, but chat first')}><Phone size={13} /> {L('โทร', 'Call')}</a>
+                  <a href={`mailto:${sel.email}`} className={btn}><Mail size={13} /> {L('เมล', 'Email')}</a>
                 </>
               )}
-              <button onClick={() => setPicked(null)} className="p-1.5 text-gray-400 hover:text-gray-600" title="ปิด"><X size={14} /></button>
+              <button onClick={() => setPicked(null)} className="p-1.5 text-gray-400 hover:text-gray-600" title={L('ปิด', 'Close')}><X size={14} /></button>
             </div>
           </div>
         )

@@ -3,6 +3,8 @@
  * ไม่มี slot ครอบเวลาปัจจุบัน = ว่าง (Available) โดยปริยาย
  * ต้องตรงกับฝั่งมือถือ (itservices-helpdesk-phone/src/types/teamStatus.ts)
  */
+import { L } from '../i18n/labels'
+
 export type StatusType = 'Available' | 'Busy' | 'Meeting' | 'OnSite' | 'Break' | 'Off'
 
 export interface TeamStatusSlot {
@@ -25,13 +27,13 @@ export interface CalendarBusySlot {
   Kind: string
 }
 
-export const STATUS_META: Record<StatusType, { label: string; color: string; bg: string; free: boolean }> = {
-  Available: { label: 'ว่าง', color: '#16a34a', bg: '#dcfce7', free: true },
-  Busy: { label: 'ไม่ว่าง', color: '#dc2626', bg: '#fee2e2', free: false },
-  Meeting: { label: 'ประชุม', color: '#d97706', bg: '#fef3c7', free: false },
-  OnSite: { label: 'ออกไซต์', color: '#7c3aed', bg: '#ede9fe', free: false },
-  Break: { label: 'พัก', color: '#0891b2', bg: '#cffafe', free: true },
-  Off: { label: 'เลิกงาน/ลา', color: '#6b7280', bg: '#f3f4f6', free: false },
+export const STATUS_META: Record<StatusType, { label: string; /** ภาษาไทยคงที่ — ใช้เป็นค่าที่บันทึกลง SharePoint */ th: string; color: string; bg: string; free: boolean }> = {
+  Available: { get label() { return L('ว่าง', 'Available') }, th: 'ว่าง', color: '#16a34a', bg: '#dcfce7', free: true },
+  Busy: { get label() { return L('ไม่ว่าง', 'Busy') }, th: 'ไม่ว่าง', color: '#dc2626', bg: '#fee2e2', free: false },
+  Meeting: { get label() { return L('ประชุม', 'Meeting') }, th: 'ประชุม', color: '#d97706', bg: '#fef3c7', free: false },
+  OnSite: { get label() { return L('ออกไซต์', 'On-site') }, th: 'ออกไซต์', color: '#7c3aed', bg: '#ede9fe', free: false },
+  Break: { get label() { return L('พัก', 'Break') }, th: 'พัก', color: '#0891b2', bg: '#cffafe', free: true },
+  Off: { get label() { return L('เลิกงาน/ลา', 'Off / Leave') }, th: 'เลิกงาน/ลา', color: '#6b7280', bg: '#f3f4f6', free: false },
 }
 
 export const STATUS_ORDER: StatusType[] = ['Available', 'Busy', 'Meeting', 'OnSite', 'Break', 'Off']
@@ -46,12 +48,12 @@ export const REASON_PRESETS: Record<StatusType, string[]> = {
 }
 
 export const DURATION_PRESETS: { label: string; minutes: number }[] = [
-  { label: '15 นาที', minutes: 15 },
-  { label: '30 นาที', minutes: 30 },
-  { label: '1 ชม.', minutes: 60 },
-  { label: '2 ชม.', minutes: 120 },
-  { label: '3 ชม.', minutes: 180 },
-  { label: 'ถึงสิ้นวัน', minutes: 0 },
+  { get label() { return L('15 นาที', '15 min') }, minutes: 15 },
+  { get label() { return L('30 นาที', '30 min') }, minutes: 30 },
+  { get label() { return L('1 ชม.', '1 hr') }, minutes: 60 },
+  { get label() { return L('2 ชม.', '2 hr') }, minutes: 120 },
+  { get label() { return L('3 ชม.', '3 hr') }, minutes: 180 },
+  { get label() { return L('ถึงสิ้นวัน', 'Until end of day') }, minutes: 0 },
 ]
 
 export const DAY_START_HOUR = 8

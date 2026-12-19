@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { L } from '../i18n/labels'
 import { getAllDecor, saveMyDecor, type DecorRow } from '../services/officeDecor'
 import {
   canPlace, placeDesk, setDeskStyle, togglePet, togglePetFollow, petsOf, rotateDesk, placeItem, rotateItem, flipItem, removeItem, moveItem, emptyDecor, defOf, serializeDecor,
@@ -31,7 +32,7 @@ export function useOfficeDecor({ meEmail, meName, map, onError, onInfo }: Args) 
     getAllDecor().then(setRows).catch(() => {
       if (warned.current) return
       warned.current = true
-      cb.current.onError('ตกแต่งโต๊ะยังใช้ไม่ได้ — ตรวจว่ามี list HD_OfficeDecor (ดู docs/Team-Status.md)')
+      cb.current.onError(L('ตกแต่งโต๊ะยังใช้ไม่ได้ — ตรวจว่ามี list HD_OfficeDecor (ดู docs/Team-Status.md)', 'Desk decor unavailable — check the HD_OfficeDecor list exists (see docs/Team-Status.md)'))
     })
   }, [])
   useEffect(() => {
@@ -58,12 +59,12 @@ export function useOfficeDecor({ meEmail, meName, map, onError, onInfo }: Args) 
       // โหลดใหม่ก่อนบันทึก — กันจองโต๊ะชนกับคนที่เพิ่งจองไปเมื่อกี้
       const fresh = await getAllDecor()
       const clash = draft.desk && fresh.some(r => r.email !== me && r.decor.desk?.x === draft.desk!.x && r.decor.desk?.y === draft.desk!.y)
-      if (clash) { setRows(fresh); cb.current.onError('โต๊ะนี้เพิ่งมีคนจองไป — เลือกโต๊ะอื่น'); setMovingDesk(true); return }
+      if (clash) { setRows(fresh); cb.current.onError(L('โต๊ะนี้เพิ่งมีคนจองไป — เลือกโต๊ะอื่น', 'Someone just took this spot — pick another')); setMovingDesk(true); return }
       await saveMyDecor(me, meName, draft, fresh.find(r => r.email === me)?.id)
       setRows(await getAllDecor())
       setDecorating(false); setKind(null); setSelected(null); setMovingDesk(false)
-      cb.current.onInfo('บันทึกการตกแต่งแล้ว — ทุกคนเห็นโต๊ะใหม่ของคุณ')
-    } catch { cb.current.onError('บันทึกไม่สำเร็จ — ตรวจว่ามี list HD_OfficeDecor') }
+      cb.current.onInfo(L('บันทึกการตกแต่งแล้ว — ทุกคนเห็นโต๊ะใหม่ของคุณ', 'Decor saved — everyone can see your new desk'))
+    } catch { cb.current.onError(L('บันทึกไม่สำเร็จ — ตรวจว่ามี list HD_OfficeDecor', 'Save failed — check the HD_OfficeDecor list exists')) }
     finally { setSaving(false) }
   }, [draft, me, meName])
 
@@ -72,7 +73,7 @@ export function useOfficeDecor({ meEmail, meName, map, onError, onInfo }: Args) 
     const next: MyDecor = { ...saved, pets: petsOf(saved).map(p => ({ ...p, follow })) }
     setRows(rs => rs.map(r => (r.email === me ? { ...r, decor: next } : r)))
     try { await saveMyDecor(me, meName, next, myRow?.id) }
-    catch { cb.current.onError('บันทึกไม่สำเร็จ — ลองใหม่อีกครั้ง'); load() }
+    catch { cb.current.onError(L('บันทึกไม่สำเร็จ — ลองใหม่อีกครั้ง', 'Save failed — please try again')); load() }
   }, [saved, me, meName, myRow, load])
 
   /** คลิกช่องบนแผนที่ระหว่างตกแต่ง */
@@ -83,7 +84,7 @@ export function useOfficeDecor({ meEmail, meName, map, onError, onInfo }: Args) 
       const r = placeDesk(map, draft, others, p, draft.desk ? undefined : pendingStyle)
       if ('error' in r) { err(r.error); return }
       setDraft(r.decor); setMovingDesk(false)
-      if (r.dropped) cb.current.onInfo(`ย้ายโต๊ะแล้ว — ของ ${r.dropped} ชิ้นวางที่ใหม่ไม่ได้จึงเอาออก`)
+      if (r.dropped) cb.current.onInfo(L(`ย้ายโต๊ะแล้ว — ของ ${r.dropped} ชิ้นวางที่ใหม่ไม่ได้จึงเอาออก`, `Desk moved — ${r.dropped} items didn't fit the new spot and were removed`))
       return
     }
     // 2. วางของที่เลือกจากแคตตาล็อก (เลือกค้างไว้ วางต่อได้หลายชิ้น)
@@ -121,7 +122,7 @@ export function useOfficeDecor({ meEmail, meName, map, onError, onInfo }: Args) 
   }, [selected])
 
   const releaseDesk = useCallback(() => {
-    if (!window.confirm('คืนโต๊ะนี้? ของแต่งทั้งหมดจะถูกเอาออก (กดบันทึกถึงจะมีผล)')) return
+    if (!window.confirm(L('คืนโต๊ะนี้? ของแต่งทั้งหมดจะถูกเอาออก (กดบันทึกถึงจะมีผล)', 'Give up this desk? All decor will be removed (takes effect when you save)'))) return
     setDraft(d => ({ ...emptyDecor(), pets: d.pets })); setSelected(null); setKind(null); setMovingDesk(true)
   }, [])
 

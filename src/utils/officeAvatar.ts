@@ -1,3 +1,4 @@
+import { L } from '../i18n/labels'
 // ตัวละครของแต่ละคนในออฟฟิศ 2D (แบบ Gather) — แต่งเองได้: ผิว ทรงผม สีผม หน้า เสื้อ กางเกง รองเท้า ของประดับ
 // เก็บในคอลัมน์ Avatar ของ HD_OfficeDecor (1 แถว/คน) · ยังไม่แต่ง = ได้ตัวละครสุ่มจากอีเมล (ทุกคนไม่ซ้ำกัน และเห็นตรงกันทุกเครื่อง)
 
@@ -6,28 +7,28 @@ export const HAIR_COLORS = ['#1f1b1a', '#3b2a20', '#6b4423', '#a0652f', '#d6a35a
 export const CLOTH_COLORS = ['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6', '#0ea5e9', '#3b82f6', '#6366f1', '#a855f7', '#ec4899', '#f8fafc', '#94a3b8', '#334155', '#111827', '#7c2d12', '#065f46']
 
 export const HAIRS = [
-  { key: 'short', label: 'สั้นเรียบ' }, { key: 'spiky', label: 'ตั้งชี้' }, { key: 'side', label: 'แสกข้าง' },
-  { key: 'bob', label: 'บ๊อบ' }, { key: 'long', label: 'ยาวตรง' }, { key: 'pony', label: 'หางม้า' },
-  { key: 'bun', label: 'มวยจุก' }, { key: 'curly', label: 'หยิกฟู' }, { key: 'twin', label: 'แกละสองข้าง' },
-  { key: 'mohawk', label: 'โมฮอว์ก' }, { key: 'bald', label: 'โล้น' },
+  { key: 'short', get label() { return L('สั้นเรียบ', 'Short') } }, { key: 'spiky', get label() { return L('ตั้งชี้', 'Spiky') } }, { key: 'side', get label() { return L('แสกข้าง', 'Side part') } },
+  { key: 'bob', get label() { return L('บ๊อบ', 'Bob') } }, { key: 'long', get label() { return L('ยาวตรง', 'Long straight') } }, { key: 'pony', get label() { return L('หางม้า', 'Ponytail') } },
+  { key: 'bun', get label() { return L('มวยจุก', 'Bun') } }, { key: 'curly', get label() { return L('หยิกฟู', 'Curly') } }, { key: 'twin', get label() { return L('แกละสองข้าง', 'Pigtails') } },
+  { key: 'mohawk', get label() { return L('โมฮอว์ก', 'Mohawk') } }, { key: 'bald', get label() { return L('โล้น', 'Bald') } },
 ] as const
 export const FACES = [
-  { key: 'smile', label: 'ยิ้ม' }, { key: 'grin', label: 'ยิ้มกว้าง' }, { key: 'calm', label: 'นิ่ง ๆ' },
-  { key: 'wink', label: 'ขยิบตา' }, { key: 'cat', label: 'ปากแมว' }, { key: 'cool', label: 'มั่นใจ' },
+  { key: 'smile', get label() { return L('ยิ้ม', 'Smile') } }, { key: 'grin', get label() { return L('ยิ้มกว้าง', 'Grin') } }, { key: 'calm', get label() { return L('นิ่ง ๆ', 'Calm') } },
+  { key: 'wink', get label() { return L('ขยิบตา', 'Wink') } }, { key: 'cat', get label() { return L('ปากแมว', 'Cat mouth') } }, { key: 'cool', get label() { return L('มั่นใจ', 'Cool') } },
 ] as const
 export const TOPS = [
-  { key: 'tee', label: 'เสื้อยืด' }, { key: 'hoodie', label: 'ฮู้ด' }, { key: 'shirt', label: 'เชิ้ต' },
-  { key: 'suit', label: 'สูท + เนคไท' }, { key: 'polo', label: 'โปโลบริษัท' }, { key: 'stripe', label: 'ลายขวาง' },
-  { key: 'dress', label: 'เดรส' }, { key: 'lab', label: 'เสื้อกาวน์' },
+  { key: 'tee', get label() { return L('เสื้อยืด', 'T-shirt') } }, { key: 'hoodie', get label() { return L('ฮู้ด', 'Hoodie') } }, { key: 'shirt', get label() { return L('เชิ้ต', 'Shirt') } },
+  { key: 'suit', get label() { return L('สูท + เนคไท', 'Suit + tie') } }, { key: 'polo', get label() { return L('โปโลบริษัท', 'Company polo') } }, { key: 'stripe', get label() { return L('ลายขวาง', 'Striped') } },
+  { key: 'dress', get label() { return L('เดรส', 'Dress') } }, { key: 'lab', get label() { return L('เสื้อกาวน์', 'Lab coat') } },
 ] as const
 export const BOTTOMS = [
-  { key: 'pants', label: 'กางเกงขายาว' }, { key: 'jeans', label: 'ยีนส์' }, { key: 'shorts', label: 'ขาสั้น' }, { key: 'skirt', label: 'กระโปรง' },
+  { key: 'pants', get label() { return L('กางเกงขายาว', 'Trousers') } }, { key: 'jeans', get label() { return L('ยีนส์', 'Jeans') } }, { key: 'shorts', get label() { return L('ขาสั้น', 'Shorts') } }, { key: 'skirt', get label() { return L('กระโปรง', 'Skirt') } },
 ] as const
 export const ACCS = [
-  { key: 'none', label: 'ไม่มี' }, { key: 'glasses', label: 'แว่นตา' }, { key: 'sunglasses', label: 'แว่นกันแดด' },
-  { key: 'headphones', label: 'หูฟัง' }, { key: 'cap', label: 'หมวกแก๊ป' }, { key: 'beanie', label: 'หมวกไหมพรม' },
-  { key: 'flower', label: 'ดอกไม้ทัดหู' }, { key: 'bow', label: 'โบว์' }, { key: 'crown', label: 'มงกุฎ' },
-  { key: 'halo', label: 'วงแหวนนางฟ้า' }, { key: 'helmet', label: 'หมวกช่าง' }, { key: 'catears', label: 'หูแมว' },
+  { key: 'none', get label() { return L('ไม่มี', 'None') } }, { key: 'glasses', get label() { return L('แว่นตา', 'Glasses') } }, { key: 'sunglasses', get label() { return L('แว่นกันแดด', 'Sunglasses') } },
+  { key: 'headphones', get label() { return L('หูฟัง', 'Headphones') } }, { key: 'cap', get label() { return L('หมวกแก๊ป', 'Cap') } }, { key: 'beanie', get label() { return L('หมวกไหมพรม', 'Beanie') } },
+  { key: 'flower', get label() { return L('ดอกไม้ทัดหู', 'Flower') } }, { key: 'bow', get label() { return L('โบว์', 'Bow') } }, { key: 'crown', get label() { return L('มงกุฎ', 'Crown') } },
+  { key: 'halo', get label() { return L('วงแหวนนางฟ้า', 'Halo') } }, { key: 'helmet', get label() { return L('หมวกช่าง', 'Hard hat') } }, { key: 'catears', get label() { return L('หูแมว', 'Cat ears') } },
 ] as const
 
 export type HairKey = typeof HAIRS[number]['key']

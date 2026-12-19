@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { L } from '../i18n/labels'
 import { getMyDMs, sendDM } from '../services/officeDM'
 import { conversations, incomingAsks, activeCallPartner, kindOf, textOf, type DMKind, type DMRow } from '../utils/officeDM'
 import { previewText } from '../utils/chatMeta'
@@ -47,7 +48,7 @@ export function useOfficeDM({ meEmail, meName, onError, onIncoming, serverRead, 
     }).catch(() => {
       if (warned.current) return
       warned.current = true
-      cb.current.onError('แชทส่วนตัวใช้ไม่ได้ — ตรวจว่ามี list HD_OfficeDM (ดู docs/Team-Status.md)')
+      cb.current.onError(L('แชทส่วนตัวใช้ไม่ได้ — ตรวจว่ามี list HD_OfficeDM (ดู docs/Team-Status.md)', 'Private chat unavailable — check the HD_OfficeDM list exists (see docs/Team-Status.md)'))
     })
   }, [me])
 
@@ -66,7 +67,7 @@ export function useOfficeDM({ meEmail, meName, onError, onIncoming, serverRead, 
       if (seenMax.current != null) seenMax.current = Math.max(seenMax.current, res.id)
       return res.id
     } catch {
-      cb.current.onError('ส่งไม่สำเร็จ — ตรวจว่ามี list HD_OfficeDM')
+      cb.current.onError(L('ส่งไม่สำเร็จ — ตรวจว่ามี list HD_OfficeDM', 'Send failed — check the HD_OfficeDM list exists'))
       return 0
     }
   }, [me, meName])
@@ -100,9 +101,9 @@ export function useOfficeDM({ meEmail, meName, onError, onIncoming, serverRead, 
 /** ข้อความแจ้งเตือนสั้น ๆ ของแถว DM */
 export function dmNotice(r: DMRow): string {
   const k = kindOf(r)
-  if (k === 'voice-ask') return 'สะดวกคุยด้วยเสียงไหม? 📞'
-  if (k === 'voice-yes') return 'รับสายแล้ว 🎧'
-  if (k === 'voice-no') return `ยังไม่สะดวก${textOf(r) ? ` — ${textOf(r)}` : ''}`
-  if (k === 'voice-end') return 'วางสายแล้ว'
+  if (k === 'voice-ask') return L('สะดวกคุยด้วยเสียงไหม? 📞', 'Free for a voice call? 📞')
+  if (k === 'voice-yes') return L('รับสายแล้ว 🎧', 'Call accepted 🎧')
+  if (k === 'voice-no') return L(`ยังไม่สะดวก${textOf(r) ? ` — ${textOf(r)}` : ''}`, `Not available right now${textOf(r) ? ` — ${textOf(r)}` : ''}`)
+  if (k === 'voice-end') return L('วางสายแล้ว', 'Call ended')
   return previewText(textOf(r))
 }

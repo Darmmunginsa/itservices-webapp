@@ -6,6 +6,7 @@
 //
 // ไฟล์นี้เป็น pure ทั้งหมด: ประกอบ HTML เป็น string ให้ทดสอบได้จริง
 import { parseSections, parseInline } from './richNote'
+import { L } from '../i18n/labels'
 
 export interface KbArticle {
   id: number
@@ -237,9 +238,9 @@ export const siteCss = (): string => CSS
 /** สิ่งที่ยังขาดก่อนเผยแพร่ — บอกก่อน ไม่ปล่อยให้ขึ้นเว็บแล้วค่อยรู้ */
 export function articleIssues(a: KbArticle): string[] {
   const out: string[] = []
-  if (!(a.Title ?? '').trim()) out.push('ยังไม่มีชื่อเรื่อง')
-  if (!(a.ArticleCode ?? '').trim()) out.push('ยังไม่มีรหัสบทความ (ลิงก์จะใช้เลข id แทน)')
-  if (!(a.Summary ?? '').trim()) out.push('ยังไม่มีรายละเอียดอาการ')
-  if (!(a.Resolution ?? '').trim()) out.push('ยังไม่มีวิธีแก้ไข')
+  if (!(a.Title ?? '').trim()) out.push(L('ยังไม่มีชื่อเรื่อง', 'No title yet'))
+  if (!(a.ArticleCode ?? '').trim()) out.push(L('ยังไม่มีรหัสบทความ (ลิงก์จะใช้เลข id แทน)', 'No article code yet (link will use the id instead)'))
+  if (!(a.Summary ?? '').trim()) out.push(L('ยังไม่มีรายละเอียดอาการ', 'No symptom details yet'))
+  if (!(a.Resolution ?? '').trim()) out.push(L('ยังไม่มีวิธีแก้ไข', 'No resolution yet'))
   return out
 }

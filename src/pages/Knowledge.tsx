@@ -14,6 +14,7 @@ import { useAppStore } from '../store/useAppStore'
 import { useCanEdit } from '../hooks/useCanEdit'
 import { referencedFiles } from '../utils/richNote'
 import { formatDate } from '../utils/dateUtils'
+import { L } from '../i18n/labels'
 import {
   articleHtml, indexHtml, searchIndex, siteCss, articleIssues, isPublished,
   articleFile, assetPath, tagList,
@@ -110,39 +111,39 @@ export default function Knowledge() {
       ArticleStatus: form.ArticleStatus,
     }
     try {
-      if (editing) { await spUpdate(LIST, editing.id, payload); addToast('success', 'บันทึกบทความแล้ว') }
-      else { await spCreate(LIST, payload); addToast('success', 'สร้างบทความแล้ว') }
+      if (editing) { await spUpdate(LIST, editing.id, payload); addToast('success', L('บันทึกบทความแล้ว', 'Article saved')) }
+      else { await spCreate(LIST, payload); addToast('success', L('สร้างบทความแล้ว', 'Article created')) }
       setShowEdit(false); load()
-    } catch { addToast('error', 'บันทึกไม่สำเร็จ') } finally { setSaving(false) }
+    } catch { addToast('error', L('บันทึกไม่สำเร็จ', 'Save failed')) } finally { setSaving(false) }
   }
 
   async function remove(a: KbArticle) {
-    if (!window.confirm(`ลบบทความ "${a.Title}"?${isPublished(a) ? '\n\nบทความนี้เผยแพร่อยู่ — ลิงก์ที่ส่งให้ลูกค้าไปแล้วจะใช้ไม่ได้หลังสร้างเว็บครั้งถัดไป' : ''}`)) return
+    if (!window.confirm(L(`ลบบทความ "${a.Title}"?`, `Delete article "${a.Title}"?`) + (isPublished(a) ? L('\n\nบทความนี้เผยแพร่อยู่ — ลิงก์ที่ส่งให้ลูกค้าไปแล้วจะใช้ไม่ได้หลังสร้างเว็บครั้งถัดไป', '\n\nThis article is published — links already sent to customers will stop working after the next site build') : ''))) return
     try {
       await spDelete(LIST, a.id)
       setRows(prev => prev.filter(x => x.id !== a.id))
-      addToast('success', 'ลบแล้ว')
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+      addToast('success', L('ลบแล้ว', 'Deleted'))
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   async function togglePublish(a: KbArticle) {
     const to = isPublished(a) ? 'Draft' : 'Published'
     const issues = articleIssues(a)
     if (to === 'Published' && issues.length) {
-      if (!window.confirm(`บทความยังไม่ครบ:\n\n${issues.map(x => '• ' + x).join('\n')}\n\nเผยแพร่ต่อไปไหม?`)) return
+      if (!window.confirm(L(`บทความยังไม่ครบ:\n\n${issues.map(x => '• ' + x).join('\n')}\n\nเผยแพร่ต่อไปไหม?`, `Article is incomplete:\n\n${issues.map(x => '• ' + x).join('\n')}\n\nPublish anyway?`))) return
     }
     try {
       await spUpdate(LIST, a.id, { ArticleStatus: to })
       setRows(prev => prev.map(x => x.id === a.id ? { ...x, ArticleStatus: to } : x))
-      addToast('success', to === 'Published' ? 'ตั้งเป็นเผยแพร่แล้ว' : 'เปลี่ยนเป็นฉบับร่างแล้ว')
-    } catch { addToast('error', 'เปลี่ยนสถานะไม่สำเร็จ') }
+      addToast('success', to === 'Published' ? L('ตั้งเป็นเผยแพร่แล้ว', 'Set to published') : L('เปลี่ยนเป็นฉบับร่างแล้ว', 'Changed to draft'))
+    } catch { addToast('error', L('เปลี่ยนสถานะไม่สำเร็จ', 'Status change failed')) }
   }
 
   // ── สร้างเว็บ static ──────────────────────────────────────────────────────
   async function buildSite() {
     const pub = rows.filter(isPublished)
-    if (pub.length === 0) { addToast('error', 'ยังไม่มีบทความที่ตั้งเป็นเผยแพร่'); return }
-    setBuilding('เริ่ม...')
+    if (pub.length === 0) { addToast('error', L('ยังไม่มีบทความที่ตั้งเป็นเผยแพร่', 'No published articles yet')); return }
+    setBuilding(L('เริ่ม...', 'Starting...'))
     try {
       const JSZip = (await import('jszip')).default
       const zip = new JSZip()
@@ -171,7 +172,7 @@ export default function Knowledge() {
         }
       }
 
-      setBuilding('บีบอัด...')
+      setBuilding(L('บีบอัด...', 'Compressing...'))
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
       const el = document.createElement('a')
@@ -180,10 +181,10 @@ export default function Knowledge() {
       el.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
       addToast('success', failed
-        ? `สร้างเว็บแล้ว ${pub.length} บทความ (รูปโหลดไม่ได้ ${failed} ไฟล์)`
-        : `สร้างเว็บแล้ว ${pub.length} บทความ`)
+        ? L(`สร้างเว็บแล้ว ${pub.length} บทความ (รูปโหลดไม่ได้ ${failed} ไฟล์)`, `Site built with ${pub.length} articles (${failed} images failed to load)`)
+        : L(`สร้างเว็บแล้ว ${pub.length} บทความ`, `Site built with ${pub.length} articles`))
     } catch {
-      addToast('error', 'สร้างเว็บไม่สำเร็จ')
+      addToast('error', L('สร้างเว็บไม่สำเร็จ', 'Site build failed'))
     } finally { setBuilding('') }
   }
 
@@ -207,11 +208,11 @@ export default function Knowledge() {
 
   const columns: Column<KbArticle>[] = [
     {
-      key: 'code', label: 'รหัส', sortValue: a => a.ArticleCode ?? '',
+      key: 'code', label: L('รหัส', 'Code'), sortValue: a => a.ArticleCode ?? '',
       render: a => <span className="font-mono text-gray-500">{a.ArticleCode || '-'}</span>,
     },
     {
-      key: 'title', label: 'ชื่อเรื่อง', sortValue: a => a.Title ?? '',
+      key: 'title', label: L('ชื่อเรื่อง', 'Title'), sortValue: a => a.Title ?? '',
       render: a => (
         <div className="min-w-0">
           <p className="font-medium text-gray-900 dark:text-gray-100 truncate max-w-[360px]">{a.Title}</p>
@@ -219,34 +220,34 @@ export default function Knowledge() {
         </div>
       ),
     },
-    { key: 'product', label: 'ผลิตภัณฑ์', sortValue: a => a.Product ?? '',
+    { key: 'product', label: L('ผลิตภัณฑ์', 'Product'), sortValue: a => a.Product ?? '',
       render: a => <span className="text-gray-600 dark:text-gray-300">{a.Product || '-'}</span> },
     {
-      key: 'status', label: 'สถานะ', align: 'center', sortValue: a => (isPublished(a) ? 0 : 1),
+      key: 'status', label: L('สถานะ', 'Status'), align: 'center', sortValue: a => (isPublished(a) ? 0 : 1),
       render: a => isPublished(a)
-        ? <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">เผยแพร่</Badge>
-        : <Badge className="bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">ฉบับร่าง</Badge>,
+        ? <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">{L('เผยแพร่', 'Published')}</Badge>
+        : <Badge className="bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">{L('ฉบับร่าง', 'Draft')}</Badge>,
     },
-    { key: 'modified', label: 'แก้ล่าสุด', sortValue: a => a.Modified ?? '',
+    { key: 'modified', label: L('แก้ล่าสุด', 'Last modified'), sortValue: a => a.Modified ?? '',
       render: a => <span className="text-gray-500">{formatDate(a.Modified)}</span> },
     {
       key: 'actions', label: '', align: 'right',
       render: a => (
         <div className="flex items-center gap-1 justify-end" onClick={e => e.stopPropagation()}>
           {canPublish && (
-            <button onClick={() => void togglePublish(a)} title={isPublished(a) ? 'เปลี่ยนเป็นฉบับร่าง' : 'ตั้งเป็นเผยแพร่'}
+            <button onClick={() => void togglePublish(a)} title={isPublished(a) ? L('เปลี่ยนเป็นฉบับร่าง', 'Change to draft') : L('ตั้งเป็นเผยแพร่', 'Publish')}
               className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${isPublished(a) ? 'text-green-600' : 'text-gray-400 hover:text-green-600'}`}>
               <Globe size={13} />
             </button>
           )}
           {canEdit && (
-            <button onClick={() => openEdit(a)} title="แก้ไข"
+            <button onClick={() => openEdit(a)} title={L('แก้ไข', 'Edit')}
               className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600">
               <Edit2 size={13} />
             </button>
           )}
           {canPublish && (
-            <button onClick={() => void remove(a)} title="ลบ"
+            <button onClick={() => void remove(a)} title={L('ลบ', 'Delete')}
               className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-red-400 hover:text-red-600">
               <Trash2 size={13} />
             </button>
@@ -260,94 +261,94 @@ export default function Knowledge() {
   const labelCx = 'block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'
   const noteHint = (
     <p className="text-[11px] text-gray-400 mt-1">
-      หัวข้อใหม่ <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">## ชื่อหัวข้อ</code> ·
-      รายการย่อย <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">-</code> ·
-      วาง URL ได้เลย · แทรกรูป <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">[[ชื่อไฟล์.png]]</code>
+      {L('หัวข้อใหม่', 'New heading')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">{L('## ชื่อหัวข้อ', '## Heading')}</code> ·
+      {L('รายการย่อย', 'Bullet')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">-</code> ·
+      {L('วาง URL ได้เลย · แทรกรูป', 'Paste URLs directly · Insert image')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">{L('[[ชื่อไฟล์.png]]', '[[filename.png]]')}</code>
     </p>
   )
 
   return (
     <div>
-      <Header title="คลังความรู้ (เผยแพร่)" />
+      <Header title={L('คลังความรู้ (เผยแพร่)', 'Knowledge Base (Public)')} />
       <div className="p-4 md:p-6 space-y-4">
         {missing ? (
           <div className="text-center py-16 text-gray-400">
             <BookOpen size={36} className="mx-auto mb-3 opacity-30" />
-            <p className="text-sm">ยังไม่มีลิสต์ <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">HD_KBArticles</code></p>
-            <p className="text-xs mt-1">ดูคอลัมน์ที่ต้องสร้างในเอกสาร Knowledge-Base-Setup.md</p>
+            <p className="text-sm">{L('ยังไม่มีลิสต์', 'List not found:')} <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">HD_KBArticles</code></p>
+            <p className="text-xs mt-1">{L('ดูคอลัมน์ที่ต้องสร้างในเอกสาร Knowledge-Base-Setup.md', 'See the required columns in Knowledge-Base-Setup.md')}</p>
           </div>
         ) : (<>
           <div className="flex flex-wrap items-center gap-2">
-            {canEdit && <Button onClick={openNew}><Plus size={15} /> เขียนบทความ</Button>}
+            {canEdit && <Button onClick={openNew}><Plus size={15} /> {L('เขียนบทความ', 'Write article')}</Button>}
             <div className="flex items-center gap-2 flex-1 min-w-[200px] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2">
               <Search size={16} className="text-gray-400" />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาบทความ..."
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder={L('ค้นหาบทความ...', 'Search articles...')}
                 className="flex-1 bg-transparent text-sm focus:outline-none" />
             </div>
             <label className="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer select-none">
               <input type="checkbox" checked={onlyPublished} onChange={e => setOnlyPublished(e.target.checked)}
                 className="w-3.5 h-3.5 accent-primary-600" />
-              เฉพาะที่เผยแพร่
+              {L('เฉพาะที่เผยแพร่', 'Published only')}
             </label>
             {canPublish && (<>
               <Button variant="secondary" onClick={() => setShowSite(true)}>
-                <FileText size={15} /> ตั้งค่าเว็บ
+                <FileText size={15} /> {L('ตั้งค่าเว็บ', 'Site settings')}
               </Button>
               <Button onClick={() => void buildSite()} disabled={!!building || publishedCount === 0}>
                 {building ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-                {building ? building : `สร้างเว็บ (${publishedCount})`}
+                {building ? building : L(`สร้างเว็บ (${publishedCount})`, `Build site (${publishedCount})`)}
               </Button>
             </>)}
           </div>
 
           {!loading && rows.length > 0 && (
             <p className="text-[11px] text-gray-400">
-              แสดง {filtered.length} จาก {rows.length} บทความ · เผยแพร่อยู่ {publishedCount}
+              {L(`แสดง ${filtered.length} จาก ${rows.length} บทความ · เผยแพร่อยู่ ${publishedCount}`, `Showing ${filtered.length} of ${rows.length} articles · ${publishedCount} published`)}
             </p>
           )}
 
           {loading ? (
-            <p className="text-center text-sm text-gray-400 py-12">กำลังโหลด...</p>
+            <p className="text-center text-sm text-gray-400 py-12">{L('กำลังโหลด...', 'Loading...')}</p>
           ) : filtered.length === 0 ? (
             <div className="text-center py-16 text-gray-400">
               <BookOpen size={32} className="mx-auto mb-3 opacity-30" />
-              <p className="text-sm">{rows.length === 0 ? 'ยังไม่มีบทความ' : 'ไม่พบบทความที่ค้นหา'}</p>
+              <p className="text-sm">{rows.length === 0 ? L('ยังไม่มีบทความ', 'No articles yet') : L('ไม่พบบทความที่ค้นหา', 'No matching articles')}</p>
             </div>
           ) : (
             <DataTable rows={filtered} columns={columns} rowKey={a => a.id}
-              onRowClick={a => canEdit ? openEdit(a) : undefined} emptyText="ไม่พบบทความ" />
+              onRowClick={a => canEdit ? openEdit(a) : undefined} emptyText={L('ไม่พบบทความ', 'No articles found')} />
           )}
         </>)}
       </div>
 
       {/* ── เขียน / แก้บทความ ── */}
       <Modal open={showEdit} onClose={() => setShowEdit(false)}
-        title={editing ? 'แก้ไขบทความ' : 'เขียนบทความ'} size="xl">
+        title={editing ? L('แก้ไขบทความ', 'Edit article') : L('เขียนบทความ', 'Write article')} size="xl">
         <form onSubmit={save} className="space-y-3">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPreview(false)}
               className={`text-xs px-3 py-1.5 rounded-lg font-medium ${!preview ? 'bg-primary-600 text-white' : 'text-gray-500 border border-gray-200 dark:border-gray-700'}`}>
-              เขียน
+              {L('เขียน', 'Write')}
             </button>
             <button type="button" onClick={() => setPreview(true)}
               className={`text-xs px-3 py-1.5 rounded-lg font-medium inline-flex items-center gap-1 ${preview ? 'bg-primary-600 text-white' : 'text-gray-500 border border-gray-200 dark:border-gray-700'}`}>
-              <Eye size={12} /> ดูตัวอย่าง
+              <Eye size={12} /> {L('ดูตัวอย่าง', 'Preview')}
             </button>
             <span className="ml-auto text-[11px] text-gray-400">
-              {form.ArticleStatus === 'Published' ? '🌐 เผยแพร่' : '📝 ฉบับร่าง'}
+              {form.ArticleStatus === 'Published' ? L('🌐 เผยแพร่', '🌐 Published') : L('📝 ฉบับร่าง', '📝 Draft')}
             </span>
           </div>
 
           {preview ? (
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 space-y-3 max-h-[60vh] overflow-y-auto">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">{form.Title || '(ยังไม่มีชื่อเรื่อง)'}</h2>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">{form.Title || L('(ยังไม่มีชื่อเรื่อง)', '(Untitled)')}</h2>
               <p className="text-[11px] text-gray-400">
                 {form.ArticleCode} {form.Product && `· ${form.Product}`}
               </p>
               {tagList({ id: 0, Title: '', Tags: form.Tags }).map(t => (
                 <Badge key={t} className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 mr-1">{t}</Badge>
               ))}
-              {([['อาการ / รายละเอียด', form.Summary], ['วิธีแก้ไข', form.Resolution], ['สาเหตุ', form.Cause]] as const)
+              {([[L('อาการ / รายละเอียด', 'Symptoms / Details'), form.Summary], [L('วิธีแก้ไข', 'Resolution'), form.Resolution], [L('สาเหตุ', 'Cause'), form.Cause]] as const)
                 .filter(([, v]) => v.trim()).map(([h, v]) => (
                 <div key={h}>
                   <h3 className="text-sm font-semibold border-b border-gray-200 dark:border-gray-700 pb-1 mb-1">{h}</h3>
@@ -359,55 +360,55 @@ export default function Knowledge() {
           ) : (<>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div className="sm:col-span-3">
-                <label className={labelCx}>ชื่อเรื่อง *</label>
+                <label className={labelCx}>{L('ชื่อเรื่อง *', 'Title *')}</label>
                 <input required value={form.Title} onChange={e => set('Title', e.target.value)} className={inputCx}
-                  placeholder="เช่น พิมพ์ในช่องค้นหาไม่ได้เมื่อเผยแพร่ Explorer เป็น App" />
+                  placeholder={L('เช่น พิมพ์ในช่องค้นหาไม่ได้เมื่อเผยแพร่ Explorer เป็น App', 'e.g. Cannot type in search box when Explorer is published as an App')} />
               </div>
               <div>
-                <label className={labelCx}>รหัสบทความ</label>
+                <label className={labelCx}>{L('รหัสบทความ', 'Article code')}</label>
                 <input value={form.ArticleCode} onChange={e => set('ArticleCode', e.target.value)} className={inputCx + ' font-mono'} />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className={labelCx}>ผลิตภัณฑ์ / ระบบ</label>
+                <label className={labelCx}>{L('ผลิตภัณฑ์ / ระบบ', 'Product / System')}</label>
                 <input value={form.Product} onChange={e => set('Product', e.target.value)} className={inputCx} placeholder="Citrix VDA" />
               </div>
               <div className="sm:col-span-2">
-                <label className={labelCx}>แท็ก (คั่นด้วย ,)</label>
+                <label className={labelCx}>{L('แท็ก (คั่นด้วย ,)', 'Tags (comma-separated)')}</label>
                 <input value={form.Tags} onChange={e => set('Tags', e.target.value)} className={inputCx} placeholder="Citrix, Explorer, Search" />
               </div>
             </div>
 
             <div>
-              <label className={labelCx}>อาการ / รายละเอียด</label>
+              <label className={labelCx}>{L('อาการ / รายละเอียด', 'Symptoms / Details')}</label>
               <textarea value={form.Summary} onChange={e => set('Summary', e.target.value)} rows={3} className={inputCx}
-                placeholder="อธิบายอาการที่ผู้ใช้เจอ" />
+                placeholder={L('อธิบายอาการที่ผู้ใช้เจอ', 'Describe the symptoms the user sees')} />
             </div>
 
             <div>
-              <label className={labelCx}>วิธีแก้ไข</label>
+              <label className={labelCx}>{L('วิธีแก้ไข', 'Resolution')}</label>
               <textarea value={form.Resolution} onChange={e => set('Resolution', e.target.value)} rows={10}
                 className={inputCx + ' font-mono text-[13px]'}
-                placeholder={['## ตรวจสอบ Windows patch', '- ยืนยันว่า KB5014021 ติดตั้งแล้ว', '- ดูรายละเอียดที่ https://support.microsoft.com/...', '', '## แก้ไข registry', '[[registry.png]]'].join(NL)} />
+                placeholder={[L('## ตรวจสอบ Windows patch', '## Check Windows patch'), L('- ยืนยันว่า KB5014021 ติดตั้งแล้ว', '- Confirm KB5014021 is installed'), L('- ดูรายละเอียดที่ https://support.microsoft.com/...', '- See details at https://support.microsoft.com/...'), '', L('## แก้ไข registry', '## Fix registry'), '[[registry.png]]'].join(NL)} />
               {noteHint}
             </div>
 
             <div>
-              <label className={labelCx}>สาเหตุ</label>
+              <label className={labelCx}>{L('สาเหตุ', 'Cause')}</label>
               <textarea value={form.Cause} onChange={e => set('Cause', e.target.value)} rows={2} className={inputCx} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={labelCx}>สถานะ</label>
+                <label className={labelCx}>{L('สถานะ', 'Status')}</label>
                 <select value={form.ArticleStatus} onChange={e => set('ArticleStatus', e.target.value)}
                   className={inputCx} disabled={!canPublish}>
-                  <option value="Draft">ฉบับร่าง (ไม่ขึ้นเว็บ)</option>
-                  <option value="Published">เผยแพร่</option>
+                  <option value="Draft">{L('ฉบับร่าง (ไม่ขึ้นเว็บ)', 'Draft (not on site)')}</option>
+                  <option value="Published">{L('เผยแพร่', 'Published')}</option>
                 </select>
-                {!canPublish && <p className="text-[11px] text-gray-400 mt-1">ต้องเป็น Supervisor ขึ้นไปจึงจะเผยแพร่ได้</p>}
+                {!canPublish && <p className="text-[11px] text-gray-400 mt-1">{L('ต้องเป็น Supervisor ขึ้นไปจึงจะเผยแพร่ได้', 'Supervisor or above required to publish')}</p>}
               </div>
             </div>
 
@@ -416,7 +417,7 @@ export default function Knowledge() {
                 <AttachmentSection listName={LIST} itemId={editing.id} />
                 {(editing.AttachmentFiles ?? []).length > 0 && (
                   <div>
-                    <p className="text-[11px] text-gray-500 mb-1">แทรกรูปลงเนื้อหา (กดเพื่อเพิ่มท้ายวิธีแก้ไข)</p>
+                    <p className="text-[11px] text-gray-500 mb-1">{L('แทรกรูปลงเนื้อหา (กดเพื่อเพิ่มท้ายวิธีแก้ไข)', 'Insert image into content (click to append to Resolution)')}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {(editing.AttachmentFiles ?? []).map(f => (
                         <button key={f.FileName} type="button"
@@ -429,49 +430,49 @@ export default function Knowledge() {
                   </div>
                 )}
                 {missingFiles.length > 0 && (
-                  <p className="text-[11px] text-amber-600">⚠ เนื้อหาอ้างถึงไฟล์ที่ยังไม่ได้แนบ: {missingFiles.join(', ')}</p>
+                  <p className="text-[11px] text-amber-600">{L('⚠ เนื้อหาอ้างถึงไฟล์ที่ยังไม่ได้แนบ:', '⚠ Content references files not yet attached:')} {missingFiles.join(', ')}</p>
                 )}
               </div>
             ) : (
-              <p className="text-[11px] text-gray-400">แนบรูปได้หลังบันทึกครั้งแรก (กดแก้ไขอีกครั้ง)</p>
+              <p className="text-[11px] text-gray-400">{L('แนบรูปได้หลังบันทึกครั้งแรก (กดแก้ไขอีกครั้ง)', 'Images can be attached after the first save (open Edit again)')}</p>
             )}
           </>)}
 
           <div className="flex gap-2">
             <Button type="submit" disabled={saving} className="flex-1 justify-center">
-              {saving ? 'กำลังบันทึก...' : editing ? 'บันทึก' : 'สร้างบทความ'}
+              {saving ? L('กำลังบันทึก...', 'Saving...') : editing ? L('บันทึก', 'Save') : L('สร้างบทความ', 'Create article')}
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setShowEdit(false)}>ปิด</Button>
+            <Button type="button" variant="ghost" onClick={() => setShowEdit(false)}>{L('ปิด', 'Close')}</Button>
           </div>
         </form>
       </Modal>
 
       {/* ── ตั้งค่าเว็บที่ export ── */}
-      <Modal open={showSite} onClose={() => setShowSite(false)} title="ตั้งค่าเว็บเผยแพร่" size="md">
+      <Modal open={showSite} onClose={() => setShowSite(false)} title={L('ตั้งค่าเว็บเผยแพร่', 'Public site settings')} size="md">
         <div className="space-y-3">
-          {([['siteTitle', 'ชื่อเว็บ'], ['org', 'ชื่อองค์กร'], ['contact', 'อีเมลติดต่อ'], ['homeUrl', 'ลิงก์กลับเว็บบริษัท']] as const).map(([k, label]) => (
+          {([['siteTitle', L('ชื่อเว็บ', 'Site name')], ['org', L('ชื่อองค์กร', 'Organization')], ['contact', L('อีเมลติดต่อ', 'Contact email')], ['homeUrl', L('ลิงก์กลับเว็บบริษัท', 'Company website link')]] as const).map(([k, label]) => (
             <div key={k}>
               <label className={labelCx}>{label}</label>
               <input value={site[k]} onChange={e => setSite(s => ({ ...s, [k]: e.target.value }))} className={inputCx} />
             </div>
           ))}
           <p className="text-[11px] text-gray-400">
-            ค่านี้เก็บในเครื่องของคุณ ไม่ได้เก็บใน SharePoint — คนที่กด "สร้างเว็บ" ควรตั้งให้ตรงกัน
+            {L('ค่านี้เก็บในเครื่องของคุณ ไม่ได้เก็บใน SharePoint — คนที่กด "สร้างเว็บ" ควรตั้งให้ตรงกัน', 'These settings are stored on your device, not in SharePoint — everyone who clicks "Build site" should use the same values')}
           </p>
           <Button className="w-full justify-center" onClick={() => {
             localStorage.setItem(SITE_KEY, JSON.stringify(site))
             setShowSite(false)
-            addToast('success', 'บันทึกการตั้งค่าแล้ว')
+            addToast('success', L('บันทึกการตั้งค่าแล้ว', 'Settings saved'))
           }}>
-            <Check size={14} /> บันทึก
+            <Check size={14} /> {L('บันทึก', 'Save')}
           </Button>
 
           <div className="border-t border-gray-100 dark:border-gray-800 pt-3 text-[11px] text-gray-500 space-y-1">
-            <p className="font-semibold text-gray-600 dark:text-gray-300">วิธีนำขึ้นเว็บ</p>
-            <p>1. กด <b>สร้างเว็บ</b> → ได้ไฟล์ zip</p>
-            <p>2. แตกไฟล์แล้วอัปโหลดทั้งหมดขึ้น DirectAdmin ที่โฟลเดอร์ <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">public_html/kb/</code></p>
-            <p>3. ลิงก์บทความจะเป็น <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">itservices.co.th/kb/its000123.html</code></p>
-            <p className="text-amber-600">⚠ ทุกครั้งที่แก้บทความ ต้องกดสร้างเว็บและอัปโหลดใหม่ — เว็บที่เผยแพร่ไม่ได้ต่อกับ SharePoint</p>
+            <p className="font-semibold text-gray-600 dark:text-gray-300">{L('วิธีนำขึ้นเว็บ', 'How to publish')}</p>
+            <p>{L('1. กด', '1. Click')} <b>{L('สร้างเว็บ', 'Build site')}</b> {L('→ ได้ไฟล์ zip', '→ get a zip file')}</p>
+            <p>{L('2. แตกไฟล์แล้วอัปโหลดทั้งหมดขึ้น DirectAdmin ที่โฟลเดอร์', '2. Extract and upload everything to DirectAdmin in the folder')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">public_html/kb/</code></p>
+            <p>{L('3. ลิงก์บทความจะเป็น', '3. Article links will be')} <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">itservices.co.th/kb/its000123.html</code></p>
+            <p className="text-amber-600">{L('⚠ ทุกครั้งที่แก้บทความ ต้องกดสร้างเว็บและอัปโหลดใหม่ — เว็บที่เผยแพร่ไม่ได้ต่อกับ SharePoint', '⚠ After every article edit, rebuild the site and re-upload — the public site is not connected to SharePoint')}</p>
           </div>
         </div>
       </Modal>

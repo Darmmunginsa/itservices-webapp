@@ -22,6 +22,7 @@ import {
 } from '../services/teamStatus'
 import { leaveSlotsForDay, type LeaveLike } from '../utils/teamStatusAuto'
 import { useAppStore } from '../store/useAppStore'
+import { L } from '../i18n/labels'
 import type { AgentProfile, Holiday } from '../types/common'
 import { holidayDay } from '../utils/holidayInvites'
 import {
@@ -41,10 +42,10 @@ const fmtTime = (iso: string | Date) => {
 
 function remaining(endIso: string, now: Date): string {
   const mins = Math.round((new Date(endIso).getTime() - now.getTime()) / 60_000)
-  if (mins <= 0) return 'กำลังจะเสร็จ'
-  if (mins < 60) return `เหลืออีก ${mins} นาที`
+  if (mins <= 0) return L('กำลังจะเสร็จ', 'Almost done')
+  if (mins < 60) return L(`เหลืออีก ${mins} นาที`, `${mins} min left`)
   const h = Math.floor(mins / 60), m = mins % 60
-  return m ? `เหลืออีก ${h} ชม. ${m} นาที` : `เหลืออีก ${h} ชม.`
+  return m ? L(`เหลืออีก ${h} ชม. ${m} นาที`, `${h} hr ${m} min left`) : L(`เหลืออีก ${h} ชม.`, `${h} hr left`)
 }
 
 function xOf(iso: string, day: Date): number {
@@ -71,7 +72,7 @@ export default function TeamStatus() {
   // office = ออฟฟิศ 2D เดินได้ (ค่าเริ่มต้น) · board = สถานะ/ไทม์ไลน์
   // หน้าต่างที่ดึงออกไปอีกจอ — ชื่อแท็บเป็นของตัวเอง และไม่มีปุ่ม "เปิดอีกหน้าต่าง" ซ้อน
   const popout = isPopout(useLocation().search)
-  useEffect(() => { if (popout) document.title = 'สถานะทีม — Helpdesk' }, [popout])
+  useEffect(() => { if (popout) document.title = L('สถานะทีม — Helpdesk', 'Team Status — Helpdesk') }, [popout])
   // หน้าหลัก = "สถานะ & ไทม์ไลน์" เสมอ · ออฟฟิศ 2D เปิดในหน้าต่างแยกเท่านั้น
   // (ออฟฟิศมีได้ที่เดียว → ไมค์/สายเสียงไม่ซ้อนกันหลายหน้าต่าง และสลับเมนูในหน้าหลักแล้วเสียงไม่หลุด)
   const [mode, setMode] = useState<'office' | 'board'>(popout ? 'office' : 'board')
@@ -80,7 +81,7 @@ export default function TeamStatus() {
   const [manage, setManage] = useState<null | 'map' | 'people'>(null)
   const pickMode = (m: 'office' | 'board') => {
     if (m === 'office' && !popout) {
-      if (!openPopout('/team-status')) addToast('error', 'เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต pop-up ให้เว็บนี้แล้วกดอีกครั้ง')
+      if (!openPopout('/team-status')) addToast('error', L('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต pop-up ให้เว็บนี้แล้วกดอีกครั้ง', 'The browser blocked the new window — allow pop-ups for this site and try again'))
       return
     }
     setMode(m)
@@ -169,7 +170,7 @@ export default function TeamStatus() {
       const out: CalendarBusySlot[] = []
       for (const [email, items] of Object.entries(map))
         for (const it of items)
-          out.push({ UserEmail: email, Title: it.subject || 'ประชุม (Outlook)', StartTime: it.start, EndTime: it.end, Kind: it.status })
+          out.push({ UserEmail: email, Title: it.subject || L('ประชุม (Outlook)', 'Meeting (Outlook)'), StartTime: it.start, EndTime: it.end, Kind: it.status })
       setCalendar(out)
     }
     load()
@@ -222,13 +223,13 @@ export default function TeamStatus() {
       const end = minutes === 0 ? endOfWorkday(start) : new Date(start.getTime() + minutes * 60_000)
       await createSlot({
         userEmail: user.email, userName: user.displayName || user.email,
-        statusType: type, reason: reason.trim() || STATUS_META[type].label, start, end,
+        statusType: type, reason: reason.trim() || STATUS_META[type].th, start, end,
       })
       setOpen(false); setReason('')
-      addToast('success', 'ตั้งสถานะแล้ว — ทีมเห็นทันที')
+      addToast('success', L('ตั้งสถานะแล้ว — ทีมเห็นทันที', 'Status set — your team sees it right away'))
       loadSlots()
     } catch {
-      addToast('error', 'ตั้งสถานะไม่สำเร็จ — ตรวจว่ามี list HD_TeamStatus แล้ว')
+      addToast('error', L('ตั้งสถานะไม่สำเร็จ — ตรวจว่ามี list HD_TeamStatus แล้ว', 'Failed to set status — check that the HD_TeamStatus list exists'))
     } finally { setSaving(false) }
   }
 
@@ -251,27 +252,27 @@ export default function TeamStatus() {
 
   async function endNow(id: number) {
     // slot ติดลบ = วันลา (มาจาก HD_LeaveRequests ไม่ใช่สถานะที่ตั้งเอง) — จบที่นี่ไม่ได้
-    if (id < 0) { addToast('error', 'วันนี้เป็นวันลา — ถ้าไม่ได้ลาแล้ว ให้ยกเลิกวันลาที่ปฏิทินบริษัท'); return }
-    try { await endSlotNow(id); addToast('success', 'กลับมาว่างแล้ว'); loadSlots() }
-    catch { addToast('error', 'อัปเดตไม่สำเร็จ') }
+    if (id < 0) { addToast('error', L('วันนี้เป็นวันลา — ถ้าไม่ได้ลาแล้ว ให้ยกเลิกวันลาที่ปฏิทินบริษัท', 'This is a leave day — if you are no longer on leave, cancel it in the company calendar')); return }
+    try { await endSlotNow(id); addToast('success', L('กลับมาว่างแล้ว', 'You are available again')); loadSlots() }
+    catch { addToast('error', L('อัปเดตไม่สำเร็จ', 'Update failed')) }
   }
 
   const hours = Array.from({ length: SPAN_H }, (_, i) => DAY_START_HOUR + i)
   const isToday = day.toDateString() === now.toDateString()
   const nowX = isToday ? xOf(now.toISOString(), day) : -1
-  const dayLabel = dayOffset === 0 ? 'วันนี้' : dayOffset === 1 ? 'พรุ่งนี้' : dayOffset === -1 ? 'เมื่อวาน'
+  const dayLabel = dayOffset === 0 ? L('วันนี้', 'Today') : dayOffset === 1 ? L('พรุ่งนี้', 'Tomorrow') : dayOffset === -1 ? L('เมื่อวาน', 'Yesterday')
     : day.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })
 
   return (
     <div>
-      <Header title="สถานะทีม" />
+      <Header title={L('สถานะทีม', 'Team Status')} />
       <div className="p-4 md:p-6 space-y-4">
 
       {/* หน้าต่างออฟฟิศ = ออฟฟิศล้วน ๆ (ไม่มีการ์ดสถานะ/ปุ่มสลับ) · หน้าหลักมีครบ */}
       {!popout && (<>
       {/* สถานะของฉัน */}
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-        <p className="text-xs font-semibold text-gray-400 uppercase mb-2">สถานะของฉัน</p>
+        <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{L('สถานะของฉัน', 'My status')}</p>
         {mine?.slot ? (
           <div className="flex flex-wrap items-center gap-3">
             <span className="w-3 h-3 rounded-full" style={{ background: STATUS_META[mine.slot.StatusType]?.color }} />
@@ -279,20 +280,20 @@ export default function TeamStatus() {
               {STATUS_META[mine.slot.StatusType]?.label} · {mine.slot.Title}
             </span>
             <span className="text-sm text-gray-500">
-              {remaining(mine.slot.EndTime, now)} (ถึง {fmtTime(mine.slot.EndTime)})
+              {remaining(mine.slot.EndTime, now)} ({L('ถึง', 'until')} {fmtTime(mine.slot.EndTime)})
             </span>
             <div className="ml-auto flex gap-2">
               <Button onClick={() => endNow(mine.slot!.id)}>
-                <CheckCircle2 size={15} /> เสร็จแล้ว / ว่าง
+                <CheckCircle2 size={15} /> {L('เสร็จแล้ว / ว่าง', 'Done / Available')}
               </Button>
-              <Button variant="secondary" onClick={() => setOpen(true)}>ตั้งใหม่</Button>
+              <Button variant="secondary" onClick={() => setOpen(true)}>{L('ตั้งใหม่', 'Change')}</Button>
             </div>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold text-green-600">🟢 ว่าง — ทีมติดต่อได้</span>
+            <span className="font-semibold text-green-600">{L('🟢 ว่าง — ทีมติดต่อได้', '🟢 Available — team can reach you')}</span>
             <div className="ml-auto">
-              <Button onClick={() => setOpen(true)}><Clock size={15} /> แจ้งว่าไม่ว่าง</Button>
+              <Button onClick={() => setOpen(true)}><Clock size={15} /> {L('แจ้งว่าไม่ว่าง', 'Set as busy')}</Button>
             </div>
           </div>
         )}
@@ -300,15 +301,15 @@ export default function TeamStatus() {
 
       {/* สลับ กระดานสถานะ / ออฟฟิศ 2D (หน้าหลัก: ออฟฟิศเปิดหน้าต่างแยก) */}
       <div className="flex gap-1 text-xs items-center flex-wrap">
-        {([['board', '📋 สถานะ & ไทม์ไลน์'], ['office', '🏢 ออฟฟิศ']] as const).map(([k, label]) => (
+        {([['board', L('📋 สถานะ & ไทม์ไลน์', '📋 Status & Timeline')], ['office', L('🏢 ออฟฟิศ', '🏢 Office')]] as const).map(([k, label]) => (
           <button key={k} onClick={() => pickMode(k)}
-            title={k === 'office' && !popout ? 'เปิดออฟฟิศ 2D ในหน้าต่างใหม่ (มีแชท เสียง แชร์จอ) — เปิดซ้ำ = กลับไปหน้าต่างเดิม' : undefined}
+            title={k === 'office' && !popout ? L('เปิดออฟฟิศ 2D ในหน้าต่างใหม่ (มีแชท เสียง แชร์จอ) — เปิดซ้ำ = กลับไปหน้าต่างเดิม', 'Open the 2D office in a new window (chat, voice, screen share) — opening again returns to that window') : undefined}
             className={`px-3 py-1.5 rounded-lg border ${mode === k ? 'border-primary-300 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold' : 'border-gray-200 dark:border-gray-700 text-gray-500'}`}>{label}{k === 'office' && !popout && <ExternalLink size={11} className="inline ml-1 -mt-0.5" />}</button>
         ))}
         {canManage && (
           <button onClick={() => setManage(m => (m ? null : 'map'))}
             className={`ml-auto px-3 py-1.5 rounded-lg border ${manage ? 'border-amber-300 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-semibold' : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-amber-400 hover:text-amber-600'}`}>
-            ⚙️ จัดการสถานะทีม
+            {L('⚙️ จัดการสถานะทีม', '⚙️ Manage team status')}
           </button>
         )}
       </div>
@@ -317,11 +318,11 @@ export default function TeamStatus() {
       {canManage && manage && (
         <div className="bg-white dark:bg-gray-900 rounded-xl border border-amber-200 dark:border-amber-900/50 p-4 space-y-3">
           <div className="flex flex-wrap gap-1 text-xs">
-            {([['map', '🗺️ ผังออฟฟิศ 2D'], ['people', '👥 คนที่แสดงในสถานะทีม']] as const).map(([k, label]) => (
+            {([['map', L('🗺️ ผังออฟฟิศ 2D', '🗺️ 2D office map')], ['people', L('👥 คนที่แสดงในสถานะทีม', '👥 People shown in team status')]] as const).map(([k, label]) => (
               <button key={k} onClick={() => setManage(k)}
                 className={`px-3 py-1.5 rounded-lg border ${manage === k ? 'border-primary-300 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold' : 'border-gray-200 dark:border-gray-700 text-gray-500'}`}>{label}</button>
             ))}
-            <button onClick={() => setManage(null)} className="ml-auto px-3 py-1.5 rounded-lg text-gray-500 hover:text-gray-700">ปิด</button>
+            <button onClick={() => setManage(null)} className="ml-auto px-3 py-1.5 rounded-lg text-gray-500 hover:text-gray-700">{L('ปิด', 'Close')}</button>
           </div>
           {manage === 'map' ? <OfficeMapEditor /> : <TeamStatusVisibility />}
         </div>
@@ -341,19 +342,19 @@ export default function TeamStatus() {
         <button onClick={() => setDayOffset(d => d - 1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronLeft size={16} /></button>
         <span className="font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-1.5"><CalendarDays size={15} /> {dayLabel}</span>
         <button onClick={() => setDayOffset(d => d + 1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight size={16} /></button>
-        {dayOffset !== 0 && <button onClick={() => setDayOffset(0)} className="text-xs text-primary-600">กลับวันนี้</button>}
-        <span className="ml-auto text-sm text-gray-500">ว่าง <b className="text-green-600">{freeCount}</b>/{members.length} คน</span>
+        {dayOffset !== 0 && <button onClick={() => setDayOffset(0)} className="text-xs text-primary-600">{L('กลับวันนี้', 'Back to today')}</button>}
+        <span className="ml-auto text-sm text-gray-500">{L('ว่าง', 'Available')} <b className="text-green-600">{freeCount}</b>/{members.length} {L('คน', 'people')}</span>
         {dayOffset === 0 && <ViewToggle mode={view} onChange={setView} />}
-        <button onClick={loadSlots} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" title="รีเฟรช"><RefreshCw size={15} /></button>
+        <button onClick={loadSlots} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" title={L('รีเฟรช', 'Refresh')}><RefreshCw size={15} /></button>
       </div>
 
       {/* ออฟฟิศเสมือน — อวาตาร์ย้ายห้องตามสถานะ กดคนแล้วทัก/โทรผ่าน Teams */}
       {dayOffset === 0 && view === 'card' && (
         <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-          <p className="text-xs font-semibold text-gray-400 uppercase mb-3">ออฟฟิศเสมือน — กดที่คนเพื่อทัก</p>
+          <p className="text-xs font-semibold text-gray-400 uppercase mb-3">{L('ออฟฟิศเสมือน — กดที่คนเพื่อทัก', 'Virtual office — click a person to say hi')}</p>
           <VirtualOffice people={members} meEmail={user?.email ?? ''} now={now} remaining={remaining} fmtTime={fmtTime}
             onEndMine={endNow} onSetMine={() => setOpen(true)} />
-          {!loading && members.length === 0 && <p className="text-sm text-gray-400 py-4">ยังไม่มีข้อมูลทีม</p>}
+          {!loading && members.length === 0 && <p className="text-sm text-gray-400 py-4">{L('ยังไม่มีข้อมูลทีม', 'No team data yet')}</p>}
         </div>
       )}
 
@@ -368,7 +369,7 @@ export default function TeamStatus() {
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: free ? STATUS_META.Available.color : meta?.color ?? '#6366f1' }} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                    {m.name}{m.email.toLowerCase() === meLc ? ' (ฉัน)' : ''}
+                    {m.name}{m.email.toLowerCase() === meLc ? L(' (ฉัน)', ' (me)') : ''}
                     {m.supportGroup && <span className="ml-1 text-[11px] font-normal text-gray-400">· {m.supportGroup}</span>}
                   </p>
                   {m.slot ? (
@@ -376,32 +377,32 @@ export default function TeamStatus() {
                       {meta?.label} · {m.slot.Title} · {remaining(m.slot.EndTime, now)}
                     </p>
                   ) : m.calBusy ? (
-                    <p className="text-xs text-indigo-600 dark:text-indigo-300 truncate">📅 {m.calBusy.Title} · ถึง {fmtTime(m.calBusy.EndTime)}</p>
+                    <p className="text-xs text-indigo-600 dark:text-indigo-300 truncate">📅 {m.calBusy.Title} · {L('ถึง', 'until')} {fmtTime(m.calBusy.EndTime)}</p>
                   ) : (
-                    <p className="text-xs text-green-600">ว่าง</p>
+                    <p className="text-xs text-green-600">{L('ว่าง', 'Available')}</p>
                   )}
                 </div>
                 {m.email.toLowerCase() === meLc && m.slot && (
                   <button onClick={() => endNow(m.slot!.id)} className="text-[11px] font-semibold text-green-600 border border-green-500 rounded-full px-2.5 py-1 hover:bg-green-50 dark:hover:bg-green-900/20">
-                    เสร็จแล้ว
+                    {L('เสร็จแล้ว', 'Done')}
                   </button>
                 )}
               </div>
             )
           })}
-          {!loading && members.length === 0 && <p className="text-sm text-gray-400 py-4">ยังไม่มีข้อมูลทีม</p>}
+          {!loading && members.length === 0 && <p className="text-sm text-gray-400 py-4">{L('ยังไม่มีข้อมูลทีม', 'No team data yet')}</p>}
         </div>
       )}
 
       {/* Timeline */}
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-        <p className="text-xs font-semibold text-gray-400 uppercase mb-3">ไทม์ไลน์ {dayLabel}</p>
+        <p className="text-xs font-semibold text-gray-400 uppercase mb-3">{L('ไทม์ไลน์', 'Timeline')} {dayLabel}</p>
         {holiday && (
           <div className={`mb-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${holiday.HolidayType === 'ราชการ'
             ? 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800'
             : 'bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800'}`}>
             <span>🏖</span>
-            <span>{holiday.HolidayType === 'ราชการ' ? 'วันหยุดราชการ' : 'วันหยุดบริษัท'}: {holiday.Title}</span>
+            <span>{holiday.HolidayType === 'ราชการ' ? L('วันหยุดราชการ', 'Public holiday') : L('วันหยุดบริษัท', 'Company holiday')}: {holiday.Title}</span>
           </div>
         )}
         <div className="flex">
@@ -458,7 +459,7 @@ export default function TeamStatus() {
             </span>
           ))}
           <span className="flex items-center gap-1 text-[10px] text-gray-500">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ background: '#c7d2fe' }} /> ประชุมใน Outlook
+            <span className="w-2.5 h-2.5 rounded-sm" style={{ background: '#c7d2fe' }} /> {L('ประชุมใน Outlook', 'Outlook meeting')}
           </span>
         </div>
       </div>
@@ -469,10 +470,10 @@ export default function TeamStatus() {
       {open && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-md p-5 space-y-4" onClick={e => e.stopPropagation()}>
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100">ตั้งสถานะของฉัน</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-gray-100">{L('ตั้งสถานะของฉัน', 'Set my status')}</h3>
 
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">สถานะ</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{L('สถานะ', 'Status')}</p>
               <div className="flex flex-wrap gap-2">
                 {STATUS_ORDER.filter(s => s !== 'Available').map(s => {
                   const meta = STATUS_META[s], on = type === s
@@ -488,7 +489,7 @@ export default function TeamStatus() {
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">กำลังทำอะไร</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{L('กำลังทำอะไร', 'What are you doing?')}</p>
               <div className="flex flex-wrap gap-2 mb-2">
                 {(REASON_PRESETS[type] ?? []).map(p => (
                   <button key={p} onClick={() => setReason(p)}
@@ -497,12 +498,12 @@ export default function TeamStatus() {
                   </button>
                 ))}
               </div>
-              <input value={reason} onChange={e => setReason(e.target.value)} placeholder="เช่น ประชุมลูกค้า ABC (ไม่ใส่ก็ได้)"
+              <input value={reason} onChange={e => setReason(e.target.value)} placeholder={L('เช่น ประชุมลูกค้า ABC (ไม่ใส่ก็ได้)', 'e.g. Meeting with client ABC (optional)')}
                 className="w-full text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 outline-none focus:border-primary-500" />
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">นานเท่าไหร่</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{L('นานเท่าไหร่', 'For how long?')}</p>
               <div className="flex flex-wrap gap-2">
                 {DURATION_PRESETS.map(d => (
                   <button key={d.label} onClick={() => setMinutes(d.minutes)}
@@ -515,9 +516,9 @@ export default function TeamStatus() {
 
             <div className="flex gap-2 pt-1">
               <Button onClick={submitStatus} disabled={saving} className="flex-1 justify-center">
-                {saving ? 'กำลังบันทึก…' : 'ตั้งสถานะ'}
+                {saving ? L('กำลังบันทึก…', 'Saving…') : L('ตั้งสถานะ', 'Set status')}
               </Button>
-              <Button variant="secondary" onClick={() => setOpen(false)}>ยกเลิก</Button>
+              <Button variant="secondary" onClick={() => setOpen(false)}>{L('ยกเลิก', 'Cancel')}</Button>
             </div>
           </div>
         </div>

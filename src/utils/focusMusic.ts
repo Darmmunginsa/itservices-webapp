@@ -2,12 +2,14 @@
 //
 // ไม่ใช้ไฟล์เพลง: สร้างเสียงสดด้วย WebAudio — ไม่มีลิขสิทธิ์ ไม่เพิ่มขนาดเว็บ ไม่ต้องโหลดอะไร
 
+import { L } from '../i18n/labels'
+
 export type MusicPreset = 'ambient' | 'rain' | 'forest' | 'garden'
 
 export const PRESETS: { key: MusicPreset; label: string; icon: string; hint: string }[] = [
-  { key: 'ambient', label: 'Ambient',     icon: '🎹', hint: 'คอร์ดนุ่ม ๆ ค่อย ๆ เปลี่ยน กับกระดิ่งเบา ๆ' },
-  { key: 'rain',    label: 'ฝนตก',        icon: '🌧️', hint: 'ฝนพรำ หยดน้ำกระทบ' },
-  { key: 'forest',  label: 'ป่าและลำธาร', icon: '🌿', hint: 'น้ำไหล นกร้องเป็นช่วง ๆ' },
+  { key: 'ambient', label: 'Ambient',     icon: '🎹', get hint() { return L('คอร์ดนุ่ม ๆ ค่อย ๆ เปลี่ยน กับกระดิ่งเบา ๆ', 'Soft, slowly shifting chords with gentle chimes') } },
+  { key: 'rain',    get label() { return L('ฝนตก', 'Rain') }, icon: '🌧️', get hint() { return L('ฝนพรำ หยดน้ำกระทบ', 'Drizzle and dripping water') } },
+  { key: 'forest',  get label() { return L('ป่าและลำธาร', 'Forest & stream') }, icon: '🌿', get hint() { return L('น้ำไหล นกร้องเป็นช่วง ๆ', 'Flowing water with occasional birdsong') } },
 ]
 
 export interface MusicSettings { enabled: boolean; preset: MusicPreset; volume: number }
@@ -58,11 +60,11 @@ export const CHIME_HZ = [72, 74, 76, 79, 81, 84, 86, 88].map(NOTE)
 export type GardenLayer = 'falls' | 'stream' | 'wind' | 'birds' | 'ducks'
 export type GardenMix = Record<GardenLayer, number>
 export const GARDEN_LAYERS: { key: GardenLayer; label: string; icon: string }[] = [
-  { key: 'falls',  label: 'น้ำตก',   icon: '💧' },
-  { key: 'stream', label: 'น้ำไหล',  icon: '🌊' },
-  { key: 'wind',   label: 'ลม',     icon: '🍃' },
-  { key: 'birds',  label: 'นก',     icon: '🐦' },
-  { key: 'ducks',  label: 'เป็ด',    icon: '🦆' },
+  { key: 'falls',  get label() { return L('น้ำตก', 'Waterfall') }, icon: '💧' },
+  { key: 'stream', get label() { return L('น้ำไหล', 'Stream') }, icon: '🌊' },
+  { key: 'wind',   get label() { return L('ลม', 'Wind') }, icon: '🍃' },
+  { key: 'birds',  get label() { return L('นก', 'Birds') }, icon: '🐦' },
+  { key: 'ducks',  get label() { return L('เป็ด', 'Ducks') }, icon: '🦆' },
 ]
 export const DEFAULT_MIX: GardenMix = { falls: 1, stream: 0.7, wind: 1, birds: 1, ducks: 1 }
 export interface GardenSoundSettings { enabled: boolean; volume: number; mix: GardenMix }

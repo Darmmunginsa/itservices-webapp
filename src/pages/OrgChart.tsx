@@ -10,6 +10,7 @@ import { spGet, spUpdate, spUploadAttachment, spDeleteAttachment, spGetAttachmen
 import { useAppStore } from '../store/useAppStore'
 import { useCanEdit } from '../hooks/useCanEdit'
 import { useT } from '../i18n/useT'
+import { L } from '../i18n/labels'
 import { SELF_APPROVE } from '../components/calendar/CompanyCalendar'
 import { RoleMatrixView } from '../components/common/RoleMatrixView'
 import { RoleGridView } from '../components/common/RoleGridView'
@@ -104,9 +105,9 @@ export default function OrgChart() {
         }
       } catch { /* อ่านรายการไฟล์ไม่ได้ — รูปใหม่ยังใช้ได้ */ }
       clearPhotoCache(a.id)
-      addToast('success', `อัปเดตรูปของ ${a.Title} แล้ว`)
+      addToast('success', L(`อัปเดตรูปของ ${a.Title} แล้ว`, `Updated ${a.Title}'s photo`))
       loadAgents()
-    } catch { addToast('error', 'อัปโหลดรูปไม่สำเร็จ') }
+    } catch { addToast('error', L('อัปโหลดรูปไม่สำเร็จ', 'Photo upload failed')) }
     finally { setUploadingId(null) }
   }
 
@@ -125,24 +126,24 @@ export default function OrgChart() {
     setSavingPos(true)
     try {
       await spUpdate('HD_AgentProfiles', a.id, { Position: value || null })
-      addToast('success', `อัปเดตตำแหน่งของ ${a.Title} แล้ว`)
+      addToast('success', L(`อัปเดตตำแหน่งของ ${a.Title} แล้ว`, `Updated ${a.Title}'s position`))
       setEditPosId(null)
       loadAgents()
     } catch {
       // ยังไม่มีคอลัมน์ Position → บอกให้ชัดว่าต้องไปสร้างก่อน (ไม่ใช่ error ลอยๆ)
-      addToast('error', 'บันทึกไม่ได้ — ต้องเพิ่มคอลัมน์ Position (Single line of text) ใน HD_AgentProfiles ก่อน')
+      addToast('error', L('บันทึกไม่ได้ — ต้องเพิ่มคอลัมน์ Position (Single line of text) ใน HD_AgentProfiles ก่อน', 'Cannot save — add a Position (Single line of text) column to HD_AgentProfiles first'))
     } finally { setSavingPos(false) }
   }
 
   async function removePhoto(a: AgentRow) {
     const f = photoOf(a)
-    if (!f || !window.confirm(`ลบรูปของ ${a.Title}?`)) return
+    if (!f || !window.confirm(L(`ลบรูปของ ${a.Title}?`, `Delete ${a.Title}'s photo?`))) return
     try {
       await spDeleteAttachment('HD_AgentProfiles', a.id, f)
       clearPhotoCache(a.id)
-      addToast('success', 'ลบรูปแล้ว')
+      addToast('success', L('ลบรูปแล้ว', 'Photo deleted'))
       loadAgents()
-    } catch { addToast('error', 'ลบรูปไม่สำเร็จ') }
+    } catch { addToast('error', L('ลบรูปไม่สำเร็จ', 'Failed to delete photo')) }
   }
 
   // ── สร้างโครงต้นไม้จาก ApproverEmail (ตรรกะอยู่ใน utils/orgBranch มีเทสต์) ──
@@ -221,14 +222,14 @@ export default function OrgChart() {
             <PersonPhoto itemId={a.id} fileName={photoOf(a)} name={a.Title || email} size={38} />
             {canEditPhoto(a) && (
               <>
-                <label title="เปลี่ยนรูป"
+                <label title={L('เปลี่ยนรูป', 'Change photo')}
                   className={`no-print absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-400 hover:text-primary-600 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity ${uploadingId === a.id ? 'opacity-100 pointer-events-none' : ''}`}>
                   <Camera size={10} />
                   <input type="file" accept="image/*" className="hidden"
                     onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadPhoto(a, f) }} />
                 </label>
                 {photoOf(a) && uploadingId !== a.id && (
-                  <button onClick={() => removePhoto(a)} title="ลบรูป"
+                  <button onClick={() => removePhoto(a)} title={L('ลบรูป', 'Delete photo')}
                     className="no-print absolute -top-1 -right-1 w-4 h-4 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
                     <X size={8} />
                   </button>
@@ -247,16 +248,16 @@ export default function OrgChart() {
                   if (e.key === 'Enter') { e.preventDefault(); savePosition(a) }
                   if (e.key === 'Escape') setEditPosId(null)
                 }}
-                placeholder="เช่น IT Manager"
+                placeholder={L('เช่น IT Manager', 'e.g. IT Manager')}
                 className="no-print w-full mt-0.5 px-1 py-0.5 text-[11px] border border-primary-400 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 outline-none" />
             ) : (
               <p className="flex items-center gap-1 mt-0.5">
                 <span className={`text-[11px] truncate ${a.Position ? 'text-gray-600 dark:text-gray-300 font-medium' : 'text-gray-300 dark:text-gray-600 italic'}`}
                   title={a.Position || ''}>
-                  {a.Position || 'ยังไม่ระบุตำแหน่ง'}
+                  {a.Position || L('ยังไม่ระบุตำแหน่ง', 'No position set')}
                 </span>
                 {canEditPhoto(a) && (
-                  <button onClick={() => startEditPos(a)} title="แก้ตำแหน่งงาน"
+                  <button onClick={() => startEditPos(a)} title={L('แก้ตำแหน่งงาน', 'Edit position')}
                     className="no-print flex-shrink-0 text-gray-300 hover:text-primary-600 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Pencil size={9} />
                   </button>
@@ -278,21 +279,21 @@ export default function OrgChart() {
           )}
           {outsideDept && (
             <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-gray-50 dark:bg-gray-800/60 text-gray-400 border border-dashed border-gray-200 dark:border-gray-700"
-              title="ไม่ได้อยู่ในแผนกที่เลือก — แสดงไว้ให้เห็นว่าแผนกนี้ขึ้นกับใคร">
-              คนละแผนก
+              title={L('ไม่ได้อยู่ในแผนกที่เลือก — แสดงไว้ให้เห็นว่าแผนกนี้ขึ้นกับใคร', 'Not in the selected department — shown to indicate who this department reports to')}>
+              {L('คนละแผนก', 'Other dept.')}
             </span>
           )}
-          {a.IsAvailable === false && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">ไม่ว่าง</span>}
+          {a.IsAvailable === false && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">{L('ไม่ว่าง', 'Unavailable')}</span>}
           {orphans.has(email) && (
             <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 inline-flex items-center gap-0.5"
-              title="สายบังคับบัญชาวนกลับมาที่ตัวเอง — ตรวจ ApproverEmail ใน HD_AgentProfiles">
-              <AlertTriangle size={8} /> สายวน
+              title={L('สายบังคับบัญชาวนกลับมาที่ตัวเอง — ตรวจ ApproverEmail ใน HD_AgentProfiles', 'Reporting line loops back to itself — check ApproverEmail in HD_AgentProfiles')}>
+              <AlertTriangle size={8} /> {L('สายวน', 'Loop')}
             </span>
           )}
         </div>
         {/* เจาะดูเฉพาะสายนี้ — เร็วกว่าไปหาชื่อในรายการเลือก */}
         {kids.length > 0 && branch !== email && (
-          <button onClick={() => { setBranch(email); setCollapsed(new Set()) }} title="ดูเฉพาะสายนี้"
+          <button onClick={() => { setBranch(email); setCollapsed(new Set()) }} title={L('ดูเฉพาะสายนี้', 'View this branch only')}
             className="no-print absolute top-1.5 right-1.5 text-gray-300 hover:text-primary-600 opacity-0 group-hover:opacity-100 transition-opacity">
             <GitBranch size={11} />
           </button>
@@ -369,22 +370,22 @@ export default function OrgChart() {
 
   return (
     <div>
-      <Header title="ผังองค์กร" />
+      <Header title={L('ผังองค์กร', 'Org Chart')} />
       <div className="p-4 md:p-6 space-y-4">
 
         {/* หัวเอกสาร — เฉพาะตอนพิมพ์ */}
         <div className="print-only mb-4 pb-3" style={{ borderBottom: '2px solid #111' }}>
-          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>ผังองค์กร — iT Services</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>{L('ผังองค์กร — iT Services', 'Org Chart — iT Services')}</h1>
           <p style={{ fontSize: 11, color: '#555', marginTop: 4 }}>
-            พิมพ์เมื่อ {new Date().toLocaleString(uiLocale())} · ทั้งหมด {agents.length} คน
+            {L('พิมพ์เมื่อ', 'Printed')} {new Date().toLocaleString(uiLocale())} · {L(`ทั้งหมด ${agents.length} คน`, `${agents.length} people total`)}
           </p>
         </div>
 
         {/* สลับมุมมอง — ผังบังคับบัญชา กับ บทบาทในโครงการ */}
         <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 w-fit no-print">
           {([
-            { v: 'chart', label: 'สายบังคับบัญชา' },
-            { v: 'roles', label: '🎭 บทบาทในโครงการ' },
+            { v: 'chart', label: L('สายบังคับบัญชา', 'Reporting lines') },
+            { v: 'roles', label: L('🎭 บทบาทในโครงการ', '🎭 Project roles') },
           ] as const).map(o => (
             <button key={o.v} onClick={() => setView(o.v)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
@@ -398,8 +399,8 @@ export default function OrgChart() {
         {view === 'roles' && (
           <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 w-fit no-print">
             {([
-              { v: 'cards', label: 'รายคน', hint: 'คนนี้ถือโครงการอะไรอยู่' },
-              { v: 'table', label: 'ตารางโครงการ × บทบาท', hint: 'โครงการนี้ทีมครบไหม' },
+              { v: 'cards', label: L('รายคน', 'By person'), hint: L('คนนี้ถือโครงการอะไรอยู่', 'Which projects this person holds') },
+              { v: 'table', label: L('ตารางโครงการ × บทบาท', 'Project × role table'), hint: L('โครงการนี้ทีมครบไหม', 'Is this project team complete?') },
             ] as const).map(o => (
               <button key={o.v} onClick={() => setRoleLayout(o.v)} title={o.hint}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
@@ -415,17 +416,17 @@ export default function OrgChart() {
           <div className="relative flex-1 min-w-48">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
             <input value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="ค้นหาชื่อ / อีเมล / ทีม"
+              placeholder={L('ค้นหาชื่อ / อีเมล / ทีม', 'Search name / email / team')}
               className="pl-8 pr-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 w-full" />
           </div>
           {search.trim() && (
             <span className="text-xs text-gray-400">
-              พบ {view === 'roles' ? shownPeople.length : matchCount} คน
+              {L(`พบ ${view === 'roles' ? shownPeople.length : matchCount} คน`, `${view === 'roles' ? shownPeople.length : matchCount} found`)}
             </span>
           )}
           {view === 'chart' && hitsOutsideBranch > 0 && (
             <button onClick={() => setBranch('')} className="text-xs text-amber-600 underline">
-              อีก {hitsOutsideBranch} คนอยู่นอกสายนี้ — ดูทั้งองค์กร
+              {L(`อีก ${hitsOutsideBranch} คนอยู่นอกสายนี้ — ดูทั้งองค์กร`, `${hitsOutsideBranch} more outside this branch — view whole org`)}
             </button>
           )}
           {/* ย่อ/ขยาย/กาง มีความหมายกับผังเท่านั้น — มุมมองบทบาทเป็นการ์ด ไม่ใช่ผัง */}
@@ -435,7 +436,7 @@ export default function OrgChart() {
           {depts.length > 0 && (
             <select value={dept} onChange={e => { setDept(e.target.value); setCollapsed(new Set()) }}
               className="px-2 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 max-w-44">
-              <option value="">ทุกแผนก</option>
+              <option value="">{L('ทุกแผนก', 'All departments')}</option>
               {depts.map(d => (
                 <option key={d.group} value={d.group}>{d.group} ({d.count})</option>
               ))}
@@ -444,7 +445,7 @@ export default function OrgChart() {
           {/* เลือกดูเฉพาะสาย — ย่อหน้าในรายการบอกว่าใครอยู่ใต้ใคร */}
           <select value={branch} onChange={e => { setBranch(e.target.value); setCollapsed(new Set()) }}
             className="px-2 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 max-w-56">
-            <option value="">ทุกสายบังคับบัญชา</option>
+            <option value="">{L('ทุกสายบังคับบัญชา', 'All reporting lines')}</option>
             {branches.map(o => (
               <option key={o.email} value={o.email}>
                 {'\u00A0'.repeat(o.depth * 3)}{o.name} ({o.size})
@@ -452,12 +453,12 @@ export default function OrgChart() {
             ))}
           </select>
           <span className="text-[10px] text-gray-400 w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom(z => Math.max(0.5, Math.round((z - 0.1) * 10) / 10))} title="ย่อ"
+          <button onClick={() => setZoom(z => Math.max(0.5, Math.round((z - 0.1) * 10) / 10))} title={L('ย่อ', 'Zoom out')}
             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:text-primary-600"><ZoomOut size={13} /></button>
-          <button onClick={() => setZoom(z => Math.min(1.5, Math.round((z + 0.1) * 10) / 10))} title="ขยาย"
+          <button onClick={() => setZoom(z => Math.min(1.5, Math.round((z + 0.1) * 10) / 10))} title={L('ขยาย', 'Zoom in')}
             className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:text-primary-600"><ZoomIn size={13} /></button>
           <button onClick={() => setCollapsed(new Set())}
-            className="text-xs text-primary-600 underline">กางทั้งหมด</button>
+            className="text-xs text-primary-600 underline">{L('กางทั้งหมด', 'Expand all')}</button>
           </>
           )}
           <Button size="sm" variant="secondary" onClick={exportPdf} disabled={loading}>
@@ -470,7 +471,7 @@ export default function OrgChart() {
         ) : agents.length === 0 ? (
           <Card className="text-center py-14">
             <Users size={32} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-            <p className="text-sm text-gray-500">ยังไม่มีข้อมูลพนักงานใน HD_AgentProfiles</p>
+            <p className="text-sm text-gray-500">{L('ยังไม่มีข้อมูลพนักงานใน HD_AgentProfiles', 'No staff data in HD_AgentProfiles yet')}</p>
           </Card>
         ) : view === 'roles' ? (
           roleLayout === 'table' ? (
@@ -498,9 +499,9 @@ export default function OrgChart() {
                   </span>
                 ))}
                 <button onClick={() => setBranch('')}
-                  className="no-print ml-2 text-primary-600 underline">ดูทั้งองค์กร</button>
+                  className="no-print ml-2 text-primary-600 underline">{L('ดูทั้งองค์กร', 'View whole org')}</button>
                 <span className="text-gray-400">
-                  · สายนี้ {subtreeSize(branch, childrenOf) + 1} คน
+                  · {L(`สายนี้ ${subtreeSize(branch, childrenOf) + 1} คน`, `${subtreeSize(branch, childrenOf) + 1} in this branch`)}
                 </span>
               </div>
             )}
@@ -512,11 +513,11 @@ export default function OrgChart() {
             </div>
             <p className="text-xs text-gray-400">
               {dept
-                ? `แผนก ${dept} ${inDept.size} คน · หัวหน้าเหนือขึ้นไป ${deptContext.size} คน (เส้นประ) · ทั้งองค์กร ${agents.length} คน`
+                ? L(`แผนก ${dept} ${inDept.size} คน · หัวหน้าเหนือขึ้นไป ${deptContext.size} คน (เส้นประ) · ทั้งองค์กร ${agents.length} คน`, `Department ${dept}: ${inDept.size} people · ${deptContext.size} managers above (dashed) · ${agents.length} in whole org`)
                 : trail.length > 0
-                  ? `กำลังดูเฉพาะสายของ ${byEmail.get(branch)?.Title ?? ''} · ทั้งองค์กร ${agents.length} คน`
-                  : `ทั้งหมด ${agents.length} คน`}
-              {' · '}สายบังคับบัญชาอ่านจากช่อง “ผู้อนุมัติ” (ApproverEmail) ใน HD_AgentProfiles
+                  ? L(`กำลังดูเฉพาะสายของ ${byEmail.get(branch)?.Title ?? ''} · ทั้งองค์กร ${agents.length} คน`, `Viewing ${byEmail.get(branch)?.Title ?? ''}'s branch only · ${agents.length} in whole org`)
+                  : L(`ทั้งหมด ${agents.length} คน`, `${agents.length} people total`)}
+              {' · '}{L('สายบังคับบัญชาอ่านจากช่อง “ผู้อนุมัติ” (ApproverEmail) ใน HD_AgentProfiles', 'Reporting lines come from the “Approver” field (ApproverEmail) in HD_AgentProfiles')}
             </p>
           </>
         )}
