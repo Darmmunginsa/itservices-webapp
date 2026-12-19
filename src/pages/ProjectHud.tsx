@@ -14,7 +14,7 @@ import Submit from './Submit'
 import MyWork from './MyWork'
 import { HudOpenContext } from '../utils/hudNav'
 import { NotificationBell } from '../components/layout/NotificationBell'
-import { accentStyle } from '../utils/projectAccent'
+import { accentStyle, accentRgb } from '../utils/projectAccent'
 import { ProfileMenu } from '../components/layout/ProfileMenu'
 import '../styles/hud.css'
 
@@ -393,7 +393,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             return (
               <button key={r.p.id} data-pid={r.p.id} type="button" onClick={() => { setPeek(null); pick({ p: String(r.p.id) }); setCounts({}) }}
                 className={`relative shrink-0 w-64 text-left rounded-md border p-2.5 transition cursor-[inherit] ${on ? 'bg-cyan-950/60 -translate-y-1 hud-pulse' : 'bg-slate-950/60 hover:bg-cyan-950/30 opacity-70 hover:opacity-100'}`}
-                style={{ borderColor: on ? c : `${c}44`, boxShadow: on ? `0 0 16px ${c}66, inset 3px 0 0 ${c}` : `inset 3px 0 0 ${c}`, ['--hud-c' as string]: c }}>
+                // ขอบ + แสงเรือง = สีประจำโครงการ (ถ้าตั้งไว้) · แถบซ้าย = สีสถานะ (ปกติ/เสี่ยง/วิกฤต) เสมอ
+                style={(() => { const b = accentRgb(r.p.AccentColor) ? `#${r.p.AccentColor!.trim().replace('#', '')}` : c; return { borderColor: on ? b : `${b}${accentRgb(r.p.AccentColor) ? '99' : '44'}`, boxShadow: on ? `0 0 16px ${b}66, inset 3px 0 0 ${c}` : `inset 3px 0 0 ${c}`, ['--hud-c' as string]: b } })()}>
                 {/* การ์ดที่เลือก: ป้าย "กำลังดู" + วงแหวนหมุนรอบเปอร์เซ็นต์ แบบเดียวกับมุมซ้ายบน */}
                 {on && <span className="absolute -top-2.5 left-3 px-1.5 rounded text-[9px] font-bold tracking-[.2em] text-slate-950" style={{ background: c, boxShadow: `0 0 8px ${c}` }}>◉ VIEWING</span>}
                 <div className="flex items-center gap-2.5">
