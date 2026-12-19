@@ -368,6 +368,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                   ['ต่ออายุล่าสุด', selLogs.find(l => l.ChangeType === 'Renew')?.DoneDate ? formatDate(selLogs.find(l => l.ChangeType === 'Renew')!.DoneDate!) : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const
                   : [['IP', sel.IPAddress], ['OS', sel.OS], ['Spec', sel.Spec], ['สถานะ', sel.Status], ['ผู้ดูแล', sel.AssignedTo],
                   ['Patch ล่าสุด', selLogs[0]?.DoneDate ? `${formatDate(selLogs[0].DoneDate)} — ${selLogs[0].Title}` : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const)
+                  .filter(([k]) => isAdmin || k !== 'หมายเหตุ')   // หมายเหตุของ Asset เห็นเฉพาะ Admin
                   .map(([k, v]) => <Fragment key={k}><dt className="text-gray-400">{k}</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{v || '—'}</dd></Fragment>)}
               </dl>
 

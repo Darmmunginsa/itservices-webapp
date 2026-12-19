@@ -134,6 +134,7 @@ function AssetFormFields({ f, upd, isSoftware, onCheckSSL, sslChecking, vendors,
   /** ตะกร้าที่เลือกได้ — undefined = ลิสต์ตะกร้ายังไม่ได้สร้าง ไม่โชว์ช่อง */
   lots?: AssetLot[]
 }) {
+  const isAdmin = useAppStore(s => s.user?.role === 'Admin')
   const tr = useT()
   const isCert = f.Category === 'Certificate'
   return (
@@ -241,8 +242,8 @@ function AssetFormFields({ f, upd, isSoftware, onCheckSSL, sslChecking, vendors,
       </div>
       <div className="col-span-2"><label className={labelClass}>อ้างอิงใบเสนอราคา (SalePro) <span className="text-gray-400 font-normal">เลขที่ QT</span></label>
         <input value={f.QuotationRef} onChange={e => upd('QuotationRef', e.target.value)} className={`${inputClass} font-mono`} placeholder="QT-2026-06-001" list="quote-ref-list" /></div>
-      <div className="col-span-2"><label className={labelClass}>{tr('common.note')}</label>
-        <textarea value={f.Note} onChange={e => upd('Note', e.target.value)} rows={2} className={inputClass} /></div>
+      {isAdmin && <div className="col-span-2"><label className={labelClass}>{tr('common.note')}</label>
+        <textarea value={f.Note} onChange={e => upd('Note', e.target.value)} rows={2} className={inputClass} /></div>}
     </>
   )
 }
@@ -250,6 +251,7 @@ function AssetFormFields({ f, upd, isSoftware, onCheckSSL, sslChecking, vendors,
 // ─── Main Component ────────────────────────────────────────────────────────────
 export default function Assets() {
   const { addToast } = useAppStore()
+  const isAdmin = useAppStore(s => s.user?.role === 'Admin')   // หมายเหตุของ Asset เห็นเฉพาะ Admin
   const tr = useT()
   const [assets, setAssets] = useState<Asset[]>([])
   const [loading, setLoading] = useState(true)
@@ -547,7 +549,7 @@ export default function Assets() {
         'License Type': a.LicenseType ?? '',
         'อ้างอิงใบเสนอราคา': a.QuotationRef ?? '',
         'ตะกร้า': a.LotID != null ? (lots.find(l => l.id === a.LotID)?.LotNo || lots.find(l => l.id === a.LotID)?.Title || String(a.LotID)) : '',
-        'หมายเหตุ': a.Note ?? '',
+        ...(isAdmin ? { 'หมายเหตุ': a.Note ?? '' } : {}),
       }))
       const ws = XLSX.utils.json_to_sheet(rows)
       // ตั้งความกว้างคอลัมน์คร่าวๆ ให้อ่านง่าย
@@ -852,7 +854,7 @@ export default function Assets() {
                 )
               })()}
 
-              {a.Note && (
+              {isAdmin && a.Note && (
                 <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
                   <p className="text-xs text-gray-400 mb-1">{tr('common.note')}</p>
                   <p className="text-xs whitespace-pre-wrap">{a.Note}</p>

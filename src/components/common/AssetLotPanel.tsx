@@ -24,6 +24,7 @@ export function AssetLotFields({ f, upd, vendors }: {
   upd: (k: keyof LotForm, v: string) => void
   vendors: { id: number; Title: string }[]
 }) {
+  const isAdmin = useAppStore(s => s.user?.role === 'Admin')   // หมายเหตุของ Asset เห็นเฉพาะ Admin
   return (
     <>
       <div className="col-span-2"><label className={labelClass}>ชื่อตะกร้า *</label>
@@ -47,8 +48,8 @@ export function AssetLotFields({ f, upd, vendors }: {
         <input value={f.InvoiceNo} onChange={e => upd('InvoiceNo', e.target.value)} className={`${inputClass} font-mono`} /></div>
       <div className="col-span-2"><label className={labelClass}>อ้างอิงใบเสนอราคา (SalePro)</label>
         <input value={f.QuotationRef} onChange={e => upd('QuotationRef', e.target.value)} className={`${inputClass} font-mono`} list="quote-ref-list" /></div>
-      <div className="col-span-2"><label className={labelClass}>หมายเหตุ</label>
-        <textarea value={f.Note} onChange={e => upd('Note', e.target.value)} rows={2} className={inputClass} /></div>
+      {isAdmin && <div className="col-span-2"><label className={labelClass}>หมายเหตุ</label>
+        <textarea value={f.Note} onChange={e => upd('Note', e.target.value)} rows={2} className={inputClass} /></div>}
     </>
   )
 }
@@ -67,6 +68,7 @@ interface Props {
 
 export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChanged, onOpenAsset, onDeleted }: Props) {
   const { addToast } = useAppStore()
+  const isAdmin = useAppStore(s => s.user?.role === 'Admin')
   const [mode, setMode] = useState<'view' | 'edit' | 'add' | 'bulk'>('view')
   const [form, setForm] = useState<LotForm>(lotToForm(lot))
   const [busy, setBusy] = useState(false)
@@ -191,7 +193,7 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
               <AlertTriangle size={11} /> ยอดใบส่งของกับราคารวม Asset ต่างกัน {Math.abs(gap).toLocaleString()} — {gap > 0 ? 'มี Asset ที่ยังไม่ได้ใส่ราคา หรือยังไม่ได้สร้าง' : 'ราคา Asset รวมเกินยอดใบส่งของ'}
             </p>
           )}
-          {lot.Note && <p className="text-xs whitespace-pre-wrap text-gray-600 dark:text-gray-300 mt-2">{lot.Note}</p>}
+          {isAdmin && lot.Note && <p className="text-xs whitespace-pre-wrap text-gray-600 dark:text-gray-300 mt-2">{lot.Note}</p>}
         </div>
         {canEdit && (
           <div className="flex gap-1.5 flex-shrink-0">

@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.1-beta.1', channel: 'beta', date: '2026-12-19', title: 'หมายเหตุของ Asset เห็นเฉพาะ Admin',
+    items: ['หมายเหตุของ Asset ซ่อนสำหรับผู้ที่ไม่ใช่ Admin ทุกจุด: หน้า IT Assets (รายละเอียด, ฟอร์มเพิ่ม/แก้ไข, Export Excel), ป๊อปอัปอุปกรณ์ในโครงการ, VM/Certificate Inventory, ตะกร้า (Lot) และชิ้นส่วน (Parts)'],
+  },
+  {
     version: '1.1.0', channel: 'release', date: '2026-12-19', title: 'HUD, ปฏิทินรวม, ธีมใหม่ และระบบเวอร์ชัน (รวม 1.1.0-beta.1 – beta.4)',
     items: [
       'ฟอร์มแบบ HUD (นัดหมาย / Task + นัด / ขอลา): ปุ่ม ✕ บางครั้งกดไม่ติดในครั้งแรก เพราะแสงที่กวาดผ่านหัวฟอร์มบังการคลิก — แก้ให้กดได้ทุกครั้ง',

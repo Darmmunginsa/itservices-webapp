@@ -14,6 +14,7 @@ export interface AssetPart {
 
 export function AssetPartsSection({ assetId, canEdit }: { assetId: number; canEdit: boolean }) {
   const { addToast } = useAppStore()
+  const isAdmin = useAppStore(s => s.user?.role === 'Admin')
   const tr = useT()
   const [parts, setParts] = useState<AssetPart[]>([])
   const [loading, setLoading] = useState(true)
@@ -70,7 +71,7 @@ export function AssetPartsSection({ assetId, canEdit }: { assetId: number; canEd
             <div key={p.id} className="flex items-center gap-2 text-xs bg-gray-50 dark:bg-gray-800 rounded-md px-2 py-1.5">
               <span className="font-medium text-gray-700 dark:text-gray-200 min-w-[90px] truncate">{p.Title}</span>
               <span className="font-mono text-gray-600 dark:text-gray-300 flex-1 truncate">{p.SerialNumber || '-'}</span>
-              {p.Note && <span className="text-gray-400 truncate max-w-[120px]">{p.Note}</span>}
+              {isAdmin && p.Note && <span className="text-gray-400 truncate max-w-[120px]">{p.Note}</span>}
               {canEdit && (
                 <button onClick={e => removePart(p.id, e)} title={tr('assets.delete')}
                   className="text-red-400 hover:text-red-600 flex-shrink-0"><Trash2 size={12} /></button>
@@ -84,7 +85,7 @@ export function AssetPartsSection({ assetId, canEdit }: { assetId: number; canEd
         <form onSubmit={addPart} className="flex flex-wrap items-center gap-1.5">
           <input value={name} onChange={e => setName(e.target.value)} placeholder={tr('parts.namePlaceholder')} className={`${inp} w-32`} />
           <input value={serial} onChange={e => setSerial(e.target.value)} placeholder="Serial Number" className={`${inp} w-40 font-mono`} />
-          <input value={note} onChange={e => setNote(e.target.value)} placeholder={tr('parts.notePlaceholder')} className={`${inp} w-32`} />
+          {isAdmin && <input value={note} onChange={e => setNote(e.target.value)} placeholder={tr('parts.notePlaceholder')} className={`${inp} w-32`} />}
           <button type="submit" disabled={saving}
             className="flex items-center gap-1 px-2.5 py-1 text-xs rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50">
             <Plus size={12} /> {tr('comp.add')}
