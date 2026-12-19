@@ -414,6 +414,10 @@ export default function IncidentDetail() {
                 <SmartText text={inc.Description} className="text-sm text-gray-700 dark:text-gray-300" />
               </div>
             )}
+            {/* ไฟล์แนบอยู่ใต้รายละเอียด — แนบได้ทุกคนที่เห็นเคส (ผู้แจ้งมักมี screenshot/log) */}
+            {!editing && <div className="mt-4">
+              <AttachmentSection listName="PM_Incidents" itemId={inc.id} />
+            </div>}
           </Card>
 
           {/* ผู้แจ้งที่ไม่ใช่ agent — เดิมไม่มีปุ่มอะไรเลย ต้องรอทีมมาปิดให้ */}
@@ -530,12 +534,6 @@ export default function IncidentDetail() {
               <SmartText text={inc.Resolution} className="text-sm text-gray-700 dark:text-gray-300" />
             </Card>
           )}
-
-          {/* ── ไฟล์แนบ ── */}
-          <Card>
-            {/* แนบได้ทุกคนที่เห็นเคส — ผู้แจ้งมักเป็นคนมีหลักฐาน (screenshot/log) ที่ต้องแนบ */}
-            <AttachmentSection listName="PM_Incidents" itemId={inc.id} />
-          </Card>
         </div>
 
         {/* ── คอมเมนต์ — คุยกันในเคสได้เหมือน Ticket ── */}
