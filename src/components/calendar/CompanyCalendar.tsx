@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import { HudDate } from '../common/HudPickers'
+import { HudDate, HudMultiDate } from '../common/HudPickers'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isToday, getDay, addDays } from 'date-fns'
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isToday, getDay } from 'date-fns'
 import { th } from 'date-fns/locale'
 import { spGet, spCreate } from '../../services/sharepoint'
 import { sendTemplateEmail } from '../../services/emailService'
@@ -58,8 +58,8 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
   const [saving, setSaving]           = useState(false)
   // โหมดเลือกหลายวันอิสระ (แตะวันเพื่อ toggle)
   const [pickMode, setPickMode]       = useState(false)
-  const [pickedDays, setPickedDays]   = useState<Set<string>>(new Set())
-  const [leaveMulti, setLeaveMulti]   = useState(false)  // ฟอร์มลาแบบหลายวัน (ไม่โชว์ end date)
+  const [pickedDays, setPickedDays]   = useState<Set<string>>(() => new Set(formOnly ? [format(formOnly.date, 'yyyy-MM-dd')] : []))
+  const [leaveMulti, setLeaveMulti]   = useState(!!formOnly)  // ฟอร์มลาแบบหลายวัน (ไม่โชว์ end date)
 
   const isAdmin = ['Admin', 'Boss'].includes(user?.role ?? '')
 
@@ -348,26 +348,8 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
             {leaveMulti && (
               <div>
                 <label className={labelCx}>{tr('cc.pickHint')} {pickedDays.size > 0 && <span className="text-primary-600 font-semibold">({pickedDays.size} {tr('cc.daysUnit')})</span>}</label>
-                <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1">
-                  {Array.from({ length: 90 }).map((_, i) => {
-                    const d = addDays(new Date(), i)
-                    const key = format(d, 'yyyy-MM-dd')
-                    const sel = pickedDays.has(key)
-                    const dow = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][getDay(d)]
-                    return (
-                      <button key={key} type="button"
-                        onClick={() => setPickedDays(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n })}
-                        className={cn('flex-shrink-0 w-12 py-1.5 rounded-lg border text-center transition-colors',
-                          sel ? 'bg-amber-500 text-white border-amber-500'
-                              : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-amber-50 dark:hover:bg-amber-900/20',
-                          isToday(d) && !sel && 'ring-1 ring-blue-400')}>
-                        <div className="text-[10px] opacity-70">{dow}</div>
-                        <div className="text-sm font-bold leading-none">{format(d, 'd')}</div>
-                        <div className="text-[9px] opacity-60">{format(d, 'MMM', { locale: th })}</div>
-                      </button>
-                    )
-                  })}
-                </div>
+                <HudMultiDate value={pickedDays} onChange={setPickedDays} min={format(new Date(), 'yyyy-MM-dd')}
+                  holidays={new Set(holidays.map(h => h.HolidayDate?.slice(0, 10)).filter(Boolean) as string[])} />
               </div>
             )}
             <div>

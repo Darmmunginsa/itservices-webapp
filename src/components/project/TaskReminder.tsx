@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { HudCalendar, HudTime } from '../common/HudPickers'
 import { createPortal } from 'react-dom'
 import { BellRing, Bell } from 'lucide-react'
 import { createCalendarEvent, rescheduleCalendarEvent, deleteCalendarEvent } from '../../services/graph'
@@ -85,44 +86,40 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
       </button>
       {pos && createPortal(
         <div className="fixed inset-0 z-[10000]" onClick={e => { e.stopPropagation(); setPos(null) }}>
-          <div onClick={e => e.stopPropagation()} style={{ top: Math.min(pos.top, window.innerHeight - 470), right: pos.right }}
-            className="hd-reminder-pop absolute w-[300px] rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl p-4 space-y-3 text-xs text-gray-700 dark:text-gray-200">
-            <div className="flex items-center justify-between">
-              <p className="font-semibold text-sm flex items-center gap-1.5"><BellRing size={15} className="text-amber-500" /> {rec ? 'เลื่อนการเตือน' : 'เตือนเข้า Calendar'}</p>
-              <span className="hd-rp-sum rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 font-medium">{at ? new Date(at).toLocaleString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
+          <div onClick={e => e.stopPropagation()} style={{ top: Math.min(pos.top, window.innerHeight - 520), right: pos.right }}
+            className="hpk-pop absolute w-[300px] p-4 space-y-3 text-xs">
+            <span className="hpk-c tl" /><span className="hpk-c br" />
+            <div className="flex items-center justify-between gap-2">
+              <p className="hpk-title font-mono tracking-wider text-[13px] flex items-center gap-1.5"><BellRing size={14} /> {rec ? 'RESCHEDULE' : 'REMIND'}</p>
+              <span className="hpk-chip rounded px-2 py-0.5 font-mono">{at ? new Date(at).toLocaleString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {quick(due, dueLabel, leadDays).map(q => (
-                <button key={q.n} type="button" onClick={() => setAt(q.v)}
-                  className={`hd-rp-chip rounded-full border px-2.5 py-1 ${at === q.v ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 dark:border-gray-700 hover:border-amber-400'}`}>{q.n}</button>
+                <button key={q.n} type="button" onClick={() => setAt(q.v)} className={`hpk-day rounded px-2.5 py-1 ${at === q.v ? 'on' : 'hpk-chip'}`}>{q.n}</button>
               ))}
             </div>
-            <MiniCal value={at} onPick={d => setAt(`${d}T${at.slice(11) || '09:00'}`)} due={due} />
+            <HudCalendar key={at.slice(0, 7)} selected={new Set([at.slice(0, 10)])} onPick={d => setAt(`${d}T${at.slice(11) || '09:00'}`)}
+              min={local(new Date()).slice(0, 10)} marks={due ? new Set([local(new Date(due)).slice(0, 10)]) : undefined} />
             <div>
-              <p className="mb-1 text-gray-400">เวลา</p>
+              <p className="hpk-dim mb-1 font-mono text-[10px] tracking-widest">TIME</p>
               <div className="flex items-center gap-1.5">
                 {['09:00', '13:00', '16:00'].map(t => (
-                  <button key={t} type="button" onClick={() => setAt(`${at.slice(0, 10)}T${t}`)}
-                    className={`hd-rp-chip rounded-md border px-2 py-1 ${at.slice(11) === t ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 dark:border-gray-700 hover:border-amber-400'}`}>{t}</button>
+                  <button key={t} type="button" onClick={() => setAt(`${at.slice(0, 10)}T${t}`)} className={`hpk-day rounded px-2 py-1 font-mono ${at.slice(11) === t ? 'on' : 'hpk-chip'}`}>{t}</button>
                 ))}
-                <input type="time" value={at.slice(11)} onChange={e => e.target.value && setAt(`${at.slice(0, 10)}T${e.target.value}`)}
-                  className="hd-rp-in flex-1 min-w-0 rounded-md border border-gray-200 dark:border-gray-700 bg-transparent px-2 py-1" />
+                <HudTime value={at.slice(11)} onChange={v => setAt(`${at.slice(0, 10)}T${v}`)} className="flex-1 min-w-0 py-1" />
               </div>
             </div>
             <div>
-              <p className="mb-1 text-gray-400">เด้งเตือนก่อน</p>
+              <p className="hpk-dim mb-1 font-mono text-[10px] tracking-widest">ALERT BEFORE</p>
               <div className="flex flex-wrap gap-1">
                 {REMS.map(([v, n]) => (
-                  <button key={v} type="button" onClick={() => setRem(v)}
-                    className={`hd-rp-chip rounded-md border px-2 py-1 ${rem === v ? 'border-primary-500 bg-primary-600 text-white' : 'border-gray-200 dark:border-gray-700 hover:border-primary-400'}`}>{n}</button>
+                  <button key={v} type="button" onClick={() => setRem(v)} className={`hpk-day rounded px-2 py-1 ${rem === v ? 'on' : 'hpk-chip'}`}>{n}</button>
                 ))}
               </div>
             </div>
             <div className="flex gap-2 pt-1">
-              <button type="button" disabled={busy || !at} onClick={submit}
-                className="flex-1 rounded-lg bg-amber-500 text-white py-2 font-semibold hover:bg-amber-600 disabled:opacity-50">{busy ? '…' : rec ? 'เลื่อนนัด' : 'เพิ่มเข้า Calendar'}</button>
-              {rec && <button type="button" disabled={busy} onClick={cancel}
-                className="rounded-lg border border-red-300 text-red-500 px-3 py-2 hover:bg-red-50 dark:hover:bg-red-500/10">ยกเลิก</button>}
+              <button type="button" disabled={busy || !at} onClick={submit} className="hpk-go flex-1 rounded py-2 font-bold disabled:opacity-40">{busy ? '…' : rec ? 'เลื่อนนัด' : 'เพิ่มเข้า Calendar'}</button>
+              {rec && <button type="button" disabled={busy} onClick={cancel} className="rounded border border-rose-400/60 text-rose-300 px-3 py-2 hover:bg-rose-500/15">ยกเลิก</button>}
             </div>
           </div>
         </div>,
@@ -154,38 +151,3 @@ function quick(due?: string, dueLabel = 'วันครบกำหนด', lea
   return list
 }
 
-const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
-function MiniCal({ value, onPick, due }: { value: string; onPick: (ymd: string) => void; due?: string }) {
-  const sel = value.slice(0, 10)
-  const [view, setView] = useState(() => { const d = value ? new Date(value) : new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
-  const today = local(new Date()).slice(0, 10)
-  const dueYmd = due ? local(new Date(due)).slice(0, 10) : ''
-  const first = view.getDay()
-  const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate()
-  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
-  const ymd = (d: number) => `${view.getFullYear()}-${pad(view.getMonth() + 1)}-${pad(d)}`
-  const shift = (n: number) => setView(new Date(view.getFullYear(), view.getMonth() + n, 1))
-  return (
-    <div className="hd-rp-cal rounded-xl border border-gray-100 dark:border-gray-800 p-2">
-      <div className="flex items-center justify-between mb-1">
-        <button type="button" onClick={() => shift(-1)} className="px-2 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800">‹</button>
-        <span className="font-semibold">{view.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}</span>
-        <button type="button" onClick={() => shift(1)} className="px-2 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800">›</button>
-      </div>
-      <div className="grid grid-cols-7 gap-0.5 text-center">
-        {WD.map((w, i) => <span key={w} className={`py-0.5 text-[10px] ${i === 0 || i === 6 ? 'text-red-400' : 'text-gray-400'}`}>{w}</span>)}
-        {cells.map((d, i) => {
-          if (!d) return <span key={`e${i}`} />
-          const k = ymd(d), past = k < today
-          return (
-            <button key={k} type="button" disabled={past} onClick={() => onPick(k)}
-              className={`relative h-7 rounded-lg text-[11px] transition-colors ${k === sel ? 'bg-amber-500 text-white font-bold' : past ? 'text-gray-300 dark:text-gray-700' : 'hover:bg-amber-500/15'} ${k === today && k !== sel ? 'ring-1 ring-amber-400' : ''}`}>
-              {d}
-              {k === dueYmd && <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-500" />}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}

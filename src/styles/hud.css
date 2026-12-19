@@ -151,3 +151,7 @@ body.hud-on .ucal-plus{background:rgba(6,22,38,.9);color:#67e8f9;border:1px soli
 .hpk-day.off{opacity:.25;cursor:not-allowed}
 .hpk-chip{border:1px solid rgba(34,211,238,.35);color:#67e8f9}.hpk-chip:hover:not(:disabled){background:rgba(34,211,238,.15);box-shadow:0 0 10px rgba(34,211,238,.3)}.hpk-chip:disabled{opacity:.3}
 .hpk-in{background:rgba(1,6,14,.75);border-color:rgba(34,211,238,.3);color:#e0f2fe;color-scheme:dark}
+.hpk-go{background:linear-gradient(90deg,#0891b2,#22d3ee);color:#021018;box-shadow:0 0 16px rgba(34,211,238,.45)}.hpk-go:hover:not(:disabled){box-shadow:0 0 24px rgba(34,211,238,.75)}
+.hpk-day.wk{color:#fb7185}
+.hpk-multi{border-color:rgba(34,211,238,.3);background:rgba(1,6,14,.6)}
+.hpk-cal{color:#e0f2fe}
