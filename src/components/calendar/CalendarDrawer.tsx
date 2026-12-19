@@ -1,8 +1,5 @@
-import { useState } from 'react'
 import { Calendar, ChevronDown } from 'lucide-react'
-import { OutlookCalendar } from './OutlookCalendar'
-import { CompanyCalendar } from './CompanyCalendar'
-import { AssetCalendar } from './AssetCalendar'
+import { UnifiedCalendar } from './UnifiedCalendar'
 import { useT } from '../../i18n/useT'
 
 interface Props {
@@ -12,7 +9,6 @@ interface Props {
 
 export function CalendarDrawer({ open, onClose }: Props) {
   const tr = useT()
-  const [calTab, setCalTab] = useState<'outlook' | 'company' | 'asset'>('outlook')
 
   return (
     <>
@@ -26,7 +22,7 @@ export function CalendarDrawer({ open, onClose }: Props) {
 
       {/* Drawer panel — slides up from bottom */}
       <div
-        className={`fixed inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-0 md:w-[26rem] z-50 transition-transform duration-300 ease-out ${
+        className={`fixed inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-0 md:w-[30rem] z-50 transition-transform duration-300 ease-out ${
           open ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
@@ -46,43 +42,9 @@ export function CalendarDrawer({ open, onClose }: Props) {
             <ChevronDown size={16} className="text-gray-400" />
           </div>
 
-          {/* Tab selector */}
-          <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 mx-4 mb-3 flex-shrink-0">
-            <button
-              onClick={() => setCalTab('outlook')}
-              className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                calTab === 'outlook'
-                  ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100'
-                  : 'text-gray-500'
-              }`}
-            >
-              📅 Outlook
-            </button>
-            <button
-              onClick={() => setCalTab('company')}
-              className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                calTab === 'company'
-                  ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100'
-                  : 'text-gray-500'
-              }`}
-            >
-              {tr('cal.company')}
-            </button>
-            <button
-              onClick={() => setCalTab('asset')}
-              className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                calTab === 'asset'
-                  ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100'
-                  : 'text-gray-500'
-              }`}
-            >
-              🖥 Asset
-            </button>
-          </div>
-
           {/* Scrollable calendar content */}
           <div className="flex-1 overflow-y-auto px-4 pb-safe pb-6">
-            {calTab === 'outlook' ? <OutlookCalendar /> : calTab === 'company' ? <CompanyCalendar /> : <AssetCalendar />}
+            <UnifiedCalendar compact />
           </div>
         </div>
       </div>

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HudSound } from '../components/common/HudSound'
+import { UnifiedCalendar } from '../components/calendar/UnifiedCalendar'
+import { CalendarDays } from 'lucide-react'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, Pin, AlertTriangle, Link2, BookOpen,
@@ -21,7 +23,7 @@ import { ProfileMenu } from '../components/layout/ProfileMenu'
 import '../styles/hud.css'
 
 // 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
-type Tool = HudTab | 'mywork'
+type Tool = HudTab | 'mywork' | 'calendar'
 import References from './References'
 
 // ลิงก์ภายในที่เปิดซ้อนในพื้นที่ทำงานได้ — ที่เหลือ (เช่นกลับหน้าโครงการ) แค่ปิดแผงซ้อน ไม่ออกจาก HUD
@@ -43,6 +45,7 @@ const LABEL: Record<Health, string> = { ok: 'NOMINAL', warn: 'AT RISK', crit: 'C
 
 const LEFT: { key: Tool; label: string; icon: LucideIcon }[] = [
   { key: 'mywork', label: 'งานของฉัน', icon: ClipboardList },
+  { key: 'calendar', label: 'ปฏิทิน', icon: CalendarDays },
   { key: 'overview', label: 'ภาพรวม', icon: LayoutDashboard },
   { key: 'tasks', label: 'Tasks', icon: ListChecks },
   { key: 'tickets', label: 'Tickets', icon: Ticket },
@@ -83,7 +86,7 @@ function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; act
     <nav className="shrink-0 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto lg:overflow-x-visible py-1.5 px-1.5 -mx-1.5">
       {items.map(({ key, label, icon: Icon }) => {
         const on = active === key
-        const n = key === 'mywork' ? 0 : counts[key]
+        const n = key === 'mywork' || key === 'calendar' ? 0 : counts[key]
         return (
           <button key={key} type="button" onClick={() => onPick(key)} title={label}
             className={`hud-tool group relative flex lg:flex-col items-center gap-2 lg:gap-1 shrink-0 rounded-md border px-3 py-2 lg:w-[84px] lg:py-3 transition
@@ -374,6 +377,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
           <div className="h-full overflow-y-auto p-4"><div style={{ zoom }}>
           {tool === 'mywork'
             ? <HudOpenContext.Provider value={openPath}><MyWork /></HudOpenContext.Provider>
+            : tool === 'calendar'
+            ? <UnifiedCalendar />
             : sel
             ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool} onCounts={onCounts} />
             : <p className="text-center text-gray-400 py-20">{synced ? 'เลือกโครงการจากแถบด้านล่าง' : 'กำลังโหลด…'}</p>}
