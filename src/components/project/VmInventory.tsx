@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { TaskReminder } from './TaskReminder'
 import { ArrowUp, ArrowDown, ChevronsUpDown, Search, X, Server, Cpu, ShieldCheck, History, Plus, ArrowLeft, Globe, ExternalLink, Copy, ChevronDown, FileBadge, Shield } from 'lucide-react'
 import { spGet, spCreate, spUpdate } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
@@ -326,7 +327,8 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                           <td className="px-2.5 py-1.5"><p className="font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{a.Title}</p><p className="text-[10px] text-gray-400 truncate max-w-[16rem]">{a.AppName || a.AssetCode || 'Certificate'}</p></td>
                           <td className="px-2.5 py-1.5 max-w-[9rem] truncate" title={a.AssignedTo}>{a.AssignedTo || '—'}</td>
                           <td className="px-2.5 py-1.5 max-w-[9rem] truncate" title={a.Vendor}>{a.Vendor || '—'}</td>
-                          <td className="px-2.5 py-1.5 whitespace-nowrap"><p className={ev.cls}>{ev.text}</p>{a.ExpiryDate && <p className="text-[10px] text-gray-400">{formatDate(a.ExpiryDate)}</p>}</td>
+                          <td className="px-2.5 py-1.5 whitespace-nowrap"><div className="flex items-center gap-1.5"><div><p className={ev.cls}>{ev.text}</p>{a.ExpiryDate && <p className="text-[10px] text-gray-400">{formatDate(a.ExpiryDate)}</p>}</div>
+                            {a.ExpiryDate && <span onClick={e => e.stopPropagation()} className="inline-flex"><TaskReminder taskId={a.id} storeKey={`cert-${a.id}`} title={`ต่ออายุ Certificate ${a.Title}`} due={a.ExpiryDate} dueLabel="วันหมดอายุ" leadDays={30} kindLabel="Certificate" /></span>}</div></td>
                           <td className="px-2.5 py-1.5"><ImpervaBadge v={a.Imperva} /></td>
                         </>
                       })() : <>

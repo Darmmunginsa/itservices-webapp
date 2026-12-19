@@ -21,9 +21,17 @@ function defaultAt(due?: string) {
   return local(d)
 }
 
-export function TaskReminder({ taskId, title, due, projectName }: { taskId: number; title: string; due?: string; projectName?: string }) {
+export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLabel = 'วันครบกำหนด', leadDays = 0, kindLabel = 'Task' }: {
+  taskId: number; title: string; due?: string; projectName?: string
+  /** ใช้ key อื่นแทน taskId เช่น 'cert-12' เพื่อไม่ชนกับ Task */
+  storeKey?: string; dueLabel?: string
+  /** ตั้งเวลาเริ่มต้นก่อนวันครบกำหนดกี่วัน (Certificate = 30) */
+  leadDays?: number; kindLabel?: string
+}) {
+  const key = storeKey ?? String(taskId)
+  const leadDue = due && leadDays ? new Date(new Date(due).getTime() - leadDays * 86400000).toISOString() : due
   const { addToast } = useAppStore()
-  const [rec, setRec] = useState<Rec | undefined>(() => load()[taskId])
+  const [rec, setRec] = useState<Rec | undefined>(() => load()[key])
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const [at, setAt] = useState('')
   const [rem, setRem] = useState(15)
@@ -32,11 +40,11 @@ export function TaskReminder({ taskId, title, due, projectName }: { taskId: numb
   function open(e: React.MouseEvent) {
     e.stopPropagation()
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    setAt(rec ? rec.at : defaultAt(due)); setRem(rec ? rec.rem : 15)
+    setAt(rec ? rec.at : defaultAt(leadDue)); setRem(rec ? rec.rem : 15)
     setPos({ top: r.bottom + 4, right: window.innerWidth - r.right })
   }
   function put(next?: Rec) {
-    const m = load(); if (next) m[taskId] = next; else delete m[taskId]
+    const m = load(); if (next) m[key] = next; else delete m[key]
     save(m); setRec(next)
   }
   async function submit() {
@@ -51,7 +59,7 @@ export function TaskReminder({ taskId, title, due, projectName }: { taskId: numb
       } else {
         const ev = await createCalendarEvent({
           subject: `🔔 ${title}`, start, end, reminderMinutes: rem, showAs: 'free',
-          body: `Task: ${title}${projectName ? `\nโครงการ: ${projectName}` : ''}\n${window.location.href}`,
+          body: `${kindLabel}: ${title}${due && kindLabel !== 'Task' ? `\n${dueLabel}: ${new Date(due).toLocaleDateString('th-TH')}` : ''}${projectName ? `\nโครงการ: ${projectName}` : ''}\n${window.location.href}`,
         })
         put({ id: ev.id, at, rem }); addToast('success', 'เพิ่มเข้า Calendar แล้ว')
       }
@@ -84,7 +92,7 @@ export function TaskReminder({ taskId, title, due, projectName }: { taskId: numb
               <span className="hd-rp-sum rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 font-medium">{at ? new Date(at).toLocaleString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {quick(due).map(q => (
+              {quick(due, dueLabel, leadDays).map(q => (
                 <button key={q.n} type="button" onClick={() => setAt(q.v)}
                   className={`hd-rp-chip rounded-full border px-2.5 py-1 ${at === q.v ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 dark:border-gray-700 hover:border-amber-400'}`}>{q.n}</button>
               ))}
@@ -124,7 +132,7 @@ export function TaskReminder({ taskId, title, due, projectName }: { taskId: numb
   )
 }
 
-function quick(due?: string) {
+function quick(due?: string, dueLabel = 'วันครบกำหนด', leadDays = 0) {
   const at = (d: Date, h: number) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return local(x) }
   const now = new Date()
   const inHour = new Date(now.getTime() + 3600000); inHour.setMinutes(inHour.getMinutes() < 30 ? 30 : 60, 0, 0)
@@ -136,7 +144,13 @@ function quick(due?: string) {
     { n: 'พรุ่งนี้เช้า', v: at(tmr, 9) },
     { n: 'จันทร์หน้า', v: at(mon, 9) },
   ]
-  if (due) { const d = new Date(due); if (!isNaN(+d)) list.push({ n: 'วันครบกำหนด', v: at(d, 9) }) }
+  if (due) {
+    const d = new Date(due)
+    if (!isNaN(+d)) {
+      for (const n of leadDays ? [leadDays, 7] : []) { const x = new Date(d.getTime() - n * 86400000); if (x > now) list.push({ n: `ก่อน ${n} วัน`, v: at(x, 9) }) }
+      list.push({ n: dueLabel, v: at(d, 9) })
+    }
+  }
   return list
 }
 
