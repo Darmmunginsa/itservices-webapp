@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { label } from '../i18n/labels'
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Send, UserCheck, UserPlus, X, ChevronDown, ThumbsUp, MessageSquare, ImagePlus } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -692,12 +693,12 @@ export default function TicketDetail() {
           <div className="flex items-start justify-between mb-4 gap-3">
             <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 flex-1">{ticket.Title}</h2>
             <div className="flex gap-2 flex-shrink-0">
-              <Badge className={getPriorityColor(ticket.Priority)}>{ticket.Priority}</Badge>
+              <Badge className={getPriorityColor(ticket.Priority)}>{label(ticket.Priority)}</Badge>
               <span className="relative group/badge inline-flex">
-                <Badge className={getStatusColor(ticket.Status)}>{ticket.Status}</Badge>
+                <Badge className={getStatusColor(ticket.Status)}>{label(ticket.Status)}</Badge>
                 {TICKET_STATUS_DESC[ticket.Status] && (
                   <span className="absolute left-0 top-full mt-1.5 z-50 hidden group-hover/badge:block w-60 bg-gray-900 dark:bg-gray-700 text-white text-xs rounded-lg px-3 py-2 shadow-xl pointer-events-none whitespace-normal">
-                    <span className="font-semibold block mb-0.5">{ticket.Status}</span>
+                    <span className="font-semibold block mb-0.5">{label(ticket.Status)}</span>
                     <span className="text-gray-300">{TICKET_STATUS_DESC[ticket.Status].desc}</span>
                   </span>
                 )}
@@ -731,7 +732,7 @@ export default function TicketDetail() {
                 placeholder={tr('ticket.noProject')}
                 options={[{ value: '', label: tr('ticket.noProject') }, ...projects.map(p => ({
                   value: String(p.id),
-                  label: `${p.Title}${p.Status !== 'Active' ? ` [${p.Status}]` : ''}${p.Company ? ` (${p.Company})` : ''}`,
+                  label: `${p.Title}${p.Status !== 'Active' ? ` [${label(p.Status)}]` : ''}${p.Company ? ` (${p.Company})` : ''}`,
                 }))]} />
             ) : ticket.ProjectID ? (
               <Link to={`/projects/${ticket.ProjectID}`} className="text-primary-600 hover:underline font-medium">
@@ -796,7 +797,7 @@ export default function TicketDetail() {
                   <select value={newStatus} onChange={e => setNewStatus(e.target.value as TicketStatus)}
                     className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 pr-8">
                     {(['Open', 'In Progress', 'Pending', 'Resolved', 'Closed'] as TicketStatus[]).map(s => (
-                      <option key={s} value={s}>{s}</option>
+                      <option key={s} value={s}>{label(s)}</option>
                     ))}
                   </select>
                   {/* Tooltip คำจำกัดความของสถานะที่เลือกอยู่ */}
@@ -883,7 +884,7 @@ export default function TicketDetail() {
           <Card>
             <h3 className="text-sm font-semibold mb-1">งานของคุณ</h3>
             <p className="text-xs text-gray-400 mb-3">
-              สถานะตอนนี้: <span className="font-medium text-gray-600 dark:text-gray-300">{ticket.Status}</span>
+              สถานะตอนนี้: <span className="font-medium text-gray-600 dark:text-gray-300">{label(ticket.Status)}</span>
               {ticket.Status === 'Resolved' && ' — ทีมแจ้งว่าแก้ไขแล้ว รอคุณยืนยัน'}
             </p>
             <div className="space-y-2">

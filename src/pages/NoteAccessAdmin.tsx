@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { uiLocale } from '../utils/dateUtils'
 import { Navigate } from 'react-router-dom'
 import { Header } from '../components/layout/Header'
 import { Button } from '../components/common/Button'
@@ -6,7 +7,7 @@ import { decideNoteAccess, listNoteRequests, revokeNoteAccess, type NoteAccess }
 import { useAppStore } from '../store/useAppStore'
 
 const DAYS = [1, 7, 30, 90]
-const fmt = (s?: string) => s ? new Date(s).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
+const fmt = (s?: string) => s ? new Date(s).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
 
 /** หน้า Admin: อนุมัติ / ปฏิเสธ / ถอนสิทธิ์ ดูหมายเหตุ Asset · Portal */
 export default function NoteAccessAdmin() {

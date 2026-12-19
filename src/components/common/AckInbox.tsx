@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { label } from '../../i18n/labels'
 import { Link } from 'react-router-dom'
 import { Inbox, Check, AlertTriangle, Ticket as TicketIcon, ListChecks } from 'lucide-react'
 import { Card } from './Card'
@@ -125,7 +126,7 @@ export function AckInbox({ rows, loading, onAcked, compact }: Props & { compact?
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500">{r.kind}</span>
-                    {r.tag && <Badge className={`${getSeverityColor(r.tag)} !text-[10px] !px-1.5 !py-0`}>{r.tag}</Badge>}
+                    {r.tag && <Badge className={`${getSeverityColor(r.tag)} !text-[10px] !px-1.5 !py-0`}>{label(r.tag)}</Badge>}
                     {r.due && <span className="text-[10px] text-gray-400">กำหนด {formatDate(r.due)}</span>}
                   </div>
                 </div>

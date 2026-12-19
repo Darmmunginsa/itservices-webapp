@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
+import { dfLocale } from '../../utils/dateUtils'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, HardDrive, ShieldAlert } from 'lucide-react'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isToday, getDay, differenceInCalendarDays } from 'date-fns'
-import { th } from 'date-fns/locale'
 import { spGet } from '../../services/sharepoint'
 import type { Asset } from '../../types/asset'
 import { cn } from '../../utils/colorUtils'
@@ -86,7 +86,7 @@ export function AssetCalendar() {
           <button onClick={prev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronLeft size={16} /></button>
           <span className="text-sm font-semibold flex items-center gap-1.5">
             <HardDrive size={14} className="text-primary-600" />
-            {format(currentDate, 'MMMM yyyy', { locale: th })}
+            {format(currentDate, 'MMMM yyyy', { locale: dfLocale() })}
           </span>
           <button onClick={next} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronRight size={16} /></button>
         </div>
@@ -166,7 +166,7 @@ export function AssetCalendar() {
                   {g.days === 0 ? tr('cc.today') : `${g.days} ${tr('cc.daysUnit')}`}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-gray-400">{format(new Date(g.date), 'd MMM yyyy', { locale: th })} · {g.events.length} {tr('assetCal.items')}</p>
+                  <p className="text-[11px] text-gray-400">{format(new Date(g.date), 'd MMM yyyy', { locale: dfLocale() })} · {g.events.length} {tr('assetCal.items')}</p>
                   <p className="text-xs text-gray-700 dark:text-gray-200 truncate">
                     {g.events.map(e => e.asset.Title).join(', ')}
                   </p>
@@ -179,7 +179,7 @@ export function AssetCalendar() {
 
       {/* ── Modal รายการ asset ของวันที่กด ── */}
       {dayModal && (
-        <Modal open title={`${format(dayModal.date, 'd MMMM yyyy', { locale: th })} · ${dayModal.events.length} ${tr('assetCal.items')}`}
+        <Modal open title={`${format(dayModal.date, 'd MMMM yyyy', { locale: dfLocale() })} · ${dayModal.events.length} ${tr('assetCal.items')}`}
           onClose={() => setDayModal(null)}>
           <div className="space-y-2">
             {dayModal.events.map((e, i) => (

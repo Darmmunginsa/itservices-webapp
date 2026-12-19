@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { label } from '../i18n/labels'
 import { NoteGate } from '../components/common/NoteGate'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Plus, AlertTriangle, Monitor, Edit2, Trash2, ShieldCheck, ShieldAlert, ShieldOff, RefreshCw, Archive, Paperclip, Download, ShoppingBasket } from 'lucide-react'
@@ -693,7 +694,7 @@ export default function Assets() {
               { key: 'category', label: tr('common.category'), sortValue: a => a.Category ?? '',
                 render: a => <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-500 px-1.5 py-0.5 rounded">{a.Category}</span> },
               { key: 'status', label: tr('common.status'), sortValue: a => a.Status ?? '',
-                render: a => <Badge className={getStatusColor(a.Status)}>{a.Status}</Badge> },
+                render: a => <Badge className={getStatusColor(a.Status)}>{label(a.Status)}</Badge> },
               { key: 'ip', label: 'IP', sortValue: a => a.IPAddress ?? '',
                 render: a => <span className="text-xs font-mono text-gray-500">{a.IPAddress || '—'}</span> },
               { key: 'assigned', label: tr('assets.assignedTo'), sortValue: a => a.AssignedTo ?? '',
@@ -742,7 +743,7 @@ export default function Assets() {
                             </div>
                             {a.AssetCode && <p className="text-xs text-gray-400 font-mono mb-2">{a.AssetCode}</p>}
                             <div className="flex items-center justify-between gap-2">
-                              <Badge className={getStatusColor(a.Status)}>{a.Status}</Badge>
+                              <Badge className={getStatusColor(a.Status)}>{label(a.Status)}</Badge>
                               {a.AssignedTo && <span className="text-xs text-gray-400 truncate">{a.AssignedTo}</span>}
                             </div>
                             {warrantyDate && (
@@ -772,7 +773,7 @@ export default function Assets() {
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">{a.Category}</Badge>
-                <Badge className={getStatusColor(a.Status)}>{a.Status}</Badge>
+                <Badge className={getStatusColor(a.Status)}>{label(a.Status)}</Badge>
                 {a.AssetCode && <span className="text-xs text-gray-400 font-mono">{a.AssetCode}</span>}
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs mb-4">

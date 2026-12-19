@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { uiLocale } from '../../utils/dateUtils'
 import { HudCalendar, HudTime } from '../common/HudPickers'
 import { createPortal } from 'react-dom'
 import { BellRing, Bell } from 'lucide-react'
@@ -60,7 +61,7 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
       } else {
         const ev = await createCalendarEvent({
           subject: `🔔 ${title}`, start, end, reminderMinutes: rem, showAs: 'free',
-          body: `${kindLabel}: ${title}${due && kindLabel !== 'Task' ? `\n${dueLabel}: ${new Date(due).toLocaleDateString('th-TH')}` : ''}${projectName ? `\nโครงการ: ${projectName}` : ''}\n${window.location.href}`,
+          body: `${kindLabel}: ${title}${due && kindLabel !== 'Task' ? `\n${dueLabel}: ${new Date(due).toLocaleDateString(uiLocale())}` : ''}${projectName ? `\nโครงการ: ${projectName}` : ''}\n${window.location.href}`,
         })
         put({ id: ev.id, at, rem }); addToast('success', 'เพิ่มเข้า Calendar แล้ว')
       }
@@ -76,7 +77,7 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
     put(undefined); setBusy(false); setPos(null); addToast('success', 'ยกเลิกการเตือนแล้ว')
   }
 
-  const label = rec ? new Date(rec.at).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const label = rec ? new Date(rec.at).toLocaleString(uiLocale(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   return (
     <>
       <button type="button" onClick={open} title={rec ? `เตือน ${label} — คลิกเพื่อเลื่อน` : 'ตั้งเตือนเข้า Calendar'}
@@ -91,7 +92,7 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
             <span className="hpk-c tl" /><span className="hpk-c br" />
             <div className="flex items-center justify-between gap-2">
               <p className="hpk-title font-mono tracking-wider text-[13px] flex items-center gap-1.5"><BellRing size={14} /> {rec ? 'RESCHEDULE' : 'REMIND'}</p>
-              <span className="hpk-chip rounded px-2 py-0.5 font-mono">{at ? new Date(at).toLocaleString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
+              <span className="hpk-chip rounded px-2 py-0.5 font-mono">{at ? new Date(at).toLocaleString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {quick(due, dueLabel, leadDays).map(q => (

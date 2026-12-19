@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { label } from '../i18n/labels'
+import { uiLocale } from '../utils/dateUtils'
 import { useSearchParams } from 'react-router-dom'
 import { SLA_OPTIONS, SLA_BY_SEVERITY, computeSlaDue } from '../utils/sla'
 import { ackOnCreate } from '../utils/ackInbox'
@@ -373,7 +375,7 @@ export default function Submit() {
                 projectName: projects.find(p => String(p.id) === form.projectId)?.Title,
                 assigneeName: form.assignedName, customerName: form.customerName,
                 priority: form.incidentSeverity,
-                due: (() => { const d = computeSlaDue(form.incidentSlaHours ? Number(form.incidentSlaHours) : null); return d ? new Date(d).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : undefined })(),
+                due: (() => { const d = computeSlaDue(form.incidentSlaHours ? Number(form.incidentSlaHours) : null); return d ? new Date(d).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }) : undefined })(),
                 description: form.description, organizer: user.displayName,
                 link: createdInc?.id ? appLink(`/incidents/${createdInc.id}`) : appLink(), isOnlineMeeting,
               }),
@@ -700,7 +702,7 @@ export default function Submit() {
                     <option value="">{t('submit.noProject')}</option>
                     {filteredProjects.map(p => (
                       <option key={p.id} value={String(p.id)}>
-                        {p.Title}{p.Status !== 'Active' ? ` [${p.Status}]` : ''}{p.Company ? ` (${p.Company})` : ''}
+                        {p.Title}{p.Status !== 'Active' ? ` [${label(p.Status)}]` : ''}{p.Company ? ` (${p.Company})` : ''}
                       </option>
                     ))}
                   </select>
@@ -767,7 +769,7 @@ export default function Submit() {
                   <select required value={form.projectId} onChange={e => selectProject(e.target.value)} className={cx}>
                     <option value="">{t('submit.selectProject')}</option>
                     {filteredProjects.length > 0
-                      ? filteredProjects.map(p => <option key={p.id} value={String(p.id)}>{p.Title}{p.Status !== 'Active' ? ` [${p.Status}]` : ''}{p.Company ? ` (${p.Company})` : ''}</option>)
+                      ? filteredProjects.map(p => <option key={p.id} value={String(p.id)}>{p.Title}{p.Status !== 'Active' ? ` [${label(p.Status)}]` : ''}{p.Company ? ` (${p.Company})` : ''}</option>)
                       : <option disabled>{t('common.loading')}</option>}
                   </select>
                 </div>
@@ -854,7 +856,7 @@ export default function Submit() {
                     {t('submit.slaHint')}
                     {form.incidentSlaHours && (() => {
                       const due = computeSlaDue(Number(form.incidentSlaHours))
-                      return due ? ` · ${t('submit.slaDue')} ${new Date(due).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}` : ''
+                      return due ? ` · ${t('submit.slaDue')} ${new Date(due).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}` : ''
                     })()}
                   </p>
                 </div>
@@ -886,7 +888,7 @@ export default function Submit() {
                         และหลุดจากรายงานทั้งหมดที่จัดกลุ่มตามโครงการ */}
                     <select required value={form.projectId} onChange={e => selectProject(e.target.value)} className={cx}>
                       <option value="">— เลือกโครงการ —</option>
-                      {filteredProjects.map(p => <option key={p.id} value={String(p.id)}>{p.Title}{p.Status !== 'Active' ? ` [${p.Status}]` : ''}{p.Company ? ` (${p.Company})` : ''}</option>)}
+                      {filteredProjects.map(p => <option key={p.id} value={String(p.id)}>{p.Title}{p.Status !== 'Active' ? ` [${label(p.Status)}]` : ''}{p.Company ? ` (${p.Company})` : ''}</option>)}
                     </select>
                     {projects.length > 0 && filteredProjects.length === 0 && (
                       <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">

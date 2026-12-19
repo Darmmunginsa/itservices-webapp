@@ -7,7 +7,7 @@ import { spGet } from '../services/sharepoint'
 import { ACTIVITY_LIST, type ActivityRow } from '../services/activityLog'
 import { useAppStore } from '../store/useAppStore'
 import { useT } from '../i18n/useT'
-import { timeAgo } from '../utils/dateUtils'
+import { timeAgo, uiLocale } from '../utils/dateUtils'
 
 const ACTION_META: Record<string, { label: string; icon: typeof Plus; cls: string }> = {
   create: { label: 'สร้าง',    icon: Plus,      cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
@@ -64,7 +64,7 @@ export default function ActivityLog() {
     try {
       const XLSX = await import('xlsx')
       const data = filtered.map(r => ({
-        'เวลา': r.Created ? new Date(r.Created).toLocaleString('th-TH') : '',
+        'เวลา': r.Created ? new Date(r.Created).toLocaleString(uiLocale()) : '',
         'ผู้ใช้': r.UserName || '',
         'อีเมล': r.UserEmail || '',
         'การกระทำ': ACTION_META[r.Action ?? '']?.label ?? r.Action ?? '',
@@ -147,7 +147,7 @@ export default function ActivityLog() {
                         </p>
                         <p className="text-[11px] text-gray-400 truncate">
                           {r.ListName}{r.ItemID ? ` #${r.ItemID}` : ''} · {r.Created ? timeAgo(r.Created) : ''}
-                          {r.Created ? ` · ${new Date(r.Created).toLocaleString('th-TH')}` : ''}
+                          {r.Created ? ` · ${new Date(r.Created).toLocaleString(uiLocale())}` : ''}
                         </p>
                       </div>
                       <ChevronDown size={14} className={`flex-shrink-0 mt-1 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />

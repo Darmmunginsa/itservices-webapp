@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { label } from '../i18n/labels'
 import { Link } from 'react-router-dom'
 import { RefreshCw, CheckCircle2, Trash2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -179,7 +180,7 @@ export default function Tracking() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
-                          <Badge className={getStatusColor(r.status)}>{r.status}</Badge>
+                          <Badge className={getStatusColor(r.status)}>{label(r.status)}</Badge>
                           <Badge className={TONE[p.tone]}>{p.text}</Badge>
                           {r.modified && <span className="text-[11px] text-gray-400 hidden sm:inline">{formatDate(r.modified)}</span>}
                         </div>
@@ -234,7 +235,7 @@ export default function Tracking() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <Badge className={getStatusColor(item.Status)}>{item.Status}</Badge>
+                      <Badge className={getStatusColor(item.Status)}>{label(item.Status)}</Badge>
                       {item.IsAcknowledged
                         ? <span className="text-xs text-green-600 flex items-center gap-0.5"><CheckCircle2 size={12} /> {tr('tracking.acked')}</span>
                         : (

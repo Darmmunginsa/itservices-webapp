@@ -1,4 +1,5 @@
 import { useCanEdit } from '../hooks/useCanEdit'
+import { label } from '../i18n/labels'
 import { NoteGate } from '../components/common/NoteGate'
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom'
@@ -46,7 +47,7 @@ import { SLA_OPTIONS, SLA_BY_SEVERITY, computeSlaDue, slaInfo, slaCountdown, SLA
 import { ACCENT_PRESETS, accentStyle } from '../utils/projectAccent'
 import { projectIcon, ICON_CHOICES, IMG_PREFIX, isImageIcon, iconFileName, makeIconFile } from '../utils/projectIcon'
 import { ProjectIcon, clearProjectIconCache } from '../components/common/ProjectIcon'
-import { getDueDateColor, getDueDateRowClass, getDueDateEmoji, formatDate, daysUntil } from '../utils/dateUtils'
+import { getDueDateColor, getDueDateRowClass, getDueDateEmoji, formatDate, daysUntil, uiLocale } from '../utils/dateUtils'
 import { useT } from '../i18n/useT'
 import { splitRich, plainSnippet } from '../utils/richComment'
 import { RichHtml } from '../components/common/RichHtml'
@@ -955,7 +956,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           <div className="flex-1 min-w-0">
             <p className={`text-sm font-medium leading-snug ${isResolved ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-gray-100'}`}>{inc.Title}</p>
             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-              <Badge className={getStatusColor(inc.Status)}>{inc.Status}</Badge>
+              <Badge className={getStatusColor(inc.Status)}>{label(inc.Status)}</Badge>
               {/* นาฬิกา SLA — เคสที่ยังไม่ปิดต้องเห็นว่าเหลือเวลาเท่าไหร่ ไม่ใช่รู้ตอนเลยไปแล้ว */}
               {(() => {
                 const info = slaInfo(inc)
@@ -963,7 +964,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 const meta = SLA_STATE_META[info.state]
                 const urgent = info.state === 'running' && (info.hoursLeft ?? 99) < 2
                 return (
-                  <span title={info.due ? `ครบกำหนด ${info.due.toLocaleString('th-TH')}` : undefined}
+                  <span title={info.due ? `ครบกำหนด ${info.due.toLocaleString(uiLocale())}` : undefined}
                     className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${urgent ? SLA_STATE_META.overdue.cls : meta.cls}`}>
                     ⏱ {info.hoursLeft !== null ? slaCountdown(info.hoursLeft) : meta.label}
                   </span>
@@ -1154,7 +1155,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <Badge className={getStatusColor(project.Status)}>{project.Status}</Badge>
+              <Badge className={getStatusColor(project.Status)}>{label(project.Status)}</Badge>
               <div className="relative">
                 <button onClick={() => setPinMenuOpen(o => !o)} title={tr('pd.pinProject')}
                   className={`p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${(pinnedFocus || pinnedNav) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`}>
@@ -1389,8 +1390,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                               </span>
                             )
                           })()}
-                          <Badge className={`${getSeverityColor(i.Severity)} !text-[10px] !px-1.5 !py-0 flex-shrink-0`}>{i.Severity}</Badge>
-                          <Badge className={`${getStatusColor(i.Status)} !text-[10px] !px-1.5 !py-0 flex-shrink-0`}>{i.Status}</Badge>
+                          <Badge className={`${getSeverityColor(i.Severity)} !text-[10px] !px-1.5 !py-0 flex-shrink-0`}>{label(i.Severity)}</Badge>
+                          <Badge className={`${getStatusColor(i.Status)} !text-[10px] !px-1.5 !py-0 flex-shrink-0`}>{label(i.Status)}</Badge>
                         </Link>
                       ))}
                     </div>
@@ -1552,10 +1553,10 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                           <p className="text-[11px] text-gray-400">{t.TicketNumber}</p>
                           <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{t.Title}</p>
                         </div>
-                        <Badge className={getPriorityColor(t.Priority)}>{t.Priority}</Badge>
+                        <Badge className={getPriorityColor(t.Priority)}>{label(t.Priority)}</Badge>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                        <Badge className={getStatusColor(t.Status)}>{t.Status}</Badge>
+                        <Badge className={getStatusColor(t.Status)}>{label(t.Status)}</Badge>
                         {t.DueDate && (
                           <span className={`text-[11px] ${color === 'red' ? 'text-red-500 font-medium' : 'text-gray-400'}`}>
                             {getDueDateEmoji(color)} {formatDate(t.DueDate)}
@@ -1751,7 +1752,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             <div className="grid grid-cols-2 gap-3 text-sm">
               {viewAsset.AssetCode && <div><p className="text-xs text-gray-400">{tr('pd.code')}</p><p className="font-mono">{viewAsset.AssetCode}</p></div>}
               <div><p className="text-xs text-gray-400">{tr('common.category')}</p><p>{viewAsset.Category}</p></div>
-              <div><p className="text-xs text-gray-400">{tr('assets.statusLabel')}</p><p>{viewAsset.Status}</p></div>
+              <div><p className="text-xs text-gray-400">{tr('assets.statusLabel')}</p><p>{label(viewAsset.Status)}</p></div>
               {viewAsset.IPAddress && <div><p className="text-xs text-gray-400">IP</p><p className="font-mono whitespace-pre-line">{viewAsset.IPAddress}</p></div>}
               {viewAsset.SerialNumber && <div><p className="text-xs text-gray-400">Serial</p><p>{viewAsset.SerialNumber}</p></div>}
               {viewAsset.OS && <div><p className="text-xs text-gray-400">OS</p><p>{viewAsset.OS}</p></div>}
@@ -2122,7 +2123,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               นับจากเวลาที่เปิดเคส · SLA วัดที่ Incident เท่านั้น (Ticket = คำขอ ไม่ใช่ปัญหา)
               {incidentForm.slaHours && !editingIncident && (() => {
                 const due = computeSlaDue(Number(incidentForm.slaHours))
-                return due ? ` · ครบกำหนด ${new Date(due).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}` : ''
+                return due ? ` · ครบกำหนด ${new Date(due).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}` : ''
               })()}
             </p>
           </div>

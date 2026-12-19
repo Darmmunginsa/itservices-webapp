@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { label } from '../../i18n/labels'
 import { NoteGate } from '../common/NoteGate'
 import { useNoteAccess } from '../../services/noteAccess'
 import { TaskReminder } from './TaskReminder'
@@ -245,11 +246,11 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
           ['owner', 'ผู้ดูแล', opts(a => a.AssignedTo || '—')],
           ['os', 'OS', opts(a => a.OS || '—')],
           ['status', 'สถานะ', opts(a => a.Status)],
-        ] as const).map(([k, label, list]) => (
+        ] as const).map(([k, head, list]) => (
           <select key={k} value={f[k]} onChange={e => setFilter(k, e.target.value)}
             className={`px-2 py-1 rounded-md border bg-white dark:bg-gray-900 max-w-[12rem] ${f[k] ? 'border-cyan-400 text-cyan-300' : 'border-gray-200 dark:border-gray-700'}`}>
-            <option value="">{label}: ทั้งหมด</option>
-            {list.map(o => <option key={o} value={o}>{o}</option>)}
+            <option value="">{head}: ทั้งหมด</option>
+            {list.map(o => <option key={o} value={o}>{label(o)}</option>)}
           </select>
         ))}
         {kind === 'cert' ? <>
@@ -338,7 +339,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                       <td className="px-2.5 py-1.5"><p className="font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{a.Title}</p><p className="text-[10px] text-gray-400">{a.Category}{a.IPAddress ? ` · ${a.IPAddress}` : a.AssetCode ? ` · ${a.AssetCode}` : ''}</p></td>
                       <td className="px-2.5 py-1.5 max-w-[9rem] truncate" title={a.AssignedTo}>{a.AssignedTo || '—'}</td>
                       <td className="px-2.5 py-1.5 max-w-[11rem] truncate" title={a.OS}>{a.OS || '—'}</td>
-                      <td className="px-2.5 py-1.5"><span className={a.Status === 'Active' ? 'text-emerald-400' : a.Status === 'Maintenance' ? 'text-amber-300' : 'text-gray-400'}>● {a.Status}</span></td>
+                      <td className="px-2.5 py-1.5"><span className={a.Status === 'Active' ? 'text-emerald-400' : a.Status === 'Maintenance' ? 'text-amber-300' : 'text-gray-400'}>● {label(a.Status)}</span></td>
                       <td className={`px-2.5 py-1.5 whitespace-nowrap ${ageColor(now, last)}`}>{last ? formatDate(last) : 'ยังไม่เคย'}</td>
                       </>}
                       <td className="px-2.5 py-1.5 text-center text-gray-400">{byAsset.get(a.id)?.length ?? 0}</td>

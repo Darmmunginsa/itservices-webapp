@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { uiLocale } from '../utils/dateUtils'
 import { Users, Search, ChevronDown, ChevronRight, ZoomIn, ZoomOut, FileDown, AlertTriangle, Camera, X, Pencil, GitBranch, CornerDownRight } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Card } from '../components/common/Card'
@@ -375,7 +376,7 @@ export default function OrgChart() {
         <div className="print-only mb-4 pb-3" style={{ borderBottom: '2px solid #111' }}>
           <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>ผังองค์กร — iT Services</h1>
           <p style={{ fontSize: 11, color: '#555', marginTop: 4 }}>
-            พิมพ์เมื่อ {new Date().toLocaleString('th-TH')} · ทั้งหมด {agents.length} คน
+            พิมพ์เมื่อ {new Date().toLocaleString(uiLocale())} · ทั้งหมด {agents.length} คน
           </p>
         </div>
 

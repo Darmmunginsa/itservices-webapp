@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { uiLocale } from '../../utils/dateUtils'
 import { createPortal } from 'react-dom'
 import { CalendarDays, Clock, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -47,7 +48,7 @@ export function HudCalendar({ selected, onPick, min, marks, holidays }: {
     <div className="hpk-cal">
       <div className="flex items-center justify-between mb-2">
         <button type="button" onClick={() => shift(-1)} className="hpk-nav p-1 rounded"><ChevronLeft size={15} /></button>
-        <span className="hpk-title font-semibold text-sm">{view.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}</span>
+        <span className="hpk-title font-semibold text-sm">{view.toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' })}</span>
         <button type="button" onClick={() => shift(1)} className="hpk-nav p-1 rounded"><ChevronRight size={15} /></button>
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
@@ -93,7 +94,7 @@ export function HudMultiDate({ value, onChange, min, holidays }: { value: Set<st
         <div className="flex flex-wrap items-center gap-1">
           {list.map(d => (
             <button key={d} type="button" onClick={() => { const n = new Set(value); n.delete(d); onChange(n) }} title="เอาออก"
-              className="hpk-chip rounded px-1.5 py-0.5 text-[11px]">{new Date(d).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })} ×</button>
+              className="hpk-chip rounded px-1.5 py-0.5 text-[11px]">{new Date(d).toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short' })} ×</button>
           ))}
           <button type="button" onClick={() => onChange(new Set())} className="ml-auto text-[11px] text-rose-400 hover:underline">ล้างทั้งหมด</button>
         </div>
@@ -106,7 +107,7 @@ const fieldCls = 'hpk-field w-full flex items-center gap-2 rounded-md border px-
 
 export function HudDate({ value, onChange, min, placeholder = 'เลือกวัน', className = '' }: { value: string; onChange: (v: string) => void; min?: string; placeholder?: string; className?: string }) {
   const [pos, setPos] = useState<Pos | null>(null)
-  const label = value ? new Date(value).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : placeholder
+  const label = value ? new Date(value).toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : placeholder
   const pick = (v: string) => { onChange(v); setPos(null) }
   const jump = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return toYmd(d) }
   return (

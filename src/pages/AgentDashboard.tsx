@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { label } from '../i18n/labels'
 import { useNavigate } from 'react-router-dom'
 import { Search, UserCheck, Ticket as TicketIcon, AlertTriangle, CheckSquare } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -214,11 +215,11 @@ export default function AgentDashboard() {
       key: 'priority', label: tab === 'incident' ? 'Severity' : 'Priority',
       sortValue: (r: WorkRow) => PRIORITY_ORDER[r.priority] ?? 9,
       render: (r: WorkRow) => r.priority
-        ? <Badge className={getPriorityColor(r.priority)}>{r.priority}</Badge>
+        ? <Badge className={getPriorityColor(r.priority)}>{label(r.priority)}</Badge>
         : <span className="text-xs text-gray-300">—</span>,
     }]),
     { key: 'status', label: 'สถานะ', sortValue: r => STATUS_ORDER[r.status] ?? 9,
-      render: r => <Badge className={getStatusColor(r.status)}>{r.status}</Badge> },
+      render: r => <Badge className={getStatusColor(r.status)}>{label(r.status)}</Badge> },
     { key: 'assigned', label: 'ผู้รับผิดชอบ', sortValue: r => r.assignedName || r.assignedEmail || 'zzz',
       render: r => r.assignedName || r.assignedEmail
         ? <span className="text-xs text-gray-600 dark:text-gray-300">{r.assignedName || r.assignedEmail}</span>

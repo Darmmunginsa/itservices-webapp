@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
+import { dfLocale } from '../../utils/dateUtils'
 import { HudDate, HudMultiDate } from '../common/HudPickers'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isToday, getDay } from 'date-fns'
-import { th } from 'date-fns/locale'
 import { spGet, spCreate } from '../../services/sharepoint'
 import { sendTemplateEmail } from '../../services/emailService'
 import { appLink, mailFailText } from '../../utils/emailTemplate'
@@ -176,9 +176,9 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       const endStr    = format(lastDay, 'yyyy-MM-dd')
       const contiguous = !leaveMulti  // เลือกอิสระอาจไม่ติดกัน → ไม่แสดงเป็นช่วง
       const rangeLabel = days.length === 1
-        ? format(firstDay, 'd MMM yyyy', { locale: th })
+        ? format(firstDay, 'd MMM yyyy', { locale: dfLocale() })
         : contiguous
-          ? `${format(firstDay, 'd MMM', { locale: th })} – ${format(lastDay, 'd MMM yyyy', { locale: th })}`
+          ? `${format(firstDay, 'd MMM', { locale: dfLocale() })} – ${format(lastDay, 'd MMM yyyy', { locale: dfLocale() })}`
           : `${days.length} ${tr('cc.daysUnit')}`
       // สร้าง 1 record ต่อ 1 วัน (ปฏิทินแสดงผลรายวัน)
       // ── โหมด Power Automate (Admin เปิดที่หน้าตั้งค่า › Email) ──
@@ -300,7 +300,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       // ถึงช่วง 1 เดือนก่อนวันหยุด → ส่ง Calendar invite ให้ทุกคนเลย · ยังไกล → ระบบส่งเองเมื่อเหลือ 1 เดือน
       const soon = withinLead({ HolidayDate: format(selectedDay, 'yyyy-MM-dd') })
       const sent = soon ? await sendDueHolidayInvites(user?.email ?? '', true).catch(() => 0) : 0
-      addToast('success', `เพิ่มวันหยุด ${format(selectedDay, 'd MMM yyyy', { locale: th })} แล้ว` +
+      addToast('success', `เพิ่มวันหยุด ${format(selectedDay, 'd MMM yyyy', { locale: dfLocale() })} แล้ว` +
         (sent ? ' · ส่ง Calendar invite ให้ทุกคนแล้ว' : soon ? '' : ` · จะส่ง Calendar invite ให้ทุกคนล่วงหน้า ${INVITE_LEAD_DAYS} วัน`))
       closeModal()
       loadData()
@@ -332,7 +332,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       <Modal hud={!!formOnly}
         open={showModal}
         onClose={closeModal}
-        title={leaveMulti ? `${tr('cc.requestLeave')} · ${pickedDays.size} ${tr('cc.daysUnit')}` : (selectedDay ? format(selectedDay, 'EEEE d MMMM yyyy', { locale: th }) : '')}
+        title={leaveMulti ? `${tr('cc.requestLeave')} · ${pickedDays.size} ${tr('cc.daysUnit')}` : (selectedDay ? format(selectedDay, 'EEEE d MMMM yyyy', { locale: dfLocale() }) : '')}
         size="sm"
       >
         {/* Mode tabs */}
@@ -479,7 +479,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
           <button onClick={prev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronLeft size={16} /></button>
-          <span className="text-sm font-semibold">{format(currentDate, 'MMMM yyyy', { locale: th })}</span>
+          <span className="text-sm font-semibold">{format(currentDate, 'MMMM yyyy', { locale: dfLocale() })}</span>
           <button onClick={next} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronRight size={16} /></button>
         </div>
 

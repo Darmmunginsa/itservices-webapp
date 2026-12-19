@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react'
+import { label } from '../i18n/labels'
 import { Link } from 'react-router-dom'
 import { useHudNavigate, HudOpenContext } from '../utils/hudNav'
 import { Search, Pin, CheckCircle2, AlertTriangle } from 'lucide-react'
@@ -203,7 +204,7 @@ export default function MyWork() {
         </div>
         <span className="text-xs text-gray-400">{t.TicketNumber}</span>
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
-          <Badge className={getPriorityColor(t.Priority)}>{t.Priority}</Badge>
+          <Badge className={getPriorityColor(t.Priority)}>{label(t.Priority)}</Badge>
           {t.DueDate && <span className={`text-xs px-1.5 py-0.5 rounded ${getDueDateBadgeClass(color)}`}>{formatDate(t.DueDate)}</span>}
           {!t.IsAcknowledged && ['Agent', 'Supervisor', 'Boss', 'Admin'].includes(user?.role ?? '') && (
             <button onClick={() => acknowledgeTicket(t)} className="ml-auto p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-green-600" title={tr('common.acknowledge')}><CheckCircle2 size={15} /></button>
@@ -254,7 +255,7 @@ export default function MyWork() {
         </div>
         {inc.Description && <p className="text-xs text-gray-500 line-clamp-2">{inc.Description}</p>}
         <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
-          <Badge className={getSeverityColor(inc.Severity)}>{inc.Severity}</Badge>
+          <Badge className={getSeverityColor(inc.Severity)}>{label(inc.Severity)}</Badge>
           {inc.IncidentDate && <span className="text-xs text-gray-400">{formatDate(inc.IncidentDate)}</span>}
         </div>
       </div>
@@ -303,9 +304,9 @@ export default function MyWork() {
     { key: 'title', label: tr('pd.projectName'), sortValue: t => t.Title,
       render: t => <span className="font-medium text-gray-900 dark:text-gray-100">{t.Title}</span> },
     { key: 'status', label: tr('common.status'), sortValue: t => t.Status,
-      render: t => <Badge className={getStatusColor(t.Status)}>{t.Status}</Badge> },
+      render: t => <Badge className={getStatusColor(t.Status)}>{label(t.Status)}</Badge> },
     { key: 'priority', label: tr('common.priority'), sortValue: t => t.Priority ?? '',
-      render: t => <Badge className={getPriorityColor(t.Priority)}>{t.Priority}</Badge> },
+      render: t => <Badge className={getPriorityColor(t.Priority)}>{label(t.Priority)}</Badge> },
     { key: 'due', label: tr('common.dueDate'), sortValue: t => t.DueDate ?? '',
       render: t => dueCell(t.DueDate, t.Status === 'Closed') },
     { key: 'ack', label: '', align: 'right', render: t =>
@@ -337,9 +338,9 @@ export default function MyWork() {
     { key: 'desc', label: tr('common.note'), sortValue: i => i.Description ?? '',
       render: i => <span className="text-xs text-gray-500 line-clamp-1 max-w-xs">{i.Description || '—'}</span> },
     { key: 'severity', label: 'Severity', sortValue: i => i.Severity ?? '',
-      render: i => <Badge className={getSeverityColor(i.Severity)}>{i.Severity}</Badge> },
+      render: i => <Badge className={getSeverityColor(i.Severity)}>{label(i.Severity)}</Badge> },
     { key: 'status', label: tr('common.status'), sortValue: i => i.Status ?? '',
-      render: i => <Badge className={getStatusColor(i.Status)}>{i.Status}</Badge> },
+      render: i => <Badge className={getStatusColor(i.Status)}>{label(i.Status)}</Badge> },
     { key: 'date', label: tr('common.dueDate'), sortValue: i => i.IncidentDate ?? '',
       render: i => <span className="text-xs text-gray-500">{i.IncidentDate ? formatDate(i.IncidentDate) : '—'}</span> },
     ...(inHud ? [] : [{ key: 'pin', label: '', align: 'right' as const, render: (i: ProjectIncident) => pinCell('Incident', i, () => pinFocus('Incident', i)) }]),

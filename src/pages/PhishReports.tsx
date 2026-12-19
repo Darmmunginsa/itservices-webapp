@@ -11,7 +11,7 @@ import { spGet, spCreate, spUpdate, spDelete } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
 import { useCanEdit } from '../hooks/useCanEdit'
 import { useT } from '../i18n/useT'
-import { formatDate } from '../utils/dateUtils'
+import { formatDate, uiLocale } from '../utils/dateUtils'
 
 // ── รายงาน phishing ที่ส่งมาจากแอดอิน PhishGuard ใน Outlook ──
 // อีกฝั่งเขียนเข้า HD_PhishingReports ; whitelist โดเมนอยู่ใน HD_Options (Category='SafeDomain')
@@ -137,7 +137,7 @@ export default function PhishReports() {
     try {
       const XLSX = await import('xlsx')
       const data = filtered.map(r => ({
-        'วันที่': r.Created ? new Date(r.Created).toLocaleString('th-TH') : '',
+        'วันที่': r.Created ? new Date(r.Created).toLocaleString(uiLocale()) : '',
         'หัวข้ออีเมล': r.Title,
         'ผู้ส่ง': r.SenderName || '',
         'อีเมลผู้ส่ง': r.SenderEmail || '',
@@ -295,7 +295,7 @@ export default function PhishReports() {
                 {LEVEL_LABEL[open.RiskLevel ?? ''] ?? open.RiskLevel}
               </Badge>
               <span className="text-xs text-gray-500">คะแนน {open.RiskScore ?? '—'}</span>
-              <span className="text-xs text-gray-400">· {open.Created ? new Date(open.Created).toLocaleString('th-TH') : ''}</span>
+              <span className="text-xs text-gray-400">· {open.Created ? new Date(open.Created).toLocaleString(uiLocale()) : ''}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">

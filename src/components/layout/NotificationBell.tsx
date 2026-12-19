@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { uiLocale } from '../../utils/dateUtils'
 import { Bell, Check } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../../store/useAppStore'
@@ -106,7 +107,7 @@ export function NotificationBell() {
                   <div className={`min-w-0 flex-1 ${n.IsRead ? 'pl-4' : ''}`}>
                     <p className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">{n.Title}</p>
                     <p className="text-xs text-gray-500 line-clamp-2">{n.Message}</p>
-                    <p className="text-[10px] text-gray-400 mt-0.5">{new Date(n.Created).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5">{new Date(n.Created).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}</p>
                   </div>
                 </div>
               </button>

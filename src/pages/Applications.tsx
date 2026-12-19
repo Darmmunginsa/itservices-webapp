@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { uiLocale } from '../utils/dateUtils'
 import { AppWindow, ArrowLeft, ExternalLink, FolderOpen, Globe, Pencil, Plus, Search, Server, Siren, Ticket, Trash2, Building2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Button } from '../components/common/Button'
@@ -276,7 +277,7 @@ export default function Applications() {
             <option value="">ทุกสถานะ</option>
             {STATUS.map(s => <option key={s.v} value={s.v}>{s.label}</option>)}
           </select>
-          {lastSync && <span className="text-[11px] text-gray-400 flex items-center gap-1" title="อัปเดตสถานะอัตโนมัติทุก 30 วินาที"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> สด · {lastSync.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>}
+          {lastSync && <span className="text-[11px] text-gray-400 flex items-center gap-1" title="อัปเดตสถานะอัตโนมัติทุก 30 วินาที"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> สด · {lastSync.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>}
           {canEdit && <Button onClick={openCreate}><Plus size={15} /> เพิ่มแอปพลิเคชัน</Button>}
         </div>
 

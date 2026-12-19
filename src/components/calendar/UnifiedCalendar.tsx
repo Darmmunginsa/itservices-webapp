@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { label } from '../../i18n/labels'
+import { dfLocale } from '../../utils/dateUtils'
 import { Modal } from '../common/Modal'
 import { HudDate, HudTime } from '../common/HudPickers'
 import { createPortal } from 'react-dom'
@@ -6,7 +8,6 @@ import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
   addMonths, subMonths, isSameMonth, isToday, differenceInCalendarDays,
 } from 'date-fns'
-import { th } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight, Plus, Video, MapPin, CalendarDays, Plane, Server, PartyPopper, Loader2, ListChecks } from 'lucide-react'
 import { getCalendarRange, createCalendarEvent, type OutlookEvent } from '../../services/graph'
 import { spGet } from '../../services/sharepoint'
@@ -74,7 +75,7 @@ export function UnifiedCalendar({ compact = false, drawer = false }: { compact?:
   const byDay = useMemo(() => {
     const m = new Map<string, Ev[]>()
     const add = (e: Ev) => { if (!on[e.src]) return; const a = m.get(e.date) ?? []; a.push(e); m.set(e.date, a) }
-    for (const h of holidays) if (h.HolidayDate) add({ src: 'holiday', date: h.HolidayDate.slice(0, 10), title: h.Title, sub: `วันหยุด${h.HolidayType}` })
+    for (const h of holidays) if (h.HolidayDate) add({ src: 'holiday', date: h.HolidayDate.slice(0, 10), title: h.Title, sub: `วันหยุด${label(h.HolidayType)}` })
     for (const l of leaves) if (l.LeaveDate) add({ src: 'leave', date: l.LeaveDate.slice(0, 10), title: l.RequestedBy || l.Title, sub: l.LeaveType })
     for (const ev of meets) {
       const s = new Date(ev.start.dateTime + (ev.start.dateTime.endsWith('Z') ? '' : 'Z'))
@@ -139,7 +140,7 @@ export function UnifiedCalendar({ compact = false, drawer = false }: { compact?:
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setCursor(d => subMonths(d, 1))} className="ucal-btn p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronLeft size={16} /></button>
-            <h3 className="min-w-[9rem] text-center font-semibold text-gray-900 dark:text-gray-100">{format(cursor, 'LLLL yyyy', { locale: th })}</h3>
+            <h3 className="min-w-[9rem] text-center font-semibold text-gray-900 dark:text-gray-100">{format(cursor, 'LLLL yyyy', { locale: dfLocale() })}</h3>
             <button type="button" onClick={() => setCursor(d => addMonths(d, 1))} className="ucal-btn p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight size={16} /></button>
           </div>
           <button type="button" onClick={() => { setCursor(new Date()); setSel(ymd(new Date())) }}
@@ -199,7 +200,7 @@ export function UnifiedCalendar({ compact = false, drawer = false }: { compact?:
       {/* ── รายการของวันที่เลือก ── */}
       <aside className={`ucal-agenda ${compact ? '' : drawer ? 'md:w-72' : 'xl:w-80'} shrink-0 rounded-2xl border border-gray-200 dark:border-gray-800 p-3 space-y-2`}>
         <div className="flex items-baseline justify-between">
-          <p className="font-semibold text-gray-900 dark:text-gray-100">{format(new Date(sel), 'EEEE d MMMM', { locale: th })}</p>
+          <p className="font-semibold text-gray-900 dark:text-gray-100">{format(new Date(sel), 'EEEE d MMMM', { locale: dfLocale() })}</p>
           <button type="button" onClick={openQuick} className="text-xs text-amber-600 dark:text-amber-300 hover:underline">+ นัดวันนี้</button>
         </div>
         {selEvents.length === 0

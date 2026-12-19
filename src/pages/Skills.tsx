@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { label } from '../i18n/labels'
 import { ExternalLink, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Badge } from '../components/common/Badge'
@@ -163,7 +164,7 @@ export default function Skills() {
                     </div>
                     <div className="flex gap-2 mb-3">
                       <Badge className={levelColors[skill.Level]}>{skill.Level}</Badge>
-                      <Badge className={statusColors[skill.Status]}>{skill.Status}</Badge>
+                      <Badge className={statusColors[skill.Status]}>{label(skill.Status)}</Badge>
                     </div>
                     {(skill.StartDate || skill.EndDate) && (
                       <p className="text-xs text-gray-400 mb-1">

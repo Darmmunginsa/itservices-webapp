@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { label } from '../../i18n/labels'
 import { useAppStore } from '../../store/useAppStore'
 import { spCreate, spGet } from '../../services/sharepoint'
 import { createCalendarEvent } from '../../services/graph'
@@ -185,7 +186,7 @@ export function DateTaskModal() {
                 className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <option value="">{tr('dtm.none')}</option>
                 {(activeProjectsOnly ? projects.filter(p => p.Status === 'Active') : projects)
-                  .map(p => <option key={p.id} value={p.id}>{p.Title}{p.Status !== 'Active' ? ` [${p.Status}]` : ''}</option>)}
+                  .map(p => <option key={p.id} value={p.id}>{p.Title}{p.Status !== 'Active' ? ` [${label(p.Status)}]` : ''}</option>)}
               </select>
             </div>
           )}

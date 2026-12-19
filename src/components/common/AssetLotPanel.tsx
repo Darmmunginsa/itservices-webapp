@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { label } from '../../i18n/labels'
 import { Edit2, Trash2, Plus, X, ShoppingBasket, AlertTriangle, Layers } from 'lucide-react'
 import { Button } from './Button'
 import { Badge } from './Badge'
@@ -278,7 +279,7 @@ export function AssetLotPanel({ lot, assets, vendors, canEdit, makeCode, onChang
                   <span className="truncate font-medium">{a.Title}</span>
                   {a.SerialNumber && <span className="font-mono text-gray-400 truncate hidden sm:inline">{a.SerialNumber}</span>}
                 </button>
-                <Badge className={getStatusColor(a.Status)}>{a.Status}</Badge>
+                <Badge className={getStatusColor(a.Status)}>{label(a.Status)}</Badge>
                 {a.Price != null && <span className="text-gray-500 w-20 text-right">{a.Price.toLocaleString()}</span>}
                 {canEdit && (
                   <button onClick={() => removeFrom(a)} title="เอาออกจากตะกร้า (Asset ยังอยู่)" className="text-gray-300 hover:text-red-500"><X size={12} /></button>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { uiLocale } from '../utils/dateUtils'
 import { NoteGate } from '../components/common/NoteGate'
 import { Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Search, Globe, ExternalLink, User, Server, Copy, Check, Tag, Clock } from 'lucide-react'
@@ -291,9 +292,9 @@ export default function Portals() {
             {(view.Created || view.Modified) && (
               <p className="flex items-center gap-1.5 text-[11px] text-gray-400">
                 <Clock size={11} />
-                {view.Created && `${tr('portals.created')}: ${new Date(view.Created).toLocaleString('th-TH')}`}
+                {view.Created && `${tr('portals.created')}: ${new Date(view.Created).toLocaleString(uiLocale())}`}
                 {view.Created && view.Modified && ' · '}
-                {view.Modified && `${tr('portals.modified')}: ${new Date(view.Modified).toLocaleString('th-TH')}`}
+                {view.Modified && `${tr('portals.modified')}: ${new Date(view.Modified).toLocaleString(uiLocale())}`}
               </p>
             )}
           </div>

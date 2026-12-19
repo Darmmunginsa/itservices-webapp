@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { label } from '../../i18n/labels'
 import { Link, useLocation } from 'react-router-dom'
 import { Pin, X, ChevronRight, GripVertical } from 'lucide-react'
 import { spGet } from '../../services/sharepoint'
@@ -162,7 +163,7 @@ export function FloatingFocus() {
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       <span className="text-[10px] text-gray-400">{f.FocusType}</span>
                       {f.DueDate && <span className="text-[10px] text-gray-400">· {formatDate(f.DueDate)}</span>}
-                      <span className={`text-[10px] px-1 py-0.5 rounded font-medium ${getStatusColor(f.Status)}`}>{f.Status}</span>
+                      <span className={`text-[10px] px-1 py-0.5 rounded font-medium ${getStatusColor(f.Status)}`}>{label(f.Status)}</span>
                     </div>
                   </div>
                   <ChevronRight size={12} className="text-gray-300 group-hover:text-primary-500 flex-shrink-0 transition-colors" />

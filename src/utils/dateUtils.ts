@@ -1,10 +1,17 @@
 import { format, differenceInDays, isToday, isPast, parseISO } from 'date-fns'
-import { th } from 'date-fns/locale'
+import { th, enUS } from 'date-fns/locale'
+import { useAppStore } from '../store/useAppStore'
+
+const isEn = () => useAppStore.getState().lang === 'en'
+/** locale ของ date-fns ตามภาษาที่เลือก */
+export const dfLocale = () => (isEn() ? enUS : th)
+/** locale string สำหรับ toLocaleString ตามภาษาที่เลือก */
+export const uiLocale = () => (isEn() ? 'en-GB' : 'th-TH')
 
 export function formatDate(dateStr: string | undefined, fmt = 'dd MMM yyyy'): string {
   if (!dateStr) return '-'
   try {
-    return format(parseISO(dateStr), fmt, { locale: th })
+    return format(parseISO(dateStr), fmt, { locale: dfLocale() })
   } catch {
     return '-'
   }
@@ -13,7 +20,7 @@ export function formatDate(dateStr: string | undefined, fmt = 'dd MMM yyyy'): st
 export function formatDateTime(dateStr: string | undefined): string {
   if (!dateStr) return '-'
   try {
-    return format(parseISO(dateStr), 'dd MMM yyyy HH:mm', { locale: th })
+    return format(parseISO(dateStr), 'dd MMM yyyy HH:mm', { locale: dfLocale() })
   } catch {
     return '-'
   }
@@ -25,16 +32,18 @@ export function timeAgo(dateStr: string | undefined): string {
   try {
     const d = parseISO(dateStr).getTime()
     const sec = Math.floor((Date.now() - d) / 1000)
-    if (sec < 60) return 'เมื่อสักครู่'
+    const en = isEn()
+    const ago = (n: number, thU: string, enU: string) => en ? `${n} ${enU}${n === 1 ? '' : 's'} ago` : `${n} ${thU}ที่แล้ว`
+    if (sec < 60) return en ? 'just now' : 'เมื่อสักครู่'
     const min = Math.floor(sec / 60)
-    if (min < 60) return `${min} นาทีที่แล้ว`
+    if (min < 60) return ago(min, 'นาที', 'minute')
     const hr = Math.floor(min / 60)
-    if (hr < 24) return `${hr} ชั่วโมงที่แล้ว`
+    if (hr < 24) return ago(hr, 'ชั่วโมง', 'hour')
     const day = Math.floor(hr / 24)
-    if (day < 30) return `${day} วันที่แล้ว`
+    if (day < 30) return ago(day, 'วัน', 'day')
     const mo = Math.floor(day / 30)
-    if (mo < 12) return `${mo} เดือนที่แล้ว`
-    return `${Math.floor(mo / 12)} ปีที่แล้ว`
+    if (mo < 12) return ago(mo, 'เดือน', 'month')
+    return ago(Math.floor(mo / 12), 'ปี', 'year')
   } catch {
     return ''
   }

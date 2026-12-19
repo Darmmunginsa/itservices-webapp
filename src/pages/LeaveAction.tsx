@@ -6,6 +6,7 @@
 //
 // ความปลอดภัยมาจากการล็อกอิน ไม่ใช่จากลิงก์: ทำรายการได้เฉพาะคำขอที่ ApproverEmail = คนที่ล็อกอินอยู่
 // และยังเป็น Pending — เมลถูกส่งต่อให้คนอื่น หรือกดซ้ำ ก็ไม่เกิดอะไร
+import { label } from '../i18n/labels'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, XCircle, Loader2, AlertTriangle } from 'lucide-react'
@@ -73,7 +74,7 @@ export default function LeaveAction() {
   const who = mine[0] ?? already[0]
   const summary = (rows: LeaveRequest[]) => rows.length > 0 && (
     <div className="text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-left">
-      <p><b>{who?.RequestedBy}</b> · {who?.LeaveType}</p>
+      <p><b>{who?.RequestedBy}</b> · {label(who?.LeaveType)}</p>
       <p className="text-xs text-gray-500 mt-1">{rows.map(r => r.LeaveDate).sort().join(', ')} ({rows.length} วัน)</p>
       {who?.Note && <p className="text-xs text-gray-500 mt-1">เหตุผล: {who.Note}</p>}
     </div>

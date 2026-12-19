@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { label } from '../i18n/labels'
 import { Link } from 'react-router-dom'
 import { Radar, LayoutGrid, Ticket as TicketIcon, FolderOpen, AlertTriangle, CheckCircle, Pin, X, CalendarClock, Users } from 'lucide-react'
 import { FloatingVideo } from '../components/common/FloatingVideo'
@@ -328,7 +329,7 @@ export default function Home() {
                       {undated ? t('home.dueNoDateHint') : formatDate(r.due ?? undefined)}
                     </span>
                   </span>
-                  {r.status && <Badge className={`${getStatusColor(r.status)} hidden xl:inline-flex`}>{r.status}</Badge>}
+                  {r.status && <Badge className={`${getStatusColor(r.status)} hidden xl:inline-flex`}>{label(r.status)}</Badge>}
                   {!undated && (
                     <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${getDueDateBadgeClass(color)} ${late ? 'urgent-badge' : ''}`}>
                       {r.type === 'Incident'
@@ -482,7 +483,7 @@ export default function Home() {
                           </span>
                         )}
                         {!fresh && p.Status && (
-                          <Badge className={`${getStatusColor(p.Status)} !text-[10px] !px-1.5 !py-0`}>{p.Status}</Badge>
+                          <Badge className={`${getStatusColor(p.Status)} !text-[10px] !px-1.5 !py-0`}>{label(p.Status)}</Badge>
                         )}
                       </Link>
                     )
@@ -507,7 +508,7 @@ export default function Home() {
                 <div key={l.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 text-sm">
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{l.RequestedBy}</p>
-                    <p className="text-xs text-gray-500">{l.LeaveType} · {l.LeaveDate}</p>
+                    <p className="text-xs text-gray-500">{label(l.LeaveType)} · {l.LeaveDate}</p>
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
                     <button
@@ -553,8 +554,8 @@ export default function Home() {
                       <p className="text-xs text-gray-400">{t.TicketNumber} · {formatDate(t.Created)}</p>
                     </div>
                     <div className="flex gap-1.5 flex-shrink-0">
-                      <Badge className={getPriorityColor(t.Priority)}>{t.Priority}</Badge>
-                      <Badge className={getStatusColor(t.Status)}>{t.Status}</Badge>
+                      <Badge className={getPriorityColor(t.Priority)}>{label(t.Priority)}</Badge>
+                      <Badge className={getStatusColor(t.Status)}>{label(t.Status)}</Badge>
                     </div>
                   </Link>
                 ))}
@@ -605,7 +606,7 @@ export default function Home() {
                         <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{f.Title}</p>
                         <p className="text-xs text-gray-400">{f.FocusType} • {formatDate(f.DueDate)}</p>
                       </Link>
-                      <Badge className={getStatusColor(f.Status)}>{f.Status}</Badge>
+                      <Badge className={getStatusColor(f.Status)}>{label(f.Status)}</Badge>
                       <button
                         onClick={() => unpinFocus(f.id)}
                         title="ลบออกจาก Focus"

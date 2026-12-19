@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { uiLocale } from '../utils/dateUtils'
 import { BarChart3, Ticket as TicketIcon, Clock, Users, TrendingUp, TrendingDown, Award, Building2, CalendarDays, FileDown, FileSpreadsheet, Info, Minus } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { useT } from '../i18n/useT'
@@ -185,7 +186,7 @@ export default function Reports() {
         ['รายงานผลงาน Helpdesk'],
         [`ช่วงเวลา: ${rangeLabel(range)}`],
         [`เทียบกับ: ${rangeLabel(prev)}`],
-        [`ขอบเขต: ${scopeAll ? 'ทั้งองค์กร' : 'เฉพาะของฉัน'} · ออกโดย ${user?.displayName ?? '-'} · ${new Date().toLocaleString('th-TH')}`],
+        [`ขอบเขต: ${scopeAll ? 'ทั้งองค์กร' : 'เฉพาะของฉัน'} · ออกโดย ${user?.displayName ?? '-'} · ${new Date().toLocaleString(uiLocale())}`],
         [],
         ['ตัวชี้วัด', 'ช่วงนี้', 'ช่วงก่อน', 'เปลี่ยนแปลง %'],
         ['งานรับเข้า', cur.created, past.created, delta(cur.created, past.created)?.toFixed(1) ?? '-'],
@@ -255,7 +256,7 @@ export default function Reports() {
           </h1>
           <p style={{ fontSize: 11, color: '#555', marginTop: 4 }}>
             ช่วง {rangeLabel(range)} · เทียบกับ {rangeLabel(prev)}<br />
-            iT Services · ออกรายงานโดย {user?.displayName ?? '-'} · {new Date().toLocaleString('th-TH')}
+            iT Services · ออกรายงานโดย {user?.displayName ?? '-'} · {new Date().toLocaleString(uiLocale())}
           </p>
         </div>
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { uiLocale } from '../utils/dateUtils'
 import { HudSound } from '../components/common/HudSound'
 import { UnifiedCalendar } from '../components/calendar/UnifiedCalendar'
 import { CalendarDays } from 'lucide-react'
@@ -348,8 +349,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
           {full ? <Minimize2 size={16} /> : <Expand size={16} />}
         </button>
         <div className="text-right">
-          <p className="text-2xl tabular-nums text-cyan-100" style={{ textShadow: '0 0 10px rgba(34,211,238,.5)' }}>{now.toLocaleTimeString('th-TH', { hour12: false })}</p>
-          <p className="text-[10px] text-cyan-400/70"><span className="hud-blink" style={{ color: COLOR[sys] }}>●</span> {synced ? `SYNC ${synced.toLocaleTimeString('th-TH', { hour12: false })}` : 'CONNECTING…'}</p>
+          <p className="text-2xl tabular-nums text-cyan-100" style={{ textShadow: '0 0 10px rgba(34,211,238,.5)' }}>{now.toLocaleTimeString(uiLocale(), { hour12: false })}</p>
+          <p className="text-[10px] text-cyan-400/70"><span className="hud-blink" style={{ color: COLOR[sys] }}>●</span> {synced ? `SYNC ${synced.toLocaleTimeString(uiLocale(), { hour12: false })}` : 'CONNECTING…'}</p>
         </div>
       </header>
 

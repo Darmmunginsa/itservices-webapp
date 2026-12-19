@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { label } from '../i18n/labels'
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Edit2, FolderOpen, Pin, Trash2, UserCheck, X } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -20,7 +21,7 @@ import type { ProjectIncident, Project } from '../types/project'
 import type { AgentProfile, FocusItem } from '../types/common'
 import { OptionSelect } from '../components/common/OptionSelect'
 import { getStatusColor, getSeverityColor } from '../utils/colorUtils'
-import { formatDate } from '../utils/dateUtils'
+import { formatDate, uiLocale } from '../utils/dateUtils'
 import { SLA_OPTIONS, computeSlaDue, slaInfo, slaCountdown, SLA_STATE_META } from '../utils/sla'
 import { incidentMailPlan, justResolved, justAssigned } from '../utils/incidentMail'
 import { assignWork, ackColumnWarning } from '../services/assignWork'
@@ -320,8 +321,8 @@ export default function IncidentDetail() {
                 {inc.Title}
               </h2>
               <div className="flex gap-2 flex-shrink-0">
-                <Badge className={getSeverityColor(inc.Severity)}>{inc.Severity}</Badge>
-                <Badge className={getStatusColor(inc.Status)}>{inc.Status}</Badge>
+                <Badge className={getSeverityColor(inc.Severity)}>{label(inc.Severity)}</Badge>
+                <Badge className={getStatusColor(inc.Status)}>{label(inc.Status)}</Badge>
               </div>
             </div>
 
@@ -331,7 +332,7 @@ export default function IncidentDetail() {
                 info.state === 'running' && (info.hoursLeft ?? 99) < 2
                   ? SLA_STATE_META.overdue.cls : SLA_STATE_META[info.state].cls}`}>
                 ⏱ {info.hoursLeft !== null ? slaCountdown(info.hoursLeft) : SLA_STATE_META[info.state].label}
-                {info.due && <span className="font-normal opacity-80"> · ครบกำหนด {info.due.toLocaleString('th-TH')}</span>}
+                {info.due && <span className="font-normal opacity-80"> · ครบกำหนด {info.due.toLocaleString(uiLocale())}</span>}
               </div>
             )}
 
@@ -425,7 +426,7 @@ export default function IncidentDetail() {
             <Card>
               <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">เคสของคุณ</p>
               <p className="text-xs text-gray-400 mb-3">
-                สถานะตอนนี้: <span className="font-medium text-gray-600 dark:text-gray-300">{inc.Status}</span>
+                สถานะตอนนี้: <span className="font-medium text-gray-600 dark:text-gray-300">{label(inc.Status)}</span>
                 {CLOSED.includes(inc.Status) && ' — ทีมแจ้งว่าแก้ไขแล้ว'}
               </p>
               <div className="space-y-2">
@@ -466,7 +467,7 @@ export default function IncidentDetail() {
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <select value={newStatus} onChange={e => setNewStatus(e.target.value as ProjectIncident['Status'])}
                   className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
-                  {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                  {STATUSES.map(s => <option key={s} value={s}>{label(s)}</option>)}
                 </select>
                 <Button size="sm" onClick={() => updateStatus()} disabled={saving || (newStatus === inc.Status && resolution === (inc.Resolution ?? ''))}>
                   {saving ? 'กำลังบันทึก...' : tr('ticket.updateStatus')}

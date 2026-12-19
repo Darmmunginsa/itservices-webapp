@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { uiLocale } from '../../utils/dateUtils'
 import { Sparkles } from 'lucide-react'
 import { Modal } from '../common/Modal'
 import { CHANGELOG, type Channel } from '../../data/changelog'
@@ -36,7 +37,7 @@ export function WhatsNew() {
                 <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">v{e.version}</h3>
                 <ChannelBadge channel={e.channel} />
                 {i === 0 && e.version === __APP_VERSION__ && <span className="text-[10px] text-primary-600">● ใช้อยู่</span>}
-                {e.date && <span className="ml-auto text-[11px] text-gray-400">{new Date(e.date).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+                {e.date && <span className="ml-auto text-[11px] text-gray-400">{new Date(e.date).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
               </div>
               {e.title && <p className="text-xs text-gray-500 mt-0.5">{e.title}</p>}
               <ul className="mt-2 space-y-1 text-xs text-gray-700 dark:text-gray-300 list-disc pl-5">

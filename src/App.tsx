@@ -107,6 +107,7 @@ function AppContent() {
   const isAuthenticated = useIsAuthenticated()
   const { instance, accounts } = useMsal()
   const { user, setUser, isDarkMode, allowedPages, setPermissions, sessionExpired } = useAppStore()
+  const lang = useAppStore(s => s.lang)   // เปลี่ยนภาษา → วาดหน้าใหม่ ให้วันที่/สถานะที่แปลนอก hook เปลี่ยนตาม
   const [calendarOpen, setCalendarOpen] = useState(false)
 
   useEffect(() => {
@@ -288,7 +289,7 @@ function AppContent() {
   }
 
   const routes = (
-    <Routes>
+    <Routes key={lang}>
             {/* หน้าหลัก — เข้าได้เสมอ (เป็นที่ลงจอดเมื่อไม่มีสิทธิ์หน้าอื่น) */}
             <Route path="/" element={<Home />} />
             {/* ปุ่มอนุมัติวันลาในอีเมล — เข้าได้ทุกคนที่ล็อกอิน (หน้าเช็กเองว่าเป็นผู้อนุมัติของคำขอนั้น) */}

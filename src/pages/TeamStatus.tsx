@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { uiLocale } from '../utils/dateUtils'
 import { RefreshCw, Clock, CheckCircle2, ChevronLeft, ChevronRight, CalendarDays, ExternalLink } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { isPopout, openPopout } from '../utils/popout'
@@ -259,7 +260,7 @@ export default function TeamStatus() {
   const isToday = day.toDateString() === now.toDateString()
   const nowX = isToday ? xOf(now.toISOString(), day) : -1
   const dayLabel = dayOffset === 0 ? 'วันนี้' : dayOffset === 1 ? 'พรุ่งนี้' : dayOffset === -1 ? 'เมื่อวาน'
-    : day.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+    : day.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })
 
   return (
     <div>

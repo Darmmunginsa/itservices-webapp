@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { label } from '../../i18n/labels'
 import { Settings2, Plus, X } from 'lucide-react'
 import { spGet, spCreate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
@@ -78,7 +79,7 @@ export function OptionSelect({ category, defaults, value, onChange, className, i
   return (
     <div className="flex items-center gap-1.5">
       <select id={id} value={value} onChange={e => onChange(e.target.value)} className={className}>
-        {merged.map(o => <option key={o} value={o}>{o}</option>)}
+        {merged.map(o => <option key={o} value={o}>{label(o)}</option>)}
       </select>
       {isAdmin && (
         <button type="button" onClick={() => setManaging(true)} title={tr('opt.manage')}

@@ -1,4 +1,6 @@
 import { useEffect, useState, useMemo } from 'react'
+import { label as xlabel } from '../../i18n/labels'
+import { dfLocale } from '../../utils/dateUtils'
 import { HudDate, HudTime } from '../common/HudPickers'
 import { meetingBody } from '../../utils/meetingBody'
 import { appLink } from '../../utils/emailTemplate'
@@ -7,7 +9,6 @@ import {
   addDays, addWeeks, addMonths, subWeeks, subMonths, isSameDay, isSameMonth,
   isToday, startOfDay, endOfDay,
 } from 'date-fns'
-import { th } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight, Video, MapPin, Plus } from 'lucide-react'
 import { useOutlook } from '../../hooks/useOutlook'
 import { useAppStore } from '../../store/useAppStore'
@@ -83,7 +84,7 @@ function DayView({ date, events }: { date: Date; events: OutlookEvent[] }) {
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 pb-1">
-        {format(date, 'EEEE d MMMM yyyy', { locale: th })}
+        {format(date, 'EEEE d MMMM yyyy', { locale: dfLocale() })}
       </p>
       {dayEvents.length === 0
         ? <p className="text-sm text-gray-400 text-center py-6">{tr('cal.noEvents')}</p>
@@ -113,7 +114,7 @@ function WeekView({ weekStart, events }: { weekStart: Date; events: OutlookEvent
               }`}>
                 {format(day, 'd')}
               </span>
-              <span className="text-xs font-medium">{format(day, 'EEEE', { locale: th })}</span>
+              <span className="text-xs font-medium">{format(day, 'EEEE', { locale: dfLocale() })}</span>
               {dayEvents.length > 0 && (
                 <span className="ml-auto text-xs text-gray-400">{dayEvents.length} {tr('assets.items')}</span>
               )}
@@ -313,7 +314,7 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       const e = endOfDay(cursor)
       return {
         rangeStart: s, rangeEnd: e,
-        label: format(cursor, 'd MMMM yyyy', { locale: th }),
+        label: format(cursor, 'd MMMM yyyy', { locale: dfLocale() }),
       }
     }
     if (view === 'week') {
@@ -321,7 +322,7 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       const e = endOfWeek(cursor, { weekStartsOn: 1 })
       return {
         rangeStart: s, rangeEnd: e,
-        label: `${format(s, 'd MMM', { locale: th })} – ${format(e, 'd MMM yyyy', { locale: th })}`,
+        label: `${format(s, 'd MMM', { locale: dfLocale() })} – ${format(e, 'd MMM yyyy', { locale: dfLocale() })}`,
       }
     }
     // month
@@ -330,7 +331,7 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
     return {
       rangeStart: startOfWeek(s, { weekStartsOn: 1 }),
       rangeEnd: endOfWeek(e, { weekStartsOn: 1 }),
-      label: format(cursor, 'MMMM yyyy', { locale: th }),
+      label: format(cursor, 'MMMM yyyy', { locale: dfLocale() }),
     }
   }, [view, cursor])
 
@@ -391,7 +392,7 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
                   onChange={v => setTaskForm(f => ({ ...f, projectId: v }))}
                   options={(activeProjectsOnly ? projects.filter(p => p.Status === 'Active') : projects).map(p => ({
                     value: String(p.id),
-                    label: `${p.Title}${p.Status !== 'Active' ? ` [${p.Status}]` : ''}${p.Company ? ` (${p.Company})` : ''}`,
+                    label: `${p.Title}${p.Status !== 'Active' ? ` [${xlabel(p.Status)}]` : ''}${p.Company ? ` (${p.Company})` : ''}`,
                   }))} />
               </div>
             </div>

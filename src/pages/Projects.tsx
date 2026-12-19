@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { label } from '../i18n/labels'
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, FolderOpen, Plus, Trash2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -259,7 +260,7 @@ export default function Projects() {
                   ? <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-500 px-1.5 py-0.5 rounded">{p.ProjectGroup}</span>
                   : <span className="text-gray-300">—</span> },
               { key: 'status', label: tr('common.status'), sortValue: p => p.Status,
-                render: p => <Badge className={getStatusColor(p.Status)}>{p.Status}</Badge> },
+                render: p => <Badge className={getStatusColor(p.Status)}>{label(p.Status)}</Badge> },
               { key: 'progress', label: tr('projects.progress'), sortValue: p => p.Progress ?? 0, align: 'right',
                 render: p => (
                   <span className="inline-flex items-center gap-2">

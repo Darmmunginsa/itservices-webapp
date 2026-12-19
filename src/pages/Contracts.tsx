@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { label } from '../i18n/labels'
 import { Search, Plus, Trash2, Pencil, Building2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Badge } from '../components/common/Badge'
@@ -129,7 +130,7 @@ export default function Contracts() {
                         <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{c.Title}</p>
                         <p className="mt-0.5 text-xs text-gray-400 truncate">{c.CustomerEmail}{c.Phone ? ` · ${c.Phone}` : ''}</p>
                       </div>
-                      <Badge className={getStatusColor(c.Status)}>{c.Status}</Badge>
+                      <Badge className={getStatusColor(c.Status)}>{label(c.Status)}</Badge>
                       {canEdit && <>
                         <button onClick={() => openEdit(c)} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400"><Pencil size={14} /></button>
                         <button onClick={() => del(c.id)} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-red-400"><Trash2 size={14} /></button>

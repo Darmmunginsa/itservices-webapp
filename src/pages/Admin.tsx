@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { label } from '../i18n/labels'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Trash2, CalendarDays, Megaphone, Pencil, ToggleLeft, ToggleRight, Plane, Mail, Eye, Users } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -652,7 +653,7 @@ export default function Admin() {
                       <Badge className={h.HolidayType === 'ราชการ'
                         ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
                         : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'}>
-                        {h.HolidayType}
+                        {label(h.HolidayType)}
                       </Badge>
                       <button onClick={() => deleteHoliday(h.id, h.Title, h.CalendarEventId)}
                         className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-red-400">
@@ -740,7 +741,7 @@ export default function Admin() {
                     <select value={qForm.title} onChange={e => setQForm(f => ({ ...f, title: e.target.value }))} className={inputClass}>
                       <option value="">{tr('admin.selectType')}</option>
                       {LEAVE_TYPES.filter(t => !quotas.some(q => q.Title === t)).map(t => (
-                        <option key={t} value={t}>{t}</option>
+                        <option key={t} value={t}>{label(t)}</option>
                       ))}
                     </select>
                   </div>
