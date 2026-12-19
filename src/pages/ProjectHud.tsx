@@ -153,6 +153,11 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   const ZOOMS = [0.7, 0.8, 0.9, 1, 1.1, 1.25]
   const [zoom, setZoom] = useState(() => { const z = Number(localStorage.getItem('hudZoom')); return ZOOMS.includes(z) ? z : 1 })
   const stepZoom = (d: number) => setZoom(z => { const n = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(z) + d))]; localStorage.setItem('hudZoom', String(n)); return n })
+  // ส่งขนาดตัวอักษรให้ส่วนที่อยู่นอก HUD (toast แจ้งเตือน) ใช้ค่าเดียวกัน — ออกจาก HUD แล้วคืนค่าเดิม
+  useEffect(() => {
+    document.documentElement.style.setProperty('--hud-zoom', String(zoom))
+    return () => { document.documentElement.style.removeProperty('--hud-zoom') }
+  }, [zoom])
   const [q, setQ] = useState(() => sessionStorage.getItem('hudQ') ?? '')
   useEffect(() => { sessionStorage.setItem('hudQ', q) }, [q])
   // สูงพอดีจอจริง: วัดจากขอบบนของ HUD (แถบประกาศด้านบนมีบ้างไม่มีบ้าง) ถึงล่างสุดของหน้าต่าง

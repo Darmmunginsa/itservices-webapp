@@ -67,3 +67,6 @@ html.hud-frame ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.55)}
 .hud-acc [class*="border-cyan-"]{border-color:rgb(var(--acc) / .4)}
 .hud-acc .border-cyan-300{border-color:rgb(var(--acc))}
 .hud-acc .hud-work [class*="border-gray"],.hud-acc .hud-work [class*="divide-gray"]>*{border-color:rgb(var(--acc) / .22)!important}
+
+/* toast แจ้งเตือนใช้ขนาดตัวอักษรเดียวกับ A−/A+ ของ HUD */
+.hd-toasts{zoom:var(--hud-zoom,1)}
