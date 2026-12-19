@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAppStore } from '../../store/useAppStore'
 import { ProfileMenu } from './ProfileMenu'
 import { NotificationBell } from './NotificationBell'
+import { RulerButton } from '../common/ReadingRuler'
 import { useT } from '../../i18n/useT'
 import { useInFloat } from '../../utils/floatContext'
 import type { ReactNode } from 'react'
@@ -43,7 +44,7 @@ export function Header({ title, backTo, backLabel, actions }: HeaderProps) {
       <div className="flex items-center gap-2">
         {actions}
         {/* ใน Project HUD กระดิ่งอยู่บนแถบหัวของ HUD แล้ว และไม่ต้องมีเมนูโปรไฟล์ซ้ำ */}
-        {!document.body.classList.contains('hud-on') && <><NotificationBell /><ProfileMenu /></>}
+        {!document.body.classList.contains('hud-on') && <><RulerButton className="text-gray-500 dark:text-gray-400" /><NotificationBell /><ProfileMenu /></>}
       </div>
     </header>
   )

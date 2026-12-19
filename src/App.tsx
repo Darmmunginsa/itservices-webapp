@@ -62,6 +62,7 @@ import './styles/hud.css'
 import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
 import ClipView from './pages/ClipView'
+import { ReadingRuler } from './components/common/ReadingRuler'
 
 // map รหัสหน้า → component (คู่กับ PAGES ใน config/pages.ts)
 const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
@@ -332,6 +333,7 @@ function AppContent() {
         </main>
         <BottomNav />
         <FloatingWork />
+        {!IN_FLOAT && <ReadingRuler />}
         <div className="no-print">
           <ToastContainer />
       <Celebration />
