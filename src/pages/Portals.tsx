@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { NoteGate } from '../components/common/NoteGate'
 import { Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Search, Globe, ExternalLink, User, Server, Copy, Check, Tag, Clock } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -256,12 +257,12 @@ export default function Portals() {
               <p className="text-[11px] text-gray-400">{tr('portals.noPassword')}</p>
             </div>
 
-            {roleAdmin && view.Note && (
+            <NoteGate list="IT_Portals" id={view.id} title={view.Title} hasNote={!!view.Note}>
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{tr('common.note')}</p>
                 <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3">{view.Note}</p>
               </div>
-            )}
+            </NoteGate>
 
             <div>
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">

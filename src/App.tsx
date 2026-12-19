@@ -47,6 +47,7 @@ import Skills from './pages/Skills'
 import Contracts from './pages/Contracts'
 import Diagnostic from './pages/Diagnostic'
 import Admin from './pages/Admin'
+import NoteAccessAdmin from './pages/NoteAccessAdmin'
 import Tools from './pages/Tools'
 import ActivityLog from './pages/ActivityLog'
 import OrgChart from './pages/OrgChart'
@@ -295,6 +296,7 @@ function AppContent() {
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/tickets/:id" element={<TicketDetail />} />
             <Route path="/clips/:id" element={<ClipView />} />
+            <Route path="/note-access" element={<NoteAccessAdmin />} />
             {/* Incident มีพื้นที่ทำงานของตัวเองเหมือน Ticket — ลักษณะงานเหมือนกัน */}
             <Route path="/incidents/:id" element={<IncidentDetail />} />
             {/* หน้าที่คุมด้วยสิทธิ์รายคน — สร้างจาก PAGES registry */}

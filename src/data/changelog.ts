@@ -14,6 +14,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.1-beta.3', channel: 'beta', date: '2026-12-19', title: 'ขอสิทธิ์ดูหมายเหตุ Asset / Portal',
+    items: [
+      'ผู้ที่ไม่ใช่ Admin เห็นแถบ "🔒 หมายเหตุ (เฉพาะ Admin)" พร้อมปุ่ม "ขอสิทธิ์ดู" — เลือก Admin ที่จะส่งถึงและใส่เหตุผลได้',
+      'Admin ได้รับแจ้งเตือนในกระดิ่งและอีเมล พร้อมลิงก์ไปหน้า "คำขอดูหมายเหตุ" (/note-access) เพื่ออนุมัติ 1 / 7 / 30 / 90 วัน, ปฏิเสธ หรือถอนสิทธิ์',
+      'อนุมัติแล้วผู้ขอเห็นหมายเหตุของรายการนั้นจนหมดอายุ และได้รับแจ้งผลในกระดิ่ง',
+      'ใช้ได้ที่หน้า IT Assets, ป๊อปอัปอุปกรณ์ในโครงการ, VM/Certificate Inventory และหน้า Portals',
+    ],
+  },
+  {
     version: '1.1.1-beta.2', channel: 'beta', date: '2026-12-19', title: 'หมายเหตุของ Asset และ Portal เห็นเฉพาะ Admin',
     items: ['หมายเหตุของ Asset ซ่อนสำหรับผู้ที่ไม่ใช่ Admin ทุกจุด: หน้า IT Assets (รายละเอียด, ฟอร์มเพิ่ม/แก้ไข, Export Excel), ป๊อปอัปอุปกรณ์ในโครงการ, VM/Certificate Inventory, ตะกร้า (Lot) และชิ้นส่วน (Parts)',
       'หมายเหตุของ Portal ซ่อนสำหรับผู้ที่ไม่ใช่ Admin: หน้า Portals (การ์ด, รายละเอียด, ฟอร์ม) และรายละเอียด Portal ใน VM Inventory'],

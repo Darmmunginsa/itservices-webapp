@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { NoteGate } from '../common/NoteGate'
+import { useNoteAccess } from '../../services/noteAccess'
 import { TaskReminder } from './TaskReminder'
 import { ArrowUp, ArrowDown, ChevronsUpDown, Search, X, Server, Cpu, ShieldCheck, History, Plus, ArrowLeft, Globe, ExternalLink, Copy, ChevronDown, FileBadge, Shield } from 'lucide-react'
 import { spGet, spCreate, spUpdate } from '../../services/sharepoint'
@@ -88,6 +90,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
   const setFilter = (k: keyof typeof f, v: string) => setF(x => ({ ...x, [k]: v }))
   // "ทั้งหมด" (ทุกเครื่องในระบบ) ให้เฉพาะ Admin — คนอื่นเห็นแค่ที่ผูกกับโครงการ
   const isAdmin = user?.role === 'Admin'
+  const { canSee } = useNoteAccess()
   const [scopePick, setScope] = useState<'project' | 'all'>(projectAssetIds.size ? 'project' : 'all')
   const scope = isAdmin ? scopePick : 'project'
   const [selId, setSelId] = useState<number | null>(null)
@@ -368,9 +371,12 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                   ['ต่ออายุล่าสุด', selLogs.find(l => l.ChangeType === 'Renew')?.DoneDate ? formatDate(selLogs.find(l => l.ChangeType === 'Renew')!.DoneDate!) : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const
                   : [['IP', sel.IPAddress], ['OS', sel.OS], ['Spec', sel.Spec], ['สถานะ', sel.Status], ['ผู้ดูแล', sel.AssignedTo],
                   ['Patch ล่าสุด', selLogs[0]?.DoneDate ? `${formatDate(selLogs[0].DoneDate)} — ${selLogs[0].Title}` : 'ยังไม่เคยบันทึก'], ['หมายเหตุ', sel.Note]] as const)
-                  .filter(([k]) => isAdmin || k !== 'หมายเหตุ')   // หมายเหตุของ Asset เห็นเฉพาะ Admin
+                  .filter(([k]) => k !== 'หมายเหตุ')   // หมายเหตุแสดงแยกด้านล่างผ่าน NoteGate
                   .map(([k, v]) => <Fragment key={k}><dt className="text-gray-400">{k}</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{v || '—'}</dd></Fragment>)}
               </dl>
+              {sel.Note && <div className="mt-2"><NoteGate list="IT_Assets" id={sel.id} title={sel.Title} hasNote>
+                <dl className="grid grid-cols-[6rem_1fr] gap-x-3 text-xs"><dt className="text-gray-400">หมายเหตุ</dt><dd className="text-gray-800 dark:text-gray-200 break-words whitespace-pre-wrap">{sel.Note}</dd></dl>
+              </NoteGate></div>}
 
               {/* Portal ของเครื่อง — กดแล้วกางรายละเอียด */}
               {(() => {
@@ -396,7 +402,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                           <span className="font-mono">{pt.Username}</span>
                           <button type="button" title="คัดลอก" onClick={() => { navigator.clipboard?.writeText(pt.Username ?? ''); addToast('success', 'คัดลอกชื่อผู้ใช้แล้ว') }}
                             className="text-gray-400 hover:text-cyan-300"><Copy size={12} /></button></dd></>}
-                        {isAdmin && pt?.Note && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="whitespace-pre-wrap break-words">{pt.Note}</dd></>}
+                        {pt?.Note && canSee('IT_Portals', pt.id) && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="whitespace-pre-wrap break-words">{pt.Note}</dd></>}
                         {!pt && <><dt className="text-gray-400">หมายเหตุ</dt><dd className="text-gray-400">มีแค่ลิงก์ ยังไม่ได้ผูกกับรายการในหน้า Portal</dd></>}
                       </dl>
                     )}

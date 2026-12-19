@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { NoteGate } from '../components/common/NoteGate'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Plus, AlertTriangle, Monitor, Edit2, Trash2, ShieldCheck, ShieldAlert, ShieldOff, RefreshCw, Archive, Paperclip, Download, ShoppingBasket } from 'lucide-react'
 import { OptionSelect } from '../components/common/OptionSelect'
@@ -854,12 +855,12 @@ export default function Assets() {
                 )
               })()}
 
-              {isAdmin && a.Note && (
-                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
+              <div className="mb-4"><NoteGate list="IT_Assets" id={a.id} title={a.Title} hasNote={!!a.Note}>
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
                   <p className="text-xs text-gray-400 mb-1">{tr('common.note')}</p>
                   <p className="text-xs whitespace-pre-wrap">{a.Note}</p>
                 </div>
-              )}
+              </NoteGate></div>
 
               {assetProjects[a.id]?.length > 0 && (
                 <div className="mb-4">

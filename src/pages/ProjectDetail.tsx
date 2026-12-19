@@ -1,4 +1,5 @@
 import { useCanEdit } from '../hooks/useCanEdit'
+import { NoteGate } from '../components/common/NoteGate'
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom'
 import { CheckCircle2, Edit2, Eye, EyeOff, ExternalLink, Link as LinkIcon, Lock, Pin, Plus, Trash2, ChevronDown, ChevronUp, Monitor, UserPlus, X, ImagePlus, AlertTriangle, Maximize2 } from 'lucide-react'
@@ -1806,7 +1807,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 )
               })()}
               {viewAsset.AccessMethod && <div className="col-span-2"><p className="text-xs text-gray-400">Access / URL</p><p className="break-all">{viewAsset.AccessMethod}</p></div>}
-              {liveNote && user?.role === 'Admin' && <div className="col-span-2"><p className="text-xs text-gray-400">{tr('common.note')}</p><p className="whitespace-pre-wrap text-xs">{liveNote}</p></div>}
+              <div className="col-span-2"><NoteGate list="IT_Assets" id={viewAsset.id} title={viewAsset.Title} hasNote={!!liveNote}><p className="text-xs text-gray-400">{tr('common.note')}</p><p className="whitespace-pre-wrap text-xs">{liveNote}</p></NoteGate></div>
               {/* ไฟล์แนบของอุปกรณ์ — ชุดเดียวกับหน้า IT Assets (คนที่แก้หน้า IT Assets ได้ เพิ่ม/ลบไฟล์ได้ตรงนี้) */}
               <div className="col-span-2 pt-2 border-t border-gray-100 dark:border-gray-800">
                 <AttachmentSection key={viewAsset.id} listName="IT_Assets" itemId={viewAsset.id} readOnly={!canEditAssets} />
