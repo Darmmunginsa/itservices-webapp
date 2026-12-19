@@ -1,7 +1,7 @@
 import { useCanEdit } from '../hooks/useCanEdit'
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom'
-import { CheckCircle2, Edit2, Eye, EyeOff, ExternalLink, Link as LinkIcon, Lock, Paperclip, Pin, Plus, Trash2, ChevronDown, ChevronUp, Monitor, UserPlus, X, ImagePlus, AlertTriangle, Maximize2 } from 'lucide-react'
+import { CheckCircle2, Edit2, Eye, EyeOff, ExternalLink, Link as LinkIcon, Lock, Pin, Plus, Trash2, ChevronDown, ChevronUp, Monitor, UserPlus, X, ImagePlus, AlertTriangle, Maximize2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Badge } from '../components/common/Badge'
 import { SmartText } from '../components/common/SmartText'
@@ -159,7 +159,6 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
   const [board, setBoard] = useState<{ progress: number; openCards: number; boardUrl?: string } | null>(null)
 
   // Attachment panel toggle key: 'task-42' | 'note-7' | 'incident-3'
-  const [attachKey, setAttachKey] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   // Project edit modal
@@ -846,11 +845,6 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     } catch { addToast('error', 'เกิดข้อผิดพลาด') }
   }
 
-  function toggleAttach(type: string, itemId: number) {
-    const key = `${type}-${itemId}`
-    setAttachKey(prev => prev === key ? null : key)
-  }
-
   function toggleExpand(key: string) {
     setExpandedKey(prev => prev === key ? null : key)
   }
@@ -921,12 +915,6 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${pinnedSet.has(`Task|${task.Title}`) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600'}`}>
                 <Pin size={14} />
               </button>
-              {/* แนบไฟล์ได้ทุกคนที่เห็นงาน — เดิมซ่อนอยู่ใน isAgent ทำให้ผู้ใช้บางกลุ่มไม่มีปุ่มเลย
-                  ทั้งที่ Note ข้าง ๆ ให้แนบได้ · สิทธิ์จริงคุมที่ SharePoint ไม่ใช่ที่การซ่อนปุ่ม */}
-              <button onClick={() => toggleAttach('task', task.id)} title={tr('pd.attach')}
-                className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${attachKey === ak ? 'text-primary-600' : 'text-gray-400'}`}>
-                <Paperclip size={14} />
-              </button>
               {isAgent && (<>
                 <button onClick={() => { setExpandedKey(null); openEditTask(task) }} title={tr('common.edit')}
                   className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600 transition-colors">
@@ -938,7 +926,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 </button>
               </>)}
             </div>
-            {attachKey === ak && <AttachmentSection listName="PM_Tasks" itemId={task.id} />}
+            {/* ไฟล์แนบแสดงเลย ไม่ต้องกดเปิด — แนบได้ทุกคนที่เห็นงาน (สิทธิ์จริงคุมที่ SharePoint) */}
+            <div className="border-t border-gray-100 dark:border-gray-800 pt-3"><AttachmentSection key={ak} listName="PM_Tasks" itemId={task.id} /></div>
           </div>
     )
   }
@@ -985,16 +974,12 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         <p className="text-xs text-gray-400">{note.NoteBy} • {formatDate(note.Created)}</p>
         {note.NoteText && <SmartText text={note.NoteText} className="text-sm text-gray-700 dark:text-gray-300" />}
         <div className="flex items-center gap-2 text-gray-400 border-t border-gray-100 dark:border-gray-800 pt-2.5">
-          <button onClick={() => toggleAttach('note', note.id)} title={tr('pd.attach')}
-            className={`hover:text-primary-600 transition-colors ${attachKey === ak ? 'text-primary-600' : ''}`}>
-            <Paperclip size={14} />
-          </button>
           {canEdit && (<>
             <button onClick={() => { setExpandedKey(null); openEditNote(note) }} className="hover:text-primary-600 transition-colors"><Edit2 size={14} /></button>
             <button onClick={() => { setExpandedKey(null); deleteNote(note.id) }} className="text-red-400 hover:text-red-600 transition-colors"><Trash2 size={14} /></button>
           </>)}
         </div>
-        {attachKey === ak && <AttachmentSection listName="PM_Notes" itemId={note.id} />}
+        <AttachmentSection key={ak} listName="PM_Notes" itemId={note.id} />
       </div>
     )
   }
@@ -1696,7 +1681,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
       {(() => {
         const d = openedDetail()
         return (
-          <Modal open={!!d} onClose={() => { setExpandedKey(null); setAttachKey(null) }} title={d?.title ?? ''} size="lg">
+          <Modal open={!!d} onClose={() => setExpandedKey(null)} title={d?.title ?? ''} size="lg">
             {d?.body}
           </Modal>
         )
