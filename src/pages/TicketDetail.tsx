@@ -9,6 +9,7 @@ import { Card } from '../components/common/Card'
 import { Skeleton } from '../components/common/Skeleton'
 import { SearchSelect } from '../components/common/SearchSelect'
 import { AttachmentSection } from '../components/common/AttachmentSection'
+import { FloatingComposer } from '../components/common/FloatingComposer'
 import { SmartText } from '../components/common/SmartText'
 import { CloseReply } from '../components/common/CloseReply'
 import { QuotedText } from '../components/common/QuotedText'
@@ -1005,8 +1006,8 @@ export default function TicketDetail() {
             </div>
           )}
 
-          {/* ช่องพิมพ์ลอยติดขอบล่างเสมอ — เลื่อนอ่านคอมเมนต์เก่าแล้วตอบได้เลย ไม่ต้องเลื่อนกลับลงมา */}
-          <form onSubmit={sendComment} className="sticky bottom-0 z-10 pb-3 flex gap-3 pt-4 pr-16 md:pr-20 border-t border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur shadow-[0_-8px_16px_-8px_rgba(0,0,0,.25)]">
+          <FloatingComposer title={`ตอบ ${ticket.TicketNumber ?? 'Ticket'}`}>
+          <form onSubmit={sendComment} className="flex gap-3 pb-1">
             <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"
               style={{ backgroundColor: avatarColor(user?.displayName ?? 'U') }} title={user?.displayName}>
               {(user?.displayName ?? 'U').charAt(0).toUpperCase()}
@@ -1121,6 +1122,7 @@ export default function TicketDetail() {
               )}
             </div>
           </form>
+          </FloatingComposer>
         </Card>
         </div>
       </div>

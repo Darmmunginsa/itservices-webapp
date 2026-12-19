@@ -1,3 +1,4 @@
+import { FloatingComposer } from './FloatingComposer'
 import { useEffect, useRef, useState } from 'react'
 import { Send, X, ThumbsUp, MessageSquare, ChevronDown, ImagePlus } from 'lucide-react'
 import { spGet, spCreate, spUpdate, spUploadAttachment, spWaitForItem, spGetAttachments } from '../../services/sharepoint'
@@ -317,8 +318,8 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
         })}
       </div>
 
-      {/* ช่องพิมพ์ลอยติดขอบล่างเสมอ — เลื่อนอ่านคอมเมนต์เก่าแล้วตอบได้เลย */}
-      <form onSubmit={sendComment} className="sticky bottom-0 z-10 pb-3 flex gap-3 pt-4 pr-16 md:pr-20 border-t border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-900/95 backdrop-blur shadow-[0_-8px_16px_-8px_rgba(0,0,0,.25)]">
+      <FloatingComposer title={`ตอบ ${titleLabel ?? 'คอมเมนต์'}`}>
+      <form onSubmit={sendComment} className="flex gap-3 pb-1">
         <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"
           style={{ backgroundColor: avatarColor(user?.displayName ?? 'U') }} title={user?.displayName}>
           {(user?.displayName ?? 'U').charAt(0).toUpperCase()}
@@ -436,6 +437,7 @@ export function CommentSection({ listName, parentField, parentId, mentionCandida
           )}
         </div>
       </form>
+      </FloatingComposer>
     </div>
   )
 }
