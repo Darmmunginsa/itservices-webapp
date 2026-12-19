@@ -6,6 +6,8 @@
 //   • หรือสิทธิ์ของเครื่องมือนั้นเอง เก็บเป็น 'admin.<tool>:edit' ในคอลัมน์ AllowedPages เดิม (ไม่ต้องแก้ SharePoint)
 //   • "สิทธิ์เข้าหน้า" = role Admin เท่านั้น — ใครแก้สิทธิ์ได้ ก็ให้สิทธิ์ตัวเองได้ทุกอย่าง
 
+import { L } from '../i18n/labels'
+
 export type AdminTool = 'announcements' | 'holidays' | 'approvers' | 'team-status' | 'office-map' | 'quotas' | 'templates' | 'video' | 'permissions'
 
 export interface AdminToolDef {
@@ -19,15 +21,15 @@ export interface AdminToolDef {
 }
 
 export const ADMIN_TOOLS: AdminToolDef[] = [
-  { key: 'announcements', label: 'ข้อความวิ่ง',     icon: '📢', grant: 'admin.announcements' },
-  { key: 'holidays',      label: 'วันหยุด',         icon: '📅', grant: 'admin.holidays' },
-  { key: 'approvers',     label: 'ผู้อนุมัติการลา',  icon: '✅', grant: 'admin.approvers' },
-  { key: 'team-status',   label: 'สถานะทีม',        icon: '👥', grant: 'team-status', linkedPage: 'สถานะทีม' },
-  { key: 'office-map',    label: 'ผังออฟฟิศ',       icon: '🗺️', grant: 'team-status', linkedPage: 'สถานะทีม' },
-  { key: 'quotas',        label: 'โควต้าวันลา',      icon: '🧮', grant: 'admin.quotas' },
-  { key: 'templates',     label: 'Template อีเมล',  icon: '✉️', grant: 'admin.templates' },
-  { key: 'video',         label: 'วิดีโอหน้าหลัก',   icon: '▶️', grant: 'admin.video' },
-  { key: 'permissions',   label: 'สิทธิ์เข้าหน้า',   icon: '🔐', grant: null },
+  { key: 'announcements', get label() { return L('ข้อความวิ่ง', 'Ticker message') }, icon: '📢', grant: 'admin.announcements' },
+  { key: 'holidays',      get label() { return L('วันหยุด', 'Holidays') }, icon: '📅', grant: 'admin.holidays' },
+  { key: 'approvers',     get label() { return L('ผู้อนุมัติการลา', 'Leave approvers') }, icon: '✅', grant: 'admin.approvers' },
+  { key: 'team-status',   get label() { return L('สถานะทีม', 'Team status') }, icon: '👥', grant: 'team-status', get linkedPage() { return L('สถานะทีม', 'Team status') } },
+  { key: 'office-map',    get label() { return L('ผังออฟฟิศ', 'Office map') }, icon: '🗺️', grant: 'team-status', get linkedPage() { return L('สถานะทีม', 'Team status') } },
+  { key: 'quotas',        get label() { return L('โควต้าวันลา', 'Leave quotas') }, icon: '🧮', grant: 'admin.quotas' },
+  { key: 'templates',     get label() { return L('Template อีเมล', 'Email Template') }, icon: '✉️', grant: 'admin.templates' },
+  { key: 'video',         get label() { return L('วิดีโอหน้าหลัก', 'Home video') }, icon: '▶️', grant: 'admin.video' },
+  { key: 'permissions',   get label() { return L('สิทธิ์เข้าหน้า', 'Page access') }, icon: '🔐', grant: null },
 ]
 
 /** สิทธิ์รายเครื่องมือที่ติ๊กได้ในหน้าจัดการสิทธิ์ (ไม่รวมตัวที่ผูกกับหน้าอื่น และตัวที่ Admin เท่านั้น) */

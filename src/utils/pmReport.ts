@@ -6,6 +6,8 @@
 //
 // ทุกฟังก์ชันในไฟล์นี้เป็น pure — ตัวเลข Figure และการตรวจความครบ ต้องพิสูจน์ได้
 
+import { L } from '../i18n/labels'
+
 export type TaskResult = 'Pass' | 'Fail' | 'N/A' | ''
 export type InvStatus = 'Normal' | 'Attention' | 'Fault' | ''
 
@@ -67,13 +69,13 @@ export function parseTemplate(raw: string): PmTemplate {
   try {
     obj = JSON.parse(raw)
   } catch {
-    throw new Error('ไม่ใช่ JSON ที่อ่านได้ — ตรวจว่าวางมาครบทั้งไฟล์')
+    throw new Error(L('ไม่ใช่ JSON ที่อ่านได้ — ตรวจว่าวางมาครบทั้งไฟล์', 'Not readable JSON — check that the whole file was pasted'))
   }
-  if (!obj || typeof obj !== 'object') throw new Error('ไม่พบข้อมูลใน JSON')
+  if (!obj || typeof obj !== 'object') throw new Error(L('ไม่พบข้อมูลใน JSON', 'No data found in JSON'))
   const o = obj as Record<string, unknown>
 
   const rawDevices = Array.isArray(o['devices']) ? (o['devices'] as Record<string, unknown>[]) : []
-  if (rawDevices.length === 0) throw new Error('ไม่พบรายการอุปกรณ์ (devices) ใน template')
+  if (rawDevices.length === 0) throw new Error(L('ไม่พบรายการอุปกรณ์ (devices) ใน template', 'No devices found in template'))
 
   const seen = new Set<string>()
   const devices: PmDevice[] = rawDevices.map((d, di) => {
@@ -173,9 +175,9 @@ export interface PmProgress {
   metaMissing: string[]    // ช่องหัวรายงานที่ยังว่าง
 }
 
-const META_LABEL: Record<string, string> = {
-  customer: 'ลูกค้า', site: 'สถานที่', pm_date: 'วันที่ PM', engineer: 'วิศวกร', so_number: 'เลข SO',
-}
+const META_LABEL = (): Record<string, string> => ({
+  customer: L('ลูกค้า', 'Customer'), site: L('สถานที่', 'Site'), pm_date: L('วันที่ PM', 'PM date'), engineer: L('วิศวกร', 'Engineer'), so_number: L('เลข SO', 'SO number'),
+})
 
 /**
  * ตรวจความครบก่อนพิมพ์ — ของที่ลืมง่ายที่สุดคือ "ติ๊กผลแล้วแต่ลืมแคปรูป"
@@ -201,9 +203,9 @@ export function progressOf(t: PmTemplate, data: PmJobData): PmProgress {
   return {
     tasks, answered, shots, devicesNoShot, devicesNoRec,
     invBlank: t.inventory.filter(r => !data.invStatus[r.serial]).length,
-    metaMissing: (Object.keys(META_LABEL) as (keyof PmTemplate['meta'])[])
+    metaMissing: (Object.keys(META_LABEL()) as (keyof PmTemplate['meta'])[])
       .filter(k => !(data.meta[k] ?? '').trim())
-      .map(k => META_LABEL[k]),
+      .map(k => META_LABEL()[k]),
   }
 }
 

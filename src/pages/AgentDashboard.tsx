@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { label } from '../i18n/labels'
+import { L, label } from '../i18n/labels'
 import { useNavigate } from 'react-router-dom'
 import { Search, UserCheck, Ticket as TicketIcon, AlertTriangle, CheckSquare } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -97,10 +97,10 @@ export default function AgentDashboard() {
   const priorities = useMemo(() => priorityOptions(rows), [rows])
 
   const statCards = [
-    { label: 'Open',              value: stats.open,       color: 'text-blue-600' },
-    { label: 'In Progress',       value: stats.inProgress, color: 'text-purple-600' },
-    { label: 'ยังไม่มีผู้รับผิดชอบ', value: stats.unassigned, color: 'text-orange-600' },
-    { label: 'เสร็จแล้ว',           value: stats.done,       color: 'text-green-600' },
+    { label: label('Open'),        value: stats.open,       color: 'text-blue-600' },
+    { label: label('In Progress'), value: stats.inProgress, color: 'text-purple-600' },
+    { label: L('ยังไม่มีผู้รับผิดชอบ', 'Unassigned'), value: stats.unassigned, color: 'text-orange-600' },
+    { label: L('เสร็จแล้ว', 'Done'), value: stats.done,       color: 'text-green-600' },
   ]
 
   const canAssign = useCanEdit('dashboard', ['Agent', 'Supervisor', 'Boss', 'Admin'])
@@ -127,7 +127,7 @@ export default function AgentDashboard() {
         agent?.Title ?? selectedAgentEmail, user.email,
         t.kind === 'ticket' ? 'AssignedToName' : 'AssignedTo', extra)
       if (res.missingAckColumns) addToast('error', ackColumnWarning(LIST_OF[t.kind]))
-      addToast('success', `Assign ให้ ${agent?.Title ?? selectedAgentEmail} แล้ว`)
+      addToast('success', L(`Assign ให้ ${agent?.Title ?? selectedAgentEmail} แล้ว`, `Assigned to ${agent?.Title ?? selectedAgentEmail}`))
 
       // Ticket/Task ไม่มีเมลเฉพาะของตัวเอง — ใช้เมล "มีงานรอให้คุณรับ" ร่วมกัน
       if (t.kind !== 'incident') {
@@ -163,7 +163,7 @@ export default function AgentDashboard() {
         const res = await sendTemplateEmail('incident_assigned', plan.vars, plan.to, plan.cc)
         // มอบหมายสำเร็จแล้ว เมลไม่ออกคือคนละเรื่อง — บอกแยก ไม่ใช่กลบเป็นความสำเร็จ
         // ถ้อยคำเดียวกับหน้า Incident เพราะเป็นความล้มเหลวแบบเดียวกัน
-        const warn = mailFailText('Assign แล้ว', res, 'incident_assigned', 'ผู้รับผิดชอบยังไม่รู้เรื่อง')
+        const warn = mailFailText(L('Assign แล้ว', 'Assigned'), res, 'incident_assigned', L('ผู้รับผิดชอบยังไม่รู้เรื่อง', 'the assignee has not been notified'))
         if (warn) addToast('error', warn)
       }
 
@@ -171,7 +171,7 @@ export default function AgentDashboard() {
       setSelectedAgentEmail('')
       loadWork()
     } catch {
-      addToast('error', 'Assign ไม่สำเร็จ')
+      addToast('error', L('Assign ไม่สำเร็จ', 'Assign failed'))
     } finally {
       setAssigning(false)
     }
@@ -192,23 +192,23 @@ export default function AgentDashboard() {
   const columns: Column<WorkRow>[] = [
     { key: 'due_icon', label: '', align: 'center',
       render: r => <span>{getDueDateEmoji(getDueDateColor(r.due, isDone(r.status)))}</span> },
-    { key: 'ref', label: tab === 'ticket' ? 'Ticket No.' : 'เลขที่', sortValue: r => r.ref,
+    { key: 'ref', label: tab === 'ticket' ? 'Ticket No.' : L('เลขที่', 'No.'), sortValue: r => r.ref,
       render: r => <span className="text-xs font-mono text-gray-500">{r.ref}</span> },
-    { key: 'title', label: 'หัวข้อ', sortValue: r => r.title,
+    { key: 'title', label: L('หัวข้อ', 'Title'), sortValue: r => r.title,
       render: r => (
         <span className="font-medium text-gray-900 dark:text-gray-100">
           {r.title}
           {/* ถูกมอบหมายแล้วแต่ยังไม่กดรับ — ยังไม่มีใครเริ่มลงมือจริง */}
           {r.waitingAck && (
             <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-              รอรับงาน
+              {L('รอรับงาน', 'Awaiting acceptance')}
             </span>
           )}
         </span>
       ) },
     // Ticket ผูกโครงการหรือไม่ก็ได้ แต่ Incident/Task อยู่ในโครงการเสมอ
     ...(tab === 'ticket' ? [] : [{
-      key: 'project', label: 'โครงการ', sortValue: (r: WorkRow) => r.projectName,
+      key: 'project', label: L('โครงการ', 'Project'), sortValue: (r: WorkRow) => r.projectName,
       render: (r: WorkRow) => <span className="text-xs text-gray-500">{r.projectName || '—'}</span>,
     }]),
     ...(tab === 'task' ? [] : [{
@@ -218,17 +218,17 @@ export default function AgentDashboard() {
         ? <Badge className={getPriorityColor(r.priority)}>{label(r.priority)}</Badge>
         : <span className="text-xs text-gray-300">—</span>,
     }]),
-    { key: 'status', label: 'สถานะ', sortValue: r => STATUS_ORDER[r.status] ?? 9,
+    { key: 'status', label: L('สถานะ', 'Status'), sortValue: r => STATUS_ORDER[r.status] ?? 9,
       render: r => <Badge className={getStatusColor(r.status)}>{label(r.status)}</Badge> },
-    { key: 'assigned', label: 'ผู้รับผิดชอบ', sortValue: r => r.assignedName || r.assignedEmail || 'zzz',
+    { key: 'assigned', label: L('ผู้รับผิดชอบ', 'Assignee'), sortValue: r => r.assignedName || r.assignedEmail || 'zzz',
       render: r => r.assignedName || r.assignedEmail
         ? <span className="text-xs text-gray-600 dark:text-gray-300">{r.assignedName || r.assignedEmail}</span>
-        : <span className="text-xs text-orange-500 italic">ยังไม่ assign</span> },
-    { key: 'requester', label: tab === 'task' ? 'ผู้สั่งงาน' : 'ผู้แจ้ง', sortValue: r => r.requester,
+        : <span className="text-xs text-orange-500 italic">{L('ยังไม่ assign', 'Not assigned')}</span> },
+    { key: 'requester', label: tab === 'task' ? L('ผู้สั่งงาน', 'Assigned by') : L('ผู้แจ้ง', 'Requester'), sortValue: r => r.requester,
       render: r => <span className="text-xs text-gray-500">{r.requester || '—'}</span> },
-    { key: 'due', label: tab === 'incident' ? 'ครบ SLA' : 'กำหนดส่ง', sortValue: r => r.due,
+    { key: 'due', label: tab === 'incident' ? L('ครบ SLA', 'SLA due') : L('กำหนดส่ง', 'Due date'), sortValue: r => r.due,
       render: r => <span className="text-xs text-gray-500">{r.due ? formatDate(r.due) : '—'}</span> },
-    { key: 'modified', label: 'อัปเดตล่าสุด', sortValue: r => r.modified,
+    { key: 'modified', label: L('อัปเดตล่าสุด', 'Last updated'), sortValue: r => r.modified,
       render: r => <span className="text-xs text-gray-400">{r.modified ? formatDate(r.modified) : '—'}</span> },
     ...(canAssign ? [{
       key: 'assign', label: 'Assign', align: 'center' as const,
@@ -255,7 +255,7 @@ export default function AgentDashboard() {
             const Icon = o.icon
             return (
               <button key={o.v} onClick={() => { setTab(o.v); setStatusFilter(''); setPriorityFilter('') }}
-                title={`${kindRows.length} รายการ · ยังไม่จบ ${pending}`}
+                title={L(`${kindRows.length} รายการ · ยังไม่จบ ${pending}`, `${kindRows.length} items · ${pending} not done`)}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   tab === o.v ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
                 <Icon size={14} /> {o.label}
@@ -285,29 +285,29 @@ export default function AgentDashboard() {
         <div className="flex flex-wrap gap-2 items-center">
           <div className="relative w-full sm:w-56">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input placeholder="ค้นหา หัวข้อ / เลขที่ / โครงการ / คน" value={search} onChange={e => setSearch(e.target.value)}
+            <input placeholder={L('ค้นหา หัวข้อ / เลขที่ / โครงการ / คน', 'Search title / no. / project / person')} value={search} onChange={e => setSearch(e.target.value)}
               className="pl-8 pr-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 w-full" />
           </div>
           {/* ตัวเลือกมาจากข้อมูลจริงของแท็บนี้ — ไม่เสนอสถานะที่เลือกแล้วว่างเปล่า */}
           <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
             className="flex-1 sm:flex-none px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
-            <option value="">สถานะทั้งหมด</option>
-            {statuses.map(s => <option key={s}>{s}</option>)}
+            <option value="">{L('สถานะทั้งหมด', 'All statuses')}</option>
+            {statuses.map(s => <option key={s} value={s}>{label(s)}</option>)}
           </select>
           {priorities.length > 0 && (
             <select value={priorityFilter} onChange={e => setPriorityFilter(e.target.value)}
               className="flex-1 sm:flex-none px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
-              <option value="">{tab === 'incident' ? 'Severity ทั้งหมด' : 'Priority ทั้งหมด'}</option>
-              {priorities.map(p => <option key={p}>{p}</option>)}
+              <option value="">{tab === 'incident' ? L('Severity ทั้งหมด', 'All severities') : L('Priority ทั้งหมด', 'All priorities')}</option>
+              {priorities.map(p => <option key={p} value={p}>{label(p)}</option>)}
             </select>
           )}
           {['Supervisor', 'Boss', 'Admin'].includes(user?.role ?? '') && (
-            <input placeholder="กรอง Agent Email..." value={assignedFilter} onChange={e => setAssignedFilter(e.target.value)}
+            <input placeholder={L('กรอง Agent Email...', 'Filter Agent email...')} value={assignedFilter} onChange={e => setAssignedFilter(e.target.value)}
               className="w-full sm:w-44 px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900" />
           )}
           <label className="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer">
             <input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} className="rounded" />
-            ซ่อนงานที่จบแล้ว
+            {L('ซ่อนงานที่จบแล้ว', 'Hide completed')}
           </label>
         </div>
 
@@ -321,14 +321,14 @@ export default function AgentDashboard() {
             rows={filtered}
             rowKey={r => `${r.kind}-${r.id}`}
             onRowClick={r => navigate(workLink(r), { state: { from: '/dashboard' } })}
-            emptyText={`ไม่มี ${TABS.find(t => t.v === tab)?.label}`}
+            emptyText={L(`ไม่มี ${TABS.find(t => t.v === tab)?.label}`, `No ${TABS.find(t => t.v === tab)?.label}`)}
             rowClass={r => getDueDateRowClass(getDueDateColor(r.due, isDone(r.status)))}
             columns={columns}
           />
         )}
         <p className="text-xs text-gray-400">
-          แสดง {filtered.length} จาก {rows.length} รายการ
-          {tab === 'task' && ' · Task ยังไม่มีหน้าของตัวเอง คลิกแล้วจะเปิดที่โครงการ'}
+          {L(`แสดง ${filtered.length} จาก ${rows.length} รายการ`, `Showing ${filtered.length} of ${rows.length} items`)}
+          {tab === 'task' && L(' · Task ยังไม่มีหน้าของตัวเอง คลิกแล้วจะเปิดที่โครงการ', ' · Tasks have no page of their own; clicking opens the project')}
         </p>
       </div>
 
@@ -338,10 +338,10 @@ export default function AgentDashboard() {
           <div className="space-y-4">
             <p className="text-sm text-gray-600 dark:text-gray-400 font-medium truncate">{assignTarget.title}</p>
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">เลือก Agent</label>
+              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{L('เลือก Agent', 'Select Agent')}</label>
               <select value={selectedAgentEmail} onChange={e => setSelectedAgentEmail(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500">
-                <option value="">-- ยังไม่ Assign --</option>
+                <option value="">{L('-- ยังไม่ Assign --', '-- Not assigned --')}</option>
                 {agents.map(a => (
                   <option key={a.id} value={a.EmailText}>
                     {a.Title}{a.SupportGroup ? ` · ${a.SupportGroup}` : ''}
@@ -351,15 +351,15 @@ export default function AgentDashboard() {
             </div>
             <p className="text-xs text-gray-400">
               {assignTarget.kind === 'ticket'
-                ? 'หาก Ticket เป็น Open จะเปลี่ยนสถานะเป็น In Progress อัตโนมัติ'
+                ? L('หาก Ticket เป็น Open จะเปลี่ยนสถานะเป็น In Progress อัตโนมัติ', 'If the Ticket is Open, its status will change to In Progress automatically')
                 : assignTarget.kind === 'incident'
-                  ? 'จะส่งเมลแจ้งผู้รับผิดชอบ และงานจะไปรออยู่ในกล่อง “รอรับงาน” ของเขา'
-                  : 'งานจะไปรออยู่ในกล่อง “รอรับงาน” ของผู้รับผิดชอบ'}
+                  ? L('จะส่งเมลแจ้งผู้รับผิดชอบ และงานจะไปรออยู่ในกล่อง “รอรับงาน” ของเขา', 'An email will be sent to the assignee and the work will wait in their “Awaiting acceptance” box')
+                  : L('งานจะไปรออยู่ในกล่อง “รอรับงาน” ของผู้รับผิดชอบ', 'The work will wait in the assignee’s “Awaiting acceptance” box')}
             </p>
             <div className="flex gap-2 justify-end">
-              <Button variant="outline" size="sm" onClick={() => setAssignTarget(null)}>ยกเลิก</Button>
+              <Button variant="outline" size="sm" onClick={() => setAssignTarget(null)}>{L('ยกเลิก', 'Cancel')}</Button>
               <Button size="sm" disabled={assigning || !selectedAgentEmail} onClick={doAssign}>
-                {assigning ? 'กำลัง Assign...' : 'Assign'}
+                {assigning ? L('กำลัง Assign...', 'Assigning...') : 'Assign'}
               </Button>
             </div>
           </div>

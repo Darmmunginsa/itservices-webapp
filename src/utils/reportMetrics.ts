@@ -1,5 +1,6 @@
 // ตัวเลขทั้งหมดของหน้ารายงาน — แยกออกมาเป็น pure function เพราะเป็นตัวเลขที่เอาไปใช้
 // ตัดสินใจเรื่องคน จึงต้องตรวจสอบได้ว่าคิดมาจากอะไร ไม่ใช่ฝังอยู่ใน JSX
+import { L } from '../i18n/labels'
 import { inRange, type Range } from './period'
 import { slaInfo, slaFailed, slaJudged } from './sla'
 
@@ -267,7 +268,7 @@ export function scoreRows(rows: PersonRow[]): PersonRow[] {
 export function countBy<T>(items: T[], key: (x: T) => string): { label: string; value: number }[] {
   const m = new Map<string, number>()
   for (const it of items) {
-    const k = key(it) || 'ไม่ระบุ'
+    const k = key(it) || L('ไม่ระบุ', 'Unspecified')
     m.set(k, (m.get(k) ?? 0) + 1)
   }
   return [...m.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value)

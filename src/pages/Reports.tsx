@@ -3,6 +3,7 @@ import { uiLocale } from '../utils/dateUtils'
 import { BarChart3, Ticket as TicketIcon, Clock, Users, TrendingUp, TrendingDown, Award, Building2, CalendarDays, FileDown, FileSpreadsheet, Info, Minus } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { useT } from '../i18n/useT'
+import { L, label } from '../i18n/labels'
 import { Card } from '../components/common/Card'
 import { Button } from '../components/common/Button'
 import { Skeleton } from '../components/common/Skeleton'
@@ -12,7 +13,7 @@ import { useAppStore } from '../store/useAppStore'
 import type { Ticket } from '../types/ticket'
 import type { LeaveRequest } from '../types/common'
 import {
-  PRESETS, presetRange, previousRange, buildBuckets, pickBucket, rangeLabel,
+  PRESETS, presetLabel, presetRange, previousRange, buildBuckets, pickBucket, rangeLabel,
   toDateInput, fromDateInput, odata, inRange, type PresetKey, type Range,
 } from '../utils/period'
 import {
@@ -38,13 +39,13 @@ const TICKET_COLS = 'Id,Title,Status,Priority,Category,DueDate,ResolvedDate,Crea
 
 const fmtHours = (h: number | null): string => {
   if (h === null) return '-'
-  if (h < 24) return `${Math.round(h)} ชม.`
-  return `${(h / 24).toFixed(1)} วัน`
+  if (h < 24) return L(`${Math.round(h)} ชม.`, `${Math.round(h)} h`)
+  return L(`${(h / 24).toFixed(1)} วัน`, `${(h / 24).toFixed(1)} d`)
 }
 const pct = (v: number | null, digits = 0): string => v === null ? '-' : `${v.toFixed(digits)}%`
 
 export default function Reports() {
-  const { user } = useAppStore()
+  const { user, lang } = useAppStore()
   const tr = useT()
   const isBoss = ['Boss', 'Admin'].includes(user?.role ?? '')
 
@@ -104,7 +105,7 @@ export default function Reports() {
       setIncidents(inc)
       setTasks(tk)
       setLeaves(lv)
-    }).catch(() => setLoadError('โหลดข้อมูลรายงานไม่สำเร็จ — ลองแคบช่วงเวลาลง'))
+    }).catch(() => setLoadError(L('โหลดข้อมูลรายงานไม่สำเร็จ — ลองแคบช่วงเวลาลง', 'Failed to load report data — try a narrower period')))
       .finally(() => setLoading(false))
   }, [mine, user?.email, range, prev.start])
 
@@ -136,8 +137,8 @@ export default function Reports() {
     () => tickets.filter(t => inRange(t.Created, range) || inRange(t.ResolvedDate, range)),
     [tickets, range])
 
-  const byStatus   = TICKET_STATUSES.map(s => ({ label: s.key, value: inPeriod.filter(t => t.Status === s.key).length, color: s.color }))
-  const byPriority = PRIORITIES.map(p => ({ label: p.key, value: inPeriod.filter(t => t.Priority === p.key).length, color: p.color }))
+  const byStatus   = TICKET_STATUSES.map(s => ({ label: label(s.key), value: inPeriod.filter(t => t.Status === s.key).length, color: s.color }))
+  const byPriority = PRIORITIES.map(p => ({ label: label(p.key), value: inPeriod.filter(t => t.Priority === p.key).length, color: p.color }))
   const byCategory = countBy(inPeriod, t => t.Category || '').slice(0, 10)
 
   // งานเข้า vs งานปิด ต่อช่วงย่อย — บอกทิศทางว่าตามงานทันไหม
@@ -148,7 +149,7 @@ export default function Reports() {
       a: tickets.filter(t => inRange(t.Created, b)).length,
       b: tickets.filter(t => inRange(t.ResolvedDate, b)).length,
     }))
-  }, [tickets, range])
+  }, [tickets, range, lang])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const personRows = useMemo(
     () => buildPersonRows(tickets, incidents, tasks, leaves, range, now),
@@ -162,7 +163,7 @@ export default function Reports() {
       const raw = t.CustomerEmail || '(ไม่ระบุ)'
       const internal = raw.toLowerCase().includes(INTERNAL_DOMAIN)
       const key = internal ? '__internal__' : raw
-      const name = internal ? 'ภายใน (Internal)' : (t.CustomerName || raw)
+      const name = internal ? L('ภายใน (Internal)', 'Internal') : (t.CustomerName || (t.CustomerEmail ? raw : L('(ไม่ระบุ)', '(Unspecified)')))
       if (!m.has(key)) m.set(key, { name, email: key, ts: [] })
       m.get(key)!.ts.push(t)
     }
@@ -173,7 +174,7 @@ export default function Reports() {
       closed: c.ts.filter(t => isClosed(t)).length,
       critical: c.ts.filter(t => t.Priority === 'Critical' || t.Priority === 'High').length,
     })).sort((a, b) => b.total - a.total)
-  }, [inPeriod])
+  }, [inPeriod, lang])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const leaveApproved = leaves.filter(l => l.Status === 'Approved')
 
@@ -183,35 +184,35 @@ export default function Reports() {
       const wb = XLSX.utils.book_new()
 
       const summary = [
-        ['รายงานผลงาน Helpdesk'],
-        [`ช่วงเวลา: ${rangeLabel(range)}`],
-        [`เทียบกับ: ${rangeLabel(prev)}`],
-        [`ขอบเขต: ${scopeAll ? 'ทั้งองค์กร' : 'เฉพาะของฉัน'} · ออกโดย ${user?.displayName ?? '-'} · ${new Date().toLocaleString(uiLocale())}`],
+        [L('รายงานผลงาน Helpdesk', 'Helpdesk Performance Report')],
+        [L(`ช่วงเวลา: ${rangeLabel(range)}`, `Period: ${rangeLabel(range)}`)],
+        [L(`เทียบกับ: ${rangeLabel(prev)}`, `Compared with: ${rangeLabel(prev)}`)],
+        [L(`ขอบเขต: ${scopeAll ? 'ทั้งองค์กร' : 'เฉพาะของฉัน'} · ออกโดย ${user?.displayName ?? '-'} · ${new Date().toLocaleString(uiLocale())}`, `Scope: ${scopeAll ? 'Organization' : 'Mine only'} · Generated by ${user?.displayName ?? '-'} · ${new Date().toLocaleString(uiLocale())}`)],
         [],
-        ['ตัวชี้วัด', 'ช่วงนี้', 'ช่วงก่อน', 'เปลี่ยนแปลง %'],
-        ['งานรับเข้า', cur.created, past.created, delta(cur.created, past.created)?.toFixed(1) ?? '-'],
-        ['ปิดได้', cur.closed, past.closed, delta(cur.closed, past.closed)?.toFixed(1) ?? '-'],
-        ['อัตราปิดงาน %', cur.closeRate === null ? '-' : (cur.closeRate * 100).toFixed(0), past.closeRate === null ? '-' : (past.closeRate * 100).toFixed(0), ''],
-        ['SLA ของ Incident %', sla.pct?.toFixed(0) ?? '-', slaPast.pct?.toFixed(0) ?? '-', ''],
-        ['  เคสที่ตัดสินได้', sla.judged, slaPast.judged, ''],
-        ['  กำหนด SLA ไว้ %', sla.setPct?.toFixed(0) ?? '-', slaPast.setPct?.toFixed(0) ?? '-', ''],
-        ['Ticket ทันกำหนด %', cur.slaPct?.toFixed(0) ?? '-', past.slaPct?.toFixed(0) ?? '-', ''],
-        [`  ฐานที่ใช้คิด SLA (ใบ)`, cur.slaSample, past.slaSample, ''],
-        ['  ตั้ง due date (% ของงานที่ปิด)', cur.dueSetPct?.toFixed(0) ?? '-', past.dueSetPct?.toFixed(0) ?? '-', ''],
-        ['เวลาปิดกลาง (ชม.)', cur.medianHours?.toFixed(1) ?? '-', past.medianHours?.toFixed(1) ?? '-', ''],
-        ['เวลาปิดเฉลี่ย (ชม.)', cur.avgHours?.toFixed(1) ?? '-', past.avgHours?.toFixed(1) ?? '-', ''],
-        ['ค้าง ณ สิ้นช่วง', cur.backlogEnd, past.backlogEnd, ''],
-        ['ค้างเกินกำหนด (ตอนนี้)', cur.overdueNow, '', ''],
+        [L('ตัวชี้วัด', 'Metric'), L('ช่วงนี้', 'This period'), L('ช่วงก่อน', 'Previous'), L('เปลี่ยนแปลง %', 'Change %')],
+        [L('งานรับเข้า', 'Received'), cur.created, past.created, delta(cur.created, past.created)?.toFixed(1) ?? '-'],
+        [L('ปิดได้', 'Closed'), cur.closed, past.closed, delta(cur.closed, past.closed)?.toFixed(1) ?? '-'],
+        [L('อัตราปิดงาน %', 'Close rate %'), cur.closeRate === null ? '-' : (cur.closeRate * 100).toFixed(0), past.closeRate === null ? '-' : (past.closeRate * 100).toFixed(0), ''],
+        [L('SLA ของ Incident %', 'Incident SLA %'), sla.pct?.toFixed(0) ?? '-', slaPast.pct?.toFixed(0) ?? '-', ''],
+        [L('  เคสที่ตัดสินได้', '  Judged cases'), sla.judged, slaPast.judged, ''],
+        [L('  กำหนด SLA ไว้ %', '  SLA set %'), sla.setPct?.toFixed(0) ?? '-', slaPast.setPct?.toFixed(0) ?? '-', ''],
+        [L('Ticket ทันกำหนด %', 'Ticket on time %'), cur.slaPct?.toFixed(0) ?? '-', past.slaPct?.toFixed(0) ?? '-', ''],
+        [L('  ฐานที่ใช้คิด SLA (ใบ)', '  SLA sample (tickets)'), cur.slaSample, past.slaSample, ''],
+        [L('  ตั้ง due date (% ของงานที่ปิด)', '  Due date set (% of closed)'), cur.dueSetPct?.toFixed(0) ?? '-', past.dueSetPct?.toFixed(0) ?? '-', ''],
+        [L('เวลาปิดกลาง (ชม.)', 'Median close time (h)'), cur.medianHours?.toFixed(1) ?? '-', past.medianHours?.toFixed(1) ?? '-', ''],
+        [L('เวลาปิดเฉลี่ย (ชม.)', 'Average close time (h)'), cur.avgHours?.toFixed(1) ?? '-', past.avgHours?.toFixed(1) ?? '-', ''],
+        [L('ค้าง ณ สิ้นช่วง', 'Backlog at period end'), cur.backlogEnd, past.backlogEnd, ''],
+        [L('ค้างเกินกำหนด (ตอนนี้)', 'Overdue (now)'), cur.overdueNow, '', ''],
       ]
 
       const people = [
-        ['ผลงานรายคน — ' + rangeLabel(range)],
-        [`คะแนนรวมถ่วงน้ำหนัก: ปริมาณ ${SCORE_WEIGHTS.volume}% · ตรงเวลา ${SCORE_WEIGHTS.quality}% · ความเร็ว ${SCORE_WEIGHTS.speed}%`],
-        ['คะแนนเทียบกันเองภายในทีมในช่วงนี้ ไม่ใช่มาตรฐานกลาง และไม่ได้วัดความยากของงาน'],
+        [L('ผลงานรายคน — ', 'Performance by person — ') + rangeLabel(range)],
+        [L(`คะแนนรวมถ่วงน้ำหนัก: ปริมาณ ${SCORE_WEIGHTS.volume}% · ตรงเวลา ${SCORE_WEIGHTS.quality}% · ความเร็ว ${SCORE_WEIGHTS.speed}%`, `Weighted score: volume ${SCORE_WEIGHTS.volume}% · on time ${SCORE_WEIGHTS.quality}% · speed ${SCORE_WEIGHTS.speed}%`)],
+        [L('คะแนนเทียบกันเองภายในทีมในช่วงนี้ ไม่ใช่มาตรฐานกลาง และไม่ได้วัดความยากของงาน', 'Scores are relative within the team for this period, not an absolute standard, and do not measure task difficulty')],
         [],
-        ['ชื่อ', 'อีเมล', 'คะแนน', 'รับมอบหมาย', 'ปิดได้', 'สัดส่วนงานที่ปิด %', 'ตรงเวลา', 'สาย', 'SLA %', 'ตั้ง due date %',
-          'เวลาปิดกลาง (ชม.)', 'เวลาปิดเฉลี่ย (ชม.)', 'ค้างอยู่', 'เลยกำหนด', 'Incident ที่ปิด',
-          'งานโครงการครบกำหนด', 'งานโครงการเสร็จ', 'วันลาที่อนุมัติ'],
+        [L('ชื่อ', 'Name'), L('อีเมล', 'Email'), L('คะแนน', 'Score'), L('รับมอบหมาย', 'Assigned'), L('ปิดได้', 'Closed'), L('สัดส่วนงานที่ปิด %', 'Share of closed %'), L('ตรงเวลา', 'On time'), L('สาย', 'Late'), 'SLA %', L('ตั้ง due date %', 'Due date set %'),
+          L('เวลาปิดกลาง (ชม.)', 'Median close time (h)'), L('เวลาปิดเฉลี่ย (ชม.)', 'Average close time (h)'), L('ค้างอยู่', 'Open'), L('เลยกำหนด', 'Overdue'), L('Incident ที่ปิด', 'Incidents closed'),
+          L('งานโครงการครบกำหนด', 'Project tasks due'), L('งานโครงการเสร็จ', 'Project tasks done'), L('วันลาที่อนุมัติ', 'Approved leave days')],
         ...personRows.map(r => [
           r.name, r.email, r.score ?? '-', r.assigned, r.closed, r.sharePct.toFixed(1),
           r.onTime, r.late, r.slaPct?.toFixed(0) ?? '-', r.dueSetPct?.toFixed(0) ?? '-',
@@ -221,9 +222,9 @@ export default function Reports() {
       ]
 
       const customers = [
-        ['Ticket รายลูกค้า — ' + rangeLabel(range)],
+        [L('Ticket รายลูกค้า — ', 'Tickets by customer — ') + rangeLabel(range)],
         [],
-        ['ลูกค้า', 'อีเมล', 'ทั้งหมด', 'ค้างอยู่', 'ปิดแล้ว', 'Critical/High', 'สัดส่วน %'],
+        [L('ลูกค้า', 'Customer'), L('อีเมล', 'Email'), L('ทั้งหมด', 'Total'), L('ค้างอยู่', 'Open'), L('ปิดแล้ว', 'Closed'), 'Critical/High', L('สัดส่วน %', 'Share %')],
         ...custRows.map(c => [c.name, c.email === '__internal__' ? '' : c.email, c.total, c.open, c.closed, c.critical,
           inPeriod.length ? ((c.total / inPeriod.length) * 100).toFixed(1) : '0']),
       ]
@@ -233,12 +234,12 @@ export default function Reports() {
         ws['!cols'] = widths.map(w => ({ wch: w }))
         return ws
       }
-      XLSX.utils.book_append_sheet(wb, mk(summary, [26, 12, 12, 14]), 'สรุปภาพรวม')
-      XLSX.utils.book_append_sheet(wb, mk(people, [22, 28, 8, 12, 9, 16, 9, 7, 8, 16, 17, 18, 9, 10, 13, 20, 17, 15]), 'ผลงานรายคน')
-      XLSX.utils.book_append_sheet(wb, mk(customers, [26, 28, 10, 10, 10, 14, 10]), 'รายลูกค้า')
+      XLSX.utils.book_append_sheet(wb, mk(summary, [26, 12, 12, 14]), L('สรุปภาพรวม', 'Summary'))
+      XLSX.utils.book_append_sheet(wb, mk(people, [22, 28, 8, 12, 9, 16, 9, 7, 8, 16, 17, 18, 9, 10, 13, 20, 17, 15]), L('ผลงานรายคน', 'By person'))
+      XLSX.utils.book_append_sheet(wb, mk(customers, [26, 28, 10, 10, 10, 14, 10]), L('รายลูกค้า', 'By customer'))
       XLSX.writeFile(wb, `report-${toDateInput(range.start)}_${toDateInput(range.end)}.xlsx`)
     } catch {
-      setLoadError('สร้างไฟล์ Excel ไม่สำเร็จ')
+      setLoadError(L('สร้างไฟล์ Excel ไม่สำเร็จ', 'Failed to create Excel file'))
     }
   }
 
@@ -252,30 +253,30 @@ export default function Reports() {
         {/* หัวรายงาน — เห็นเฉพาะตอนพิมพ์ PDF */}
         <div className="print-only mb-4 pb-3" style={{ borderBottom: '2px solid #111' }}>
           <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
-            รายงานผลงาน Helpdesk — {scopeAll ? 'ทั้งองค์กร' : 'เฉพาะของฉัน'}
+            {L('รายงานผลงาน Helpdesk', 'Helpdesk Performance Report')} — {scopeAll ? L('ทั้งองค์กร', 'Organization') : L('เฉพาะของฉัน', 'Mine only')}
           </h1>
           <p style={{ fontSize: 11, color: '#555', marginTop: 4 }}>
-            ช่วง {rangeLabel(range)} · เทียบกับ {rangeLabel(prev)}<br />
-            iT Services · ออกรายงานโดย {user?.displayName ?? '-'} · {new Date().toLocaleString(uiLocale())}
+            {L('ช่วง', 'Period')} {rangeLabel(range)} · {L('เทียบกับ', 'compared with')} {rangeLabel(prev)}<br />
+            iT Services · {L('ออกรายงานโดย', 'Generated by')} {user?.displayName ?? '-'} · {new Date().toLocaleString(uiLocale())}
           </p>
         </div>
 
         {/* แถบควบคุม — ช่วงเวลา + ขอบเขต + ส่งออก */}
         <Card className="no-print">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-gray-500 mr-1">ช่วงเวลา</span>
+            <span className="text-xs text-gray-500 mr-1">{L('ช่วงเวลา', 'Period')}</span>
             <div className="flex flex-wrap rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 text-xs">
               {PRESETS.map(p => (
                 <button key={p.key} onClick={() => setPreset(p.key)}
                   className={`px-2.5 py-1.5 font-medium transition-colors ${preset === p.key ? 'bg-primary-600 text-white' : 'text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
-                  {p.labelTh}
+                  {presetLabel(p)}
                 </button>
               ))}
             </div>
             {preset === 'custom' && (
               <div className="flex items-center gap-1.5">
                 <input type="date" value={customFrom} max={customTo} onChange={e => setCustomFrom(e.target.value)} className={inputCx} />
-                <span className="text-xs text-gray-400">ถึง</span>
+                <span className="text-xs text-gray-400">{L('ถึง', 'to')}</span>
                 <input type="date" value={customTo} min={customFrom} onChange={e => setCustomTo(e.target.value)} className={inputCx} />
               </div>
             )}
@@ -302,7 +303,7 @@ export default function Reports() {
             </div>
           </div>
           <p className="text-[11px] text-gray-400 mt-2">
-            {rangeLabel(range)} · เทียบกับช่วงก่อนหน้า {rangeLabel(prev)}
+            {rangeLabel(range)} · {L('เทียบกับช่วงก่อนหน้า', 'compared with previous period')} {rangeLabel(prev)}
           </p>
           {loadError && <p className="text-xs text-red-500 mt-1">{loadError}</p>}
         </Card>
@@ -312,30 +313,30 @@ export default function Reports() {
         {/* KPI + การเปลี่ยนแปลงเทียบช่วงก่อน */}
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <KPI icon={<TicketIcon size={16} className="text-blue-600" />} bg="bg-blue-50 dark:bg-blue-900/10"
-            label="งานรับเข้า" value={cur.created} change={delta(cur.created, past.created)} higherIsBetter={null} />
+            label={L('งานรับเข้า', 'Received')} value={cur.created} change={delta(cur.created, past.created)} higherIsBetter={null} />
           <KPI icon={<BarChart3 size={16} className="text-green-600" />} bg="bg-green-50 dark:bg-green-900/10"
-            label="ปิดได้" value={cur.closed} change={delta(cur.closed, past.closed)} higherIsBetter />
+            label={L('ปิดได้', 'Closed')} value={cur.closed} change={delta(cur.closed, past.closed)} higherIsBetter />
           <KPI icon={<TrendingUp size={16} className="text-violet-600" />} bg="bg-violet-50 dark:bg-violet-900/10"
-            label="อัตราปิดงาน" value={pct(cur.closeRate === null ? null : cur.closeRate * 100)}
-            change={delta(cur.closeRate, past.closeRate)} higherIsBetter sub="ปิดได้ ÷ รับเข้า" />
+            label={L('อัตราปิดงาน', 'Close rate')} value={pct(cur.closeRate === null ? null : cur.closeRate * 100)}
+            change={delta(cur.closeRate, past.closeRate)} higherIsBetter sub={L('ปิดได้ ÷ รับเข้า', 'Closed ÷ received')} />
           <KPI icon={<Clock size={16} className="text-emerald-600" />} bg="bg-emerald-50 dark:bg-emerald-900/10"
             label="SLA (Incident)" value={pct(sla.pct)} change={delta(sla.pct, slaPast.pct)} higherIsBetter
             sub={sla.judged
-              ? `${sla.met}/${sla.judged} เคส · กำหนด SLA ${pct(sla.setPct)}${sla.running ? ` · กำลังนับ ${sla.running}` : ''}`
-              : 'ยังไม่มี Incident ที่ตัดสินได้'} />
+              ? L(`${sla.met}/${sla.judged} เคส · กำหนด SLA ${pct(sla.setPct)}${sla.running ? ` · กำลังนับ ${sla.running}` : ''}`, `${sla.met}/${sla.judged} cases · SLA set ${pct(sla.setPct)}${sla.running ? ` · running ${sla.running}` : ''}`)
+              : L('ยังไม่มี Incident ที่ตัดสินได้', 'No judged Incidents yet')} />
           <KPI icon={<Clock size={16} className="text-amber-600" />} bg="bg-amber-50 dark:bg-amber-900/10"
-            label="เวลาปิดกลาง" value={fmtHours(cur.medianHours)}
-            change={delta(cur.medianHours, past.medianHours)} higherIsBetter={false} sub="ค่ากลาง — ไม่ถูกงานเดียวลากเพี้ยน" />
+            label={L('เวลาปิดกลาง', 'Median close time')} value={fmtHours(cur.medianHours)}
+            change={delta(cur.medianHours, past.medianHours)} higherIsBetter={false} sub={L('ค่ากลาง — ไม่ถูกงานเดียวลากเพี้ยน', 'Median — not skewed by a single outlier')} />
           <KPI icon={<Clock size={16} className="text-red-600" />} bg="bg-red-50 dark:bg-red-900/10"
-            label="ค้างสะสม (Ticket)" value={cur.backlogEnd} change={delta(cur.backlogEnd, past.backlogEnd)} higherIsBetter={false}
-            sub={`เลยกำหนดแล้ว ${cur.overdueNow} · ทันกำหนด ${pct(cur.slaPct)}`} />
+            label={L('ค้างสะสม (Ticket)', 'Backlog (Ticket)')} value={cur.backlogEnd} change={delta(cur.backlogEnd, past.backlogEnd)} higherIsBetter={false}
+            sub={L(`เลยกำหนดแล้ว ${cur.overdueNow} · ทันกำหนด ${pct(cur.slaPct)}`, `Overdue ${cur.overdueNow} · on time ${pct(cur.slaPct)}`)} />
         </div>
 
         {/* ทิศทาง: งานเข้า vs งานปิด */}
         <Card>
-          <h3 className="text-sm font-semibold mb-1">งานเข้า vs งานปิด</h3>
-          <p className="text-[11px] text-gray-400 mb-3">แท่งน้ำเงินสูงกว่าเขียวติดกันหลายช่วง = งานค้างกำลังสะสม ต้องเพิ่มคนหรือลดงานรับเข้า</p>
-          <ColumnsPair data={flow} labels={['รับเข้า', 'ปิดได้']} />
+          <h3 className="text-sm font-semibold mb-1">{L('งานเข้า vs งานปิด', 'Received vs closed')}</h3>
+          <p className="text-[11px] text-gray-400 mb-3">{L('แท่งน้ำเงินสูงกว่าเขียวติดกันหลายช่วง = งานค้างกำลังสะสม ต้องเพิ่มคนหรือลดงานรับเข้า', 'Blue above green for several periods in a row = backlog is building up; add people or reduce intake')}</p>
+          <ColumnsPair data={flow} labels={[L('รับเข้า', 'Received'), L('ปิดได้', 'Closed')]} />
         </Card>
 
         {/* สัดส่วนงาน */}
@@ -353,7 +354,7 @@ export default function Reports() {
         {byCategory.length > 0 && (
           <Card>
             <h3 className="text-sm font-semibold mb-1 flex items-center gap-2"><TrendingUp size={15} className="text-primary-600" /> {tr('reports.byCategory')}</h3>
-            <p className="text-[11px] text-gray-400 mb-3">หมวดที่โตขึ้นเรื่อย ๆ คือจุดที่ควรลงทุนแก้ที่ต้นเหตุ แทนการรับแจ้งซ้ำ</p>
+            <p className="text-[11px] text-gray-400 mb-3">{L('หมวดที่โตขึ้นเรื่อย ๆ คือจุดที่ควรลงทุนแก้ที่ต้นเหตุ แทนการรับแจ้งซ้ำ', 'Steadily growing categories are where to invest in root-cause fixes instead of repeated requests')}</p>
             <div className="space-y-2">
               {byCategory.map(c => (
                 <div key={c.label} className="flex items-center gap-3">
@@ -372,33 +373,33 @@ export default function Reports() {
         <Card>
           <h3 className="text-sm font-semibold mb-1 flex items-center gap-2">
             <Users size={15} className="text-primary-600" />
-            {scopeAll ? 'ผลงานรายคน' : 'สรุปผลงานของฉัน'}
+            {scopeAll ? L('ผลงานรายคน', 'Performance by person') : L('สรุปผลงานของฉัน', 'My performance summary')}
           </h3>
           <p className="text-[11px] text-gray-400 mb-3">
-            คะแนนรวม = ปริมาณ {SCORE_WEIGHTS.volume}% · ตรงเวลา {SCORE_WEIGHTS.quality}% · ความเร็ว {SCORE_WEIGHTS.speed}%
-            — เทียบกันเองภายในทีมในช่วงนี้
+            {L(`คะแนนรวม = ปริมาณ ${SCORE_WEIGHTS.volume}% · ตรงเวลา ${SCORE_WEIGHTS.quality}% · ความเร็ว ${SCORE_WEIGHTS.speed}% — เทียบกันเองภายในทีมในช่วงนี้`,
+              `Score = volume ${SCORE_WEIGHTS.volume}% · on time ${SCORE_WEIGHTS.quality}% · speed ${SCORE_WEIGHTS.speed}% — relative within the team for this period`)}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs whitespace-nowrap">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
                   <th className="text-left py-2 pr-3 font-medium text-gray-500 min-w-[150px]">{tr('reports.member')}</th>
-                  <th className="text-center py-2 px-2 font-medium text-gray-500">คะแนน</th>
-                  <th className="text-center py-2 px-2 font-medium text-gray-500">รับ</th>
-                  <th className="text-center py-2 px-2 font-medium text-green-600">ปิดได้</th>
-                  <th className="text-center py-2 px-2 font-medium text-gray-500">สัดส่วน</th>
-                  <th className="text-center py-2 px-2 font-medium text-emerald-600">ตรงเวลา</th>
-                  <th className="text-center py-2 px-2 font-medium text-amber-600">สาย</th>
+                  <th className="text-center py-2 px-2 font-medium text-gray-500">{L('คะแนน', 'Score')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-gray-500">{L('รับ', 'Assigned')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-green-600">{L('ปิดได้', 'Closed')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-gray-500">{L('สัดส่วน', 'Share')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-emerald-600">{L('ตรงเวลา', 'On time')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-amber-600">{L('สาย', 'Late')}</th>
                   <th className="text-center py-2 px-2 font-medium text-gray-500">SLA</th>
-                  <th className="text-center py-2 px-2 font-medium text-gray-500" title="สัดส่วนงานที่ปิดซึ่งมีการตั้ง due date — ต่ำ = SLA ข้างซ้ายวัดจากงานส่วนน้อย เทียบกับคนอื่นไม่ได้เต็มปาก">
-                    ตั้ง due date
+                  <th className="text-center py-2 px-2 font-medium text-gray-500" title={L('สัดส่วนงานที่ปิดซึ่งมีการตั้ง due date — ต่ำ = SLA ข้างซ้ายวัดจากงานส่วนน้อย เทียบกับคนอื่นไม่ได้เต็มปาก', 'Share of closed work with a due date — low = the SLA to the left covers only a minority of work and is not comparable')}>
+                    {L('ตั้ง due date', 'Due date set')}
                   </th>
-                  <th className="text-center py-2 px-2 font-medium text-gray-500">เวลาปิดกลาง</th>
-                  <th className="text-center py-2 px-2 font-medium text-blue-500">ค้าง</th>
-                  <th className="text-center py-2 px-2 font-medium text-red-500">เลยกำหนด</th>
+                  <th className="text-center py-2 px-2 font-medium text-gray-500">{L('เวลาปิดกลาง', 'Median close')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-blue-500">{L('ค้าง', 'Open')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-red-500">{L('เลยกำหนด', 'Overdue')}</th>
                   <th className="text-center py-2 px-2 font-medium text-gray-500">Incident</th>
-                  <th className="text-center py-2 px-2 font-medium text-gray-500">งานโครงการ</th>
-                  <th className="text-center py-2 px-2 font-medium text-gray-500">วันลา</th>
+                  <th className="text-center py-2 px-2 font-medium text-gray-500">{L('งานโครงการ', 'Project tasks')}</th>
+                  <th className="text-center py-2 px-2 font-medium text-gray-500">{L('วันลา', 'Leave days')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -414,7 +415,7 @@ export default function Reports() {
                       </div>
                     </td>
                     <td className="text-center py-2.5 px-2">
-                      {r.score === null ? <span className="text-gray-300" title="ไม่มีงานในช่วงนี้">-</span> : (
+                      {r.score === null ? <span className="text-gray-300" title={L('ไม่มีงานในช่วงนี้', 'No work in this period')}>-</span> : (
                         <span className={`inline-block px-2 py-0.5 rounded-full font-semibold ${
                           r.score >= 80 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                           : r.score >= 55 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
@@ -427,9 +428,9 @@ export default function Reports() {
                     <td className="text-center py-2.5 px-2 text-emerald-600">{r.onTime || '-'}</td>
                     <td className="text-center py-2.5 px-2 text-amber-600">{r.late || '-'}</td>
                     <td className="text-center py-2.5 px-2">
-                      {r.slaPct === null ? <span className="text-gray-300" title="ไม่มีงานที่ตั้ง due date จึงวัดไม่ได้">-</span> : (
+                      {r.slaPct === null ? <span className="text-gray-300" title={L('ไม่มีงานที่ตั้ง due date จึงวัดไม่ได้', 'No work with a due date, cannot measure')}>-</span> : (
                         <span className={`font-medium ${r.slaPct >= 80 ? 'text-green-600' : r.slaPct >= 60 ? 'text-amber-500' : 'text-red-500'} ${r.dueSetPct !== null && r.dueSetPct < 50 ? 'opacity-50 line-through decoration-1' : ''}`}
-                          title={r.dueSetPct !== null && r.dueSetPct < 50 ? 'วัดจากงานไม่ถึงครึ่ง — ยังเทียบกับคนอื่นไม่ได้' : undefined}>
+                          title={r.dueSetPct !== null && r.dueSetPct < 50 ? L('วัดจากงานไม่ถึงครึ่ง — ยังเทียบกับคนอื่นไม่ได้', 'Based on less than half of the work — not yet comparable') : undefined}>
                           {r.slaPct.toFixed(0)}%
                         </span>
                       )}
@@ -463,13 +464,13 @@ export default function Reports() {
           <div className="mt-4 flex items-start gap-2 bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-xl p-3">
             <Info size={14} className="text-blue-600 flex-shrink-0 mt-0.5" />
             <div className="text-[11px] text-blue-900 dark:text-blue-300 space-y-0.5">
-              <p className="font-semibold">อ่านก่อนใช้ตัดสินใจเรื่องค่าตอบแทน</p>
-              <p>• ตัวเลขนับ "จำนวนงาน" ไม่ได้วัด "ความยากของงาน" — ปิดงานเล็ก 20 ใบ กับแก้ปัญหาใหญ่ 3 ใบ ขึ้นหน้าจอไม่เท่ากัน</p>
-              <p>• <b>SLA ขององค์กรวัดที่ Incident เท่านั้น</b> (ปัญหาที่ต้องแก้เร่งด่วน) — Ticket คือคำขอให้ทำบางอย่าง ตารางนี้จึงวัด Ticket ด้วย "ทันกำหนด" ที่ตั้งเอง ไม่ใช่ SLA</p>
-              <p>• คอลัมน์ "ทันกำหนด" คิดเฉพาะใบที่ตั้ง due date ดูคอลัมน์ <b>"ตั้ง due date"</b> คู่กันเสมอ — ถ้าต่ำกว่า 50% ตัวเลขจะถูกขีดฆ่า เพราะวัดจากงานไม่ถึงครึ่ง</p>
-              <p>• คนที่ไม่ตั้ง due date เลยจะไม่มี SLA และ<b>ไม่ถูกคิดคะแนนด้านตรงเวลา</b> — คะแนนรวมจะมาจากปริมาณกับความเร็วเท่านั้น ต้องดูคอลัมน์นี้ก่อนเทียบคะแนนกัน</p>
-              <p>• งานที่ไม่ได้มอบหมายให้ใคร จะไม่ถูกนับให้ใครเลย</p>
-              <p>• คนที่ลาส่วนใหญ่ของช่วงจะมีปริมาณงานต่ำโดยธรรมชาติ — ดูคอลัมน์วันลาประกอบ</p>
+              <p className="font-semibold">{L('อ่านก่อนใช้ตัดสินใจเรื่องค่าตอบแทน', 'Read before using for compensation decisions')}</p>
+              <p>• {L('ตัวเลขนับ "จำนวนงาน" ไม่ได้วัด "ความยากของงาน" — ปิดงานเล็ก 20 ใบ กับแก้ปัญหาใหญ่ 3 ใบ ขึ้นหน้าจอไม่เท่ากัน', 'Numbers count "how many", not "how hard" — closing 20 small tickets and solving 3 big problems look different on screen')}</p>
+              <p>• <b>{L('SLA ขององค์กรวัดที่ Incident เท่านั้น', 'Organizational SLA is measured on Incidents only')}</b> {L('(ปัญหาที่ต้องแก้เร่งด่วน) — Ticket คือคำขอให้ทำบางอย่าง ตารางนี้จึงวัด Ticket ด้วย "ทันกำหนด" ที่ตั้งเอง ไม่ใช่ SLA', '(urgent problems) — a Ticket is a request, so this table measures Tickets by self-set "on time", not SLA')}</p>
+              <p>• {L('คอลัมน์ "ทันกำหนด" คิดเฉพาะใบที่ตั้ง due date ดูคอลัมน์', 'The "on time" column only counts tickets with a due date; always read it with the')} <b>{L('"ตั้ง due date"', '"Due date set"')}</b> {L('คู่กันเสมอ — ถ้าต่ำกว่า 50% ตัวเลขจะถูกขีดฆ่า เพราะวัดจากงานไม่ถึงครึ่ง', 'column — below 50% the number is struck through because it covers less than half the work')}</p>
+              <p>• {L('คนที่ไม่ตั้ง due date เลยจะไม่มี SLA และ', 'People who never set due dates have no SLA and ')}<b>{L('ไม่ถูกคิดคะแนนด้านตรงเวลา', 'are not scored on timeliness')}</b> {L('— คะแนนรวมจะมาจากปริมาณกับความเร็วเท่านั้น ต้องดูคอลัมน์นี้ก่อนเทียบคะแนนกัน', '— their score comes from volume and speed only; check this column before comparing scores')}</p>
+              <p>• {L('งานที่ไม่ได้มอบหมายให้ใคร จะไม่ถูกนับให้ใครเลย', 'Unassigned work is not counted for anyone')}</p>
+              <p>• {L('คนที่ลาส่วนใหญ่ของช่วงจะมีปริมาณงานต่ำโดยธรรมชาติ — ดูคอลัมน์วันลาประกอบ', 'People on leave for most of the period naturally have low volume — see the leave days column')}</p>
             </div>
           </div>
         </Card>
@@ -477,7 +478,7 @@ export default function Reports() {
         {/* ลูกค้า */}
         <Card>
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <Building2 size={15} className="text-primary-600" /> Ticket รายลูกค้า
+            <Building2 size={15} className="text-primary-600" /> {L('Ticket รายลูกค้า', 'Tickets by customer')}
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -485,7 +486,7 @@ export default function Reports() {
                 <tr className="border-b border-gray-100 dark:border-gray-800">
                   <th className="text-left py-2 pr-4 font-medium text-gray-500 min-w-[160px]">{tr('reports.customer')}</th>
                   <th className="text-center py-2 px-2 font-medium text-gray-500">{tr('reports.total')}</th>
-                  <th className="text-center py-2 px-2 font-medium text-blue-500">ค้างอยู่</th>
+                  <th className="text-center py-2 px-2 font-medium text-blue-500">{L('ค้างอยู่', 'Open')}</th>
                   <th className="text-center py-2 px-2 font-medium text-green-600">{tr('reports.closed')}</th>
                   <th className="text-center py-2 px-2 font-medium text-red-500">Critical/High</th>
                   <th className="text-left py-2 pl-3 font-medium text-gray-500">{tr('reports.share')}</th>
@@ -525,7 +526,7 @@ export default function Reports() {
         {/* การลา — อิงช่วงเวลาเดียวกับรายงาน */}
         <Card>
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <CalendarDays size={15} className="text-primary-600" /> การลางานในช่วงนี้
+            <CalendarDays size={15} className="text-primary-600" /> {L('การลางานในช่วงนี้', 'Leave in this period')}
           </h3>
           <div className="grid grid-cols-3 gap-3 mb-4">
             <div className="bg-green-50 dark:bg-green-900/10 rounded-xl p-3 text-center">
@@ -543,10 +544,10 @@ export default function Reports() {
           </div>
           {countBy(leaveApproved, l => l.LeaveType || '').length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-gray-500 mb-2">แยกตามประเภทลา (อนุมัติแล้ว)</p>
+              <p className="text-xs font-medium text-gray-500 mb-2">{L('แยกตามประเภทลา (อนุมัติแล้ว)', 'By leave type (approved)')}</p>
               {countBy(leaveApproved, l => l.LeaveType || '').map(lt => (
                 <div key={lt.label} className="flex items-center gap-3">
-                  <span className="text-xs text-gray-500 w-28 truncate flex-shrink-0">{lt.label}</span>
+                  <span className="text-xs text-gray-500 w-28 truncate flex-shrink-0">{label(lt.label)}</span>
                   <div className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-full h-2 overflow-hidden">
                     <div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.round((lt.value / leaveApproved.length) * 100)}%` }} />
                   </div>
@@ -591,7 +592,7 @@ function KPI({ icon, label, value, bg, sub, change, higherIsBetter }: {
       <div className="flex items-end gap-2">
         <p className="text-xl font-bold text-gray-900 dark:text-gray-100 leading-none">{value}</p>
         {change !== null && change !== undefined && (
-          <span className={`flex items-center gap-0.5 text-[11px] font-medium ${tone}`} title="เทียบกับช่วงก่อนหน้า">
+          <span className={`flex items-center gap-0.5 text-[11px] font-medium ${tone}`} title={L('เทียบกับช่วงก่อนหน้า', 'Compared with previous period')}>
             <Arrow size={11} />{Math.abs(change).toFixed(0)}%
           </span>
         )}

@@ -4,6 +4,9 @@ import { Card } from './Card'
 import { Badge } from './Badge'
 import { ROLE_BADGE } from '../../utils/roleBadge'
 import { buildRoleGrid, UNASSIGNED_ROLE, type PersonRoles, type ProjectLike } from '../../utils/projectRoles'
+import { L, label } from '../../i18n/labels'
+
+const roleText = (r: string) => (r === UNASSIGNED_ROLE ? L('ยังไม่กำหนด', 'Unassigned') : r)
 
 interface Props {
   people: PersonRoles[]
@@ -29,9 +32,9 @@ export function RoleGridView({ people, gaps, totalPeople }: Props) {
     return (
       <Card className="text-center py-14">
         <Users size={32} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-        <p className="text-sm text-gray-500">ยังไม่มีใครถูกกำหนดบทบาทในโครงการ</p>
+        <p className="text-sm text-gray-500">{L('ยังไม่มีใครถูกกำหนดบทบาทในโครงการ', 'No one has been assigned a project role yet')}</p>
         <p className="text-xs text-gray-400 mt-1">
-          เชิญคนเข้าทีมโครงการ แล้วกำหนดบทบาทที่ โครงการ → แท็บ 🎭 บทบาท
+          {L('เชิญคนเข้าทีมโครงการ แล้วกำหนดบทบาทที่ โครงการ → แท็บ 🎭 บทบาท', 'Invite people to a project team, then assign roles at Projects → 🎭 Roles tab')}
         </p>
       </Card>
     )
@@ -46,11 +49,11 @@ export function RoleGridView({ people, gaps, totalPeople }: Props) {
             <tr className="bg-gray-50 dark:bg-gray-800/60">
               {/* ชื่อโครงการค้างซ้ายไว้ — เลื่อนไปดูคอลัมน์ขวาแล้วยังรู้ว่าแถวไหน */}
               <th className="sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 text-left font-semibold px-3 py-2 border-b border-r border-gray-200 dark:border-gray-700 min-w-40">
-                โครงการ
+                {L('โครงการ', 'Project')}
               </th>
               {roles.map(r => (
                 <th key={r} className="px-3 py-2 border-b border-r last:border-r-0 border-gray-200 dark:border-gray-700 text-left font-semibold min-w-36">
-                  <Badge className={`${ROLE_BADGE[r] ?? ROLE_BADGE.default} !text-[10px]`}>{r}</Badge>
+                  <Badge className={`${ROLE_BADGE[r] ?? ROLE_BADGE.default} !text-[10px]`}>{roleText(r)}</Badge>
                 </th>
               ))}
             </tr>
@@ -67,12 +70,12 @@ export function RoleGridView({ people, gaps, totalPeople }: Props) {
                       {row.projectTitle}
                     </Link>
                     <span className="block text-[10px] text-gray-400 mt-0.5">
-                      {row.projectStatus ?? '—'} · {row.total} ที่นั่ง
+                      {row.projectStatus ? label(row.projectStatus) : '—'} · {L(`${row.total} ที่นั่ง`, `${row.total} seats`)}
                     </span>
                     {/* ช่องว่างที่สำคัญที่สุดคือไม่มีคนตัดสินใจ — บอกที่แถวนั้นเลย */}
                     {gapIds.has(row.projectId) && (
                       <span className="inline-flex items-center gap-0.5 mt-1 text-[10px] text-amber-600 dark:text-amber-400">
-                        <AlertTriangle size={9} /> ยังไม่มี Manager
+                        <AlertTriangle size={9} /> {L('ยังไม่มี Manager', 'No Manager')}
                       </span>
                     )}
                   </th>
@@ -109,9 +112,10 @@ export function RoleGridView({ people, gaps, totalPeople }: Props) {
       </div>
 
       <p className="text-xs text-gray-400">
-        {rows.length} โครงการ × {roles.length} บทบาท · {people.length} คน (จากพนักงานทั้งหมด {totalPeople} คน) ·
-        คอลัมน์มีเฉพาะบทบาทที่มีคนถืออยู่จริง · ขีด — คือยังไม่มีคนในบทบาทนั้น
-        {roles.includes(UNASSIGNED_ROLE) && ` · คอลัมน์ "${UNASSIGNED_ROLE}" คือคนที่อยู่ในทีมแต่ยังไม่ได้ระบุหน้าที่`}
+        {L(`${rows.length} โครงการ × ${roles.length} บทบาท · ${people.length} คน (จากพนักงานทั้งหมด ${totalPeople} คน) · คอลัมน์มีเฉพาะบทบาทที่มีคนถืออยู่จริง · ขีด — คือยังไม่มีคนในบทบาทนั้น`,
+          `${rows.length} projects × ${roles.length} roles · ${people.length} people (of ${totalPeople} employees) · only roles actually held are shown as columns · a dash — means no one holds that role`)}
+        {roles.includes(UNASSIGNED_ROLE) && L(` · คอลัมน์ "${UNASSIGNED_ROLE}" คือคนที่อยู่ในทีมแต่ยังไม่ได้ระบุหน้าที่`, ` · the "${roleText(UNASSIGNED_ROLE)}" column lists team members without a defined role`)}
+
       </p>
     </div>
   )

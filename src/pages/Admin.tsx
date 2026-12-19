@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { label } from '../i18n/labels'
+import { L, label } from '../i18n/labels'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Trash2, CalendarDays, Megaphone, Pencil, ToggleLeft, ToggleRight, Plane, Mail, Eye, Users } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -95,48 +95,48 @@ export default function Admin() {
 
   async function addQuota(e: React.FormEvent) {
     e.preventDefault()
-    if (!quotaEmail) { addToast('error', 'เลือกพนักงานก่อน'); return }
+    if (!quotaEmail) { addToast('error', L('เลือกพนักงานก่อน', 'Select an employee first')); return }
     if (!qForm.title.trim() || qForm.days === '') return
-    if (quotas.some(q => q.Title === qForm.title.trim())) { addToast('error', 'ประเภทนี้มีอยู่แล้ว'); return }
+    if (quotas.some(q => q.Title === qForm.title.trim())) { addToast('error', L('ประเภทนี้มีอยู่แล้ว', 'This type already exists')); return }
     setSavingQuota(true)
     try {
       await spCreate('HD_LeaveQuota', { Title: qForm.title.trim(), Days: Number(qForm.days), EmployeeEmail: quotaEmail })
       setQForm({ title: '', days: '' })
-      addToast('success', 'เพิ่มโควต้าวันลาแล้ว')
+      addToast('success', L('เพิ่มโควต้าวันลาแล้ว', 'Leave quota added'))
       loadQuotas(quotaEmail)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingQuota(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSavingQuota(false) }
   }
 
   async function updateQuotaDays(q: LeaveQuota, days: number) {
     if (days === q.Days) return
     setQuotas(prev => prev.map(x => x.id === q.id ? { ...x, Days: days } : x))
     try { await spUpdate('HD_LeaveQuota', q.id, { Days: days }) }
-    catch { addToast('error', 'บันทึกไม่สำเร็จ'); loadQuotas(quotaEmail) }
+    catch { addToast('error', L('บันทึกไม่สำเร็จ', 'Save failed')); loadQuotas(quotaEmail) }
   }
 
   async function deleteQuota(id: number, title: string) {
-    if (!window.confirm(`ลบโควต้า "${title}"?`)) return
+    if (!window.confirm(L(`ลบโควต้า "${title}"?`, `Delete quota "${label(title)}"?`))) return
     try {
       await spDelete('HD_LeaveQuota', id)
       setQuotas(prev => prev.filter(q => q.id !== id))
-      addToast('success', 'ลบแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบแล้ว', 'Deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
   }
 
   // คัดลอกโควต้าเริ่มต้นให้พนักงานที่เลือก (เฉพาะประเภทที่ยังไม่มี)
   async function applyDefaultQuota() {
-    if (!quotaEmail) { addToast('error', 'เลือกพนักงานก่อน'); return }
+    if (!quotaEmail) { addToast('error', L('เลือกพนักงานก่อน', 'Select an employee first')); return }
     const defaults: Record<string, number> = { 'ลาพักร้อน': 6, 'ลาป่วย': 30, 'ลากิจ': 3 }
     const missing = Object.entries(defaults).filter(([t]) => !quotas.some(q => q.Title === t))
-    if (missing.length === 0) { addToast('error', 'มีครบแล้ว'); return }
+    if (missing.length === 0) { addToast('error', L('มีครบแล้ว', 'All defaults already exist')); return }
     setSavingQuota(true)
     try {
       for (const [title, days] of missing) {
         await spCreate('HD_LeaveQuota', { Title: title, Days: days, EmployeeEmail: quotaEmail })
       }
-      addToast('success', `เพิ่มโควต้าเริ่มต้น ${missing.length} ประเภทแล้ว`)
+      addToast('success', L(`เพิ่มโควต้าเริ่มต้น ${missing.length} ประเภทแล้ว`, `Added ${missing.length} default quota types`))
       loadQuotas(quotaEmail)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingQuota(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSavingQuota(false) }
   }
 
   // Home video (HD_Options Category=HomeVideo, single row)
@@ -158,8 +158,8 @@ export default function Admin() {
         const res = await spCreate('HD_Options', { Title: videoUrl, Category: 'HomeVideo', SortOrder: 0 })
         setVideoRowId(res.id)
       }
-      addToast('success', 'บันทึกวิดีโอหน้าหลักแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingVideo(false) }
+      addToast('success', L('บันทึกวิดีโอหน้าหลักแล้ว', 'Home video saved'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSavingVideo(false) }
   }
 
   useEffect(() => { load(); loadAnn(); loadVideo(); loadAgentsList() }, [])
@@ -181,22 +181,22 @@ export default function Admin() {
         try {
           const [created] = await spGet<Holiday>('HD_Holidays', `Title eq '${form.title.replace(/'/g, "''")}' and HolidayDate eq '${form.holidayDate}'`)
           const n = created ? await sendHolidayInvite(created) : 0
-          addToast('success', `เพิ่มวันหยุดและส่ง Calendar invite ให้ทีม ${n} คนแล้ว`)
+          addToast('success', L(`เพิ่มวันหยุดและส่ง Calendar invite ให้ทีม ${n} คนแล้ว`, `Holiday added and Calendar invite sent to ${n} team members`))
         } catch {
-          addToast('success', 'เพิ่มวันหยุดสำเร็จ (Calendar invite ไม่สำเร็จ — ระบบจะลองส่งใหม่เอง)')
+          addToast('success', L('เพิ่มวันหยุดสำเร็จ (Calendar invite ไม่สำเร็จ — ระบบจะลองส่งใหม่เอง)', 'Holiday added (Calendar invite failed — the system will retry automatically)'))
         }
       } else {
-        addToast('success', `เพิ่มวันหยุดแล้ว — จะส่ง Calendar invite ให้ทุกคนอัตโนมัติล่วงหน้า ${INVITE_LEAD_DAYS} วัน`)
+        addToast('success', L(`เพิ่มวันหยุดแล้ว — จะส่ง Calendar invite ให้ทุกคนอัตโนมัติล่วงหน้า ${INVITE_LEAD_DAYS} วัน`, `Holiday added — a Calendar invite will be sent to everyone automatically ${INVITE_LEAD_DAYS} days ahead`))
       }
 
       setForm({ ...EMPTY_FORM })
       setShowAdd(false)
       load()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSaving(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSaving(false) }
   }
 
   async function deleteHoliday(id: number, title: string, calEventId?: string) {
-    if (!window.confirm(`ลบ "${title}"?\nจะยกเลิก Calendar event ของทีมด้วย`)) return
+    if (!window.confirm(L(`ลบ "${title}"?\nจะยกเลิก Calendar event ของทีมด้วย`, `Delete "${title}"?\nThe team's Calendar event will also be cancelled`))) return
     try {
       // ลบ Calendar event (ส่ง cancellation ให้ attendees อัตโนมัติ)
       if (calEventId && !calEventId.startsWith('pending:')) {
@@ -204,8 +204,8 @@ export default function Admin() {
       }
       await spDelete('HD_Holidays', id)
       setHolidays(prev => prev.filter(h => h.id !== id))
-      addToast('success', calEventId ? 'ลบวันหยุดและยกเลิก Calendar event แล้ว' : 'ลบวันหยุดแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', calEventId ? L('ลบวันหยุดและยกเลิก Calendar event แล้ว', 'Holiday deleted and Calendar event cancelled') : L('ลบวันหยุดแล้ว', 'Holiday deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
   }
 
   function openNewAnn() {
@@ -233,30 +233,30 @@ export default function Admin() {
     try {
       if (editingAnn) {
         await spUpdate('HD_Announcements', editingAnn.id, payload)
-        addToast('success', 'บันทึกสำเร็จ')
+        addToast('success', L('บันทึกสำเร็จ', 'Saved'))
       } else {
         await spCreate('HD_Announcements', payload)
-        addToast('success', 'เพิ่มประกาศสำเร็จ')
+        addToast('success', L('เพิ่มประกาศสำเร็จ', 'Announcement added'))
       }
       setShowAnnModal(false)
       loadAnn()
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingAnn(false) }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSavingAnn(false) }
   }
 
   async function toggleAnn(ann: Announcement) {
     try {
       await spUpdate('HD_Announcements', ann.id, { IsActive: !ann.IsActive })
       setAnnouncements(prev => prev.map(a => a.id === ann.id ? { ...a, IsActive: !a.IsActive } : a))
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
   }
 
   async function deleteAnn(id: number, title: string) {
-    if (!window.confirm(`ลบ "${title}"?`)) return
+    if (!window.confirm(L(`ลบ "${title}"?`, `Delete "${title}"?`))) return
     try {
       await spDelete('HD_Announcements', id)
       setAnnouncements(prev => prev.filter(a => a.id !== id))
-      addToast('success', 'ลบประกาศแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('ลบประกาศแล้ว', 'Announcement deleted'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
   }
 
   const years = [...new Set(holidays.map(h => h.HolidayDate?.slice(0, 4)).filter(Boolean))].sort()
@@ -280,75 +280,75 @@ export default function Admin() {
 
   const TPL_VARS: Record<string, { key: string; desc: string }[]> = {
     ticket_created: [
-      { key: 'ticket_number', desc: 'หมายเลข Ticket' },
-      { key: 'ticket_title',  desc: 'ชื่อ Ticket' },
-      { key: 'priority',      desc: 'ความสำคัญ' },
-      { key: 'category',      desc: 'ประเภท' },
-      { key: 'description',   desc: 'รายละเอียด' },
-      { key: 'customer_name', desc: 'ชื่อลูกค้า' },
-      { key: 'assigned_name', desc: 'ชื่อ Agent' },
-      { key: 'link',          desc: 'ลิงก์เข้าระบบ' },
+      { key: 'ticket_number', desc: L('หมายเลข Ticket', 'Ticket number') },
+      { key: 'ticket_title',  desc: L('ชื่อ Ticket', 'Ticket title') },
+      { key: 'priority',      desc: L('ความสำคัญ', 'Priority') },
+      { key: 'category',      desc: L('ประเภท', 'Category') },
+      { key: 'description',   desc: L('รายละเอียด', 'Description') },
+      { key: 'customer_name', desc: L('ชื่อลูกค้า', 'Customer name') },
+      { key: 'assigned_name', desc: L('ชื่อ Agent', 'Agent name') },
+      { key: 'link',          desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     task_assigned: [
-      { key: 'task_title',    desc: 'ชื่อ Task' },
-      { key: 'assigned_name', desc: 'ชื่อ Agent' },
-      { key: 'due_date',      desc: 'กำหนดส่ง' },
-      { key: 'task_note',     desc: 'รายละเอียด/Task Note' },
-      { key: 'link',          desc: 'ลิงก์เข้าระบบ' },
+      { key: 'task_title',    desc: L('ชื่อ Task', 'Task title') },
+      { key: 'assigned_name', desc: L('ชื่อ Agent', 'Agent name') },
+      { key: 'due_date',      desc: L('กำหนดส่ง', 'Due date') },
+      { key: 'task_note',     desc: L('รายละเอียด/Task Note', 'Details/Task Note') },
+      { key: 'link',          desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     ticket_status_changed: [
-      { key: 'ticket_number',  desc: 'หมายเลข Ticket' },
-      { key: 'ticket_title',   desc: 'ชื่อ Ticket' },
-      { key: 'ticket_status',  desc: 'สถานะใหม่' },
-      { key: 'customer_name',  desc: 'ชื่อลูกค้า' },
-      { key: 'assigned_name',  desc: 'ชื่อ Agent' },
-      { key: 'link',           desc: 'ลิงก์เข้าระบบ' },
+      { key: 'ticket_number',  desc: L('หมายเลข Ticket', 'Ticket number') },
+      { key: 'ticket_title',   desc: L('ชื่อ Ticket', 'Ticket title') },
+      { key: 'ticket_status',  desc: L('สถานะใหม่', 'New status') },
+      { key: 'customer_name',  desc: L('ชื่อลูกค้า', 'Customer name') },
+      { key: 'assigned_name',  desc: L('ชื่อ Agent', 'Agent name') },
+      { key: 'link',           desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     comment_added: [
-      { key: 'ticket_number', desc: 'หมายเลข Ticket' },
-      { key: 'ticket_title',  desc: 'ชื่อ Ticket' },
-      { key: 'customer_name', desc: 'ชื่อลูกค้า' },
-      { key: 'assigned_name', desc: 'ชื่อ Agent' },
-      { key: 'comment_text',  desc: 'ข้อความ Comment' },
-      { key: 'link',          desc: 'ลิงก์เข้าระบบ' },
+      { key: 'ticket_number', desc: L('หมายเลข Ticket', 'Ticket number') },
+      { key: 'ticket_title',  desc: L('ชื่อ Ticket', 'Ticket title') },
+      { key: 'customer_name', desc: L('ชื่อลูกค้า', 'Customer name') },
+      { key: 'assigned_name', desc: L('ชื่อ Agent', 'Agent name') },
+      { key: 'comment_text',  desc: L('ข้อความ Comment', 'Comment text') },
+      { key: 'link',          desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     comment_mention: [
-      { key: 'ticket_number', desc: 'หมายเลข Ticket' },
-      { key: 'ticket_title',  desc: 'ชื่อ Ticket' },
-      { key: 'mentioned_by',  desc: 'คนที่ tag คุณ' },
-      { key: 'comment_text',  desc: 'ข้อความ/คำถาม' },
-      { key: 'link',          desc: 'ลิงก์เข้าระบบ' },
+      { key: 'ticket_number', desc: L('หมายเลข Ticket', 'Ticket number') },
+      { key: 'ticket_title',  desc: L('ชื่อ Ticket', 'Ticket title') },
+      { key: 'mentioned_by',  desc: L('คนที่ tag คุณ', 'Who tagged you') },
+      { key: 'comment_text',  desc: L('ข้อความ/คำถาม', 'Message/question') },
+      { key: 'link',          desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     incident_created: [
-      { key: 'incident_title',  desc: 'ชื่อ Incident' },
-      { key: 'severity',        desc: 'ระดับความรุนแรง' },
-      { key: 'incident_status', desc: 'สถานะ' },
-      { key: 'assigned_name',   desc: 'ชื่อ Agent' },
-      { key: 'description',     desc: 'รายละเอียด' },
-      { key: 'link',            desc: 'ลิงก์เข้าระบบ' },
+      { key: 'incident_title',  desc: L('ชื่อ Incident', 'Incident title') },
+      { key: 'severity',        desc: L('ระดับความรุนแรง', 'Severity') },
+      { key: 'incident_status', desc: L('สถานะ', 'Status') },
+      { key: 'assigned_name',   desc: L('ชื่อ Agent', 'Agent name') },
+      { key: 'description',     desc: L('รายละเอียด', 'Description') },
+      { key: 'link',            desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     incident_status_changed: [
-      { key: 'incident_title',  desc: 'ชื่อ Incident' },
-      { key: 'incident_status', desc: 'สถานะใหม่' },
-      { key: 'severity',        desc: 'ระดับความรุนแรง' },
-      { key: 'assigned_name',   desc: 'ชื่อ Agent' },
-      { key: 'resolution',      desc: 'แนวทางแก้ไข' },
-      { key: 'link',            desc: 'ลิงก์เข้าระบบ' },
+      { key: 'incident_title',  desc: L('ชื่อ Incident', 'Incident title') },
+      { key: 'incident_status', desc: L('สถานะใหม่', 'New status') },
+      { key: 'severity',        desc: L('ระดับความรุนแรง', 'Severity') },
+      { key: 'assigned_name',   desc: L('ชื่อ Agent', 'Agent name') },
+      { key: 'resolution',      desc: L('แนวทางแก้ไข', 'Resolution') },
+      { key: 'link',            desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     leave_requested: [
-      { key: 'requester_name', desc: 'ชื่อพนักงานผู้ขอลา' },
-      { key: 'leave_type',     desc: 'ประเภทการลา' },
-      { key: 'leave_date',     desc: 'วันที่ลา' },
-      { key: 'approver_name',  desc: 'ชื่อผู้อนุมัติ' },
-      { key: 'link',           desc: 'ลิงก์เข้าระบบ' },
+      { key: 'requester_name', desc: L('ชื่อพนักงานผู้ขอลา', 'Requester name') },
+      { key: 'leave_type',     desc: L('ประเภทการลา', 'Leave type') },
+      { key: 'leave_date',     desc: L('วันที่ลา', 'Leave date') },
+      { key: 'approver_name',  desc: L('ชื่อผู้อนุมัติ', 'Approver name') },
+      { key: 'link',           desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
     leave_decision: [
-      { key: 'requester_name', desc: 'ชื่อพนักงานผู้ขอลา' },
-      { key: 'leave_type',     desc: 'ประเภทการลา' },
-      { key: 'leave_date',     desc: 'วันที่ลา' },
-      { key: 'leave_status',   desc: 'ผลการพิจารณา (อนุมัติ/ไม่อนุมัติ)' },
-      { key: 'approver_name',  desc: 'ชื่อผู้อนุมัติ' },
-      { key: 'link',           desc: 'ลิงก์เข้าระบบ' },
+      { key: 'requester_name', desc: L('ชื่อพนักงานผู้ขอลา', 'Requester name') },
+      { key: 'leave_type',     desc: L('ประเภทการลา', 'Leave type') },
+      { key: 'leave_date',     desc: L('วันที่ลา', 'Leave date') },
+      { key: 'leave_status',   desc: L('ผลการพิจารณา (อนุมัติ/ไม่อนุมัติ)', 'Decision (approved/rejected)') },
+      { key: 'approver_name',  desc: L('ชื่อผู้อนุมัติ', 'Approver name') },
+      { key: 'link',           desc: L('ลิงก์เข้าระบบ', 'System link') },
     ],
   }
 
@@ -400,8 +400,8 @@ export default function Admin() {
       const value = on ? 'flow' : 'app'
       if (leaveFlowRow) { await spUpdate('HD_Options', leaveFlowRow.id, { Title: value }); setLeaveFlowRow({ ...leaveFlowRow, Title: value }) }
       else { const res = await spCreate('HD_Options', { Title: value, Category: 'LeaveApproval', SortOrder: 0 }); setLeaveFlowRow({ id: res.id, Title: value }) }
-      addToast('success', on ? 'เปิดแล้ว — คำขอลาใหม่จะส่งให้ Power Automate ขออนุมัติ' : 'ปิดแล้ว — เว็บส่งเมลขอลาเองเหมือนเดิม')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', on ? L('เปิดแล้ว — คำขอลาใหม่จะส่งให้ Power Automate ขออนุมัติ', 'Enabled — new leave requests go to Power Automate for approval') : L('ปิดแล้ว — เว็บส่งเมลขอลาเองเหมือนเดิม', 'Disabled — the web app sends leave request emails as before'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
     finally { setSavingLeaveFlow(false) }
   }
 
@@ -450,9 +450,9 @@ export default function Admin() {
       const row: EmailTemplate = { id: res.id, Title: title, EventKey: eventKey, ...draft, IsEnabled: false, Recipients: '' }
       setEmailTemplates(prev => [...prev, row])
       clearEmailTemplateCache()
-      addToast('success', `สร้าง Template "${title}" แล้ว — กดแก้ไขเพื่อตั้งค่า`)
+      addToast('success', L(`สร้าง Template "${title}" แล้ว — กดแก้ไขเพื่อตั้งค่า`, `Template "${title}" created — click edit to configure`))
       openEditTpl(row)
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
     finally { setCreatingKey(null) }
   }
 
@@ -462,8 +462,8 @@ export default function Admin() {
     try {
       await spUpdate('HD_AgentProfiles', agentId, { ApproverEmail: approverEmail || '' })
       setAgentsList(prev => prev.map(a => a.id === agentId ? { ...a, ApproverEmail: approverEmail } : a))
-      addToast('success', 'บันทึกผู้อนุมัติแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('บันทึกผู้อนุมัติแล้ว', 'Approver saved'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
     finally { setSavingApprover(null) }
   }
 
@@ -479,8 +479,8 @@ export default function Admin() {
         setSenderRow({ id: res.id, Title: value })
       }
       clearEmailTemplateCache()
-      addToast('success', 'บันทึกบัญชีผู้ส่งแล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') }
+      addToast('success', L('บันทึกบัญชีผู้ส่งแล้ว', 'Sender account saved'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) }
     finally { setSavingSender(false) }
   }
 
@@ -504,8 +504,8 @@ export default function Admin() {
       setEmailTemplates(prev => prev.map(t => t.id === editingTpl.id
         ? { ...t, ...tplForm } : t))
       setEditingTpl(null)
-      addToast('success', 'บันทึก Template แล้ว')
-    } catch { addToast('error', 'เกิดข้อผิดพลาด') } finally { setSavingTpl(false) }
+      addToast('success', L('บันทึก Template แล้ว', 'Template saved'))
+    } catch { addToast('error', L('เกิดข้อผิดพลาด', 'An error occurred')) } finally { setSavingTpl(false) }
   }
 
   async function toggleTpl(tpl: EmailTemplate) {
@@ -564,7 +564,7 @@ export default function Admin() {
 
         {!tab && (
           <Card>
-            <p className="text-sm text-gray-500">ยังไม่ได้รับสิทธิ์ใช้เครื่องมือใดในหน้านี้ — ขอให้ Admin ติ๊กเครื่องมือที่ต้องใช้ให้ที่ "สิทธิ์เข้าหน้า" → Admin</p>
+            <p className="text-sm text-gray-500">{L('ยังไม่ได้รับสิทธิ์ใช้เครื่องมือใดในหน้านี้ — ขอให้ Admin ติ๊กเครื่องมือที่ต้องใช้ให้ที่ "สิทธิ์เข้าหน้า" → Admin', 'You have no tool permissions on this page — ask an Admin to tick the tools you need under "Page access" → Admin')}</p>
           </Card>
         )}
 
@@ -704,7 +704,7 @@ export default function Admin() {
         <Card>
           <div className="flex items-center gap-3 mb-4">
             <Users size={18} className="text-primary-600" />
-            <h2 className="text-sm font-semibold">แสดงในหน้า "สถานะทีม"</h2>
+            <h2 className="text-sm font-semibold">{L('แสดงในหน้า "สถานะทีม"', 'Shown on "Team status"')}</h2>
           </div>
           <TeamStatusVisibility />
         </Card>
@@ -767,7 +767,7 @@ export default function Admin() {
                       </div>
                     : quotas.map(q => (
                         <div key={q.id} className="flex items-center gap-3 p-3 border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                          <span className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">{q.Title}</span>
+                          <span className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">{label(q.Title)}</span>
                           <input type="number" min={0} defaultValue={q.Days}
                             onBlur={e => updateQuotaDays(q, Number(e.target.value))}
                             className="w-20 px-2 py-1 text-sm text-right border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500" />
@@ -798,7 +798,7 @@ export default function Admin() {
             <input value={videoUrl} onChange={e => setVideoUrl(e.target.value)}
               placeholder="https://youtu.be/..."
               className="flex-1 px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500" />
-            <Button size="sm" onClick={saveVideo} disabled={savingVideo}>{savingVideo ? '...' : 'บันทึก'}</Button>
+            <Button size="sm" onClick={saveVideo} disabled={savingVideo}>{savingVideo ? '...' : L('บันทึก', 'Save')}</Button>
           </div>
         </Card>
         )}
@@ -830,11 +830,11 @@ export default function Admin() {
             <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 cursor-pointer">
               <input type="checkbox" checked={leaveFlowRow?.Title === 'flow'} disabled={savingLeaveFlow}
                 onChange={e => toggleLeaveFlow(e.target.checked)} />
-              อนุมัติวันลาผ่าน Power Automate (กดอนุมัติใน Outlook/Teams ได้เลย ไม่ต้องล็อกอิน Helpdesk)
+              {L('อนุมัติวันลาผ่าน Power Automate (กดอนุมัติใน Outlook/Teams ได้เลย ไม่ต้องล็อกอิน Helpdesk)', 'Approve leave via Power Automate (approve directly in Outlook/Teams, no Helpdesk sign-in needed)')}
             </label>
             <p className="text-xs text-gray-400 mt-1.5">
-              เปิดแล้วเว็บจะไม่ส่งเมลขอลาเอง — flow เป็นคนส่งคำขออนุมัติ และลาหลายวันจะเป็นคำขอเดียว
-              ต้องเปิด flow และสร้างคอลัมน์ <code>LeaveGroup</code>, <code>GroupSummary</code> ใน HD_LeaveRequests ก่อน (คู่มือ: docs/Leave-Approval-Flow.md)
+              {L('เปิดแล้วเว็บจะไม่ส่งเมลขอลาเอง — flow เป็นคนส่งคำขออนุมัติ และลาหลายวันจะเป็นคำขอเดียว ต้องเปิด flow และสร้างคอลัมน์', 'When enabled, the web app stops sending leave emails — the flow sends approval requests, and multi-day leave becomes a single request. Turn on the flow and create columns')}{' '}
+              <code>LeaveGroup</code>, <code>GroupSummary</code> {L('ใน HD_LeaveRequests ก่อน (คู่มือ: docs/Leave-Approval-Flow.md)', 'in HD_LeaveRequests first (guide: docs/Leave-Approval-Flow.md)')}
             </p>
           </div>
           <p className="text-xs text-gray-400 mb-3">
@@ -860,7 +860,7 @@ export default function Admin() {
                     : 'bg-gray-100 text-gray-500 dark:bg-gray-800'}>
                     {tpl.IsEnabled ? tr('admin.enabled') : tr('admin.disabled')}
                   </Badge>
-                  <button onClick={() => setPreviewTpl(tpl)} title="Preview"
+                  <button onClick={() => setPreviewTpl(tpl)} title={L('ตัวอย่าง', 'Preview')}
                     className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400">
                     <Eye size={14} />
                   </button>
@@ -960,7 +960,7 @@ export default function Admin() {
 
       {/* Preview Modal */}
       <Modal open={!!previewTpl} onClose={() => setPreviewTpl(null)}
-        title={`Preview: ${previewTpl?.Title ?? ''}`} size="lg">
+        title={`${L('ตัวอย่าง', 'Preview')}: ${previewTpl?.Title ?? ''}`} size="lg">
         {previewTpl && (
           <div className="space-y-3">
             <div>
@@ -970,9 +970,10 @@ export default function Admin() {
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-1">Body (rendered)</p>
+              <p className="text-xs font-medium text-gray-500 mb-1">{L('Body (แสดงผล)', 'Body (rendered)')}</p>
+
               <div className="text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-4 max-h-80 overflow-y-auto"
-                dangerouslySetInnerHTML={{ __html: renderPreview(previewTpl.Body || '<em>(ว่าง)</em>') }} />
+                dangerouslySetInnerHTML={{ __html: renderPreview(previewTpl.Body || `<em>${L('(ว่าง)', '(empty)')}</em>`) }} />
             </div>
           </div>
         )}
@@ -1001,7 +1002,7 @@ export default function Admin() {
                       ? 'bg-primary-600 text-white border-primary-600'
                       : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400'
                   }`}>
-                  {t}
+                  {label(t)}
                 </button>
               ))}
             </div>

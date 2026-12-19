@@ -5,6 +5,9 @@ import { Badge } from './Badge'
 import { PersonPhoto } from './PersonPhoto'
 import { ROLE_BADGE } from '../../utils/roleBadge'
 import { roleTally, UNASSIGNED_ROLE, type PersonRoles, type ProjectLike } from '../../utils/projectRoles'
+import { L, label } from '../../i18n/labels'
+
+const roleText = (r: string) => (r === UNASSIGNED_ROLE ? L('ยังไม่กำหนด', 'Unassigned') : r)
 
 interface Props {
   people: PersonRoles[]
@@ -28,9 +31,9 @@ export function RoleMatrixView({ people, gaps, photoOf, totalPeople }: Props) {
     return (
       <Card className="text-center py-14">
         <Users size={32} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-        <p className="text-sm text-gray-500">ยังไม่มีใครถูกกำหนดบทบาทในโครงการ</p>
+        <p className="text-sm text-gray-500">{L('ยังไม่มีใครถูกกำหนดบทบาทในโครงการ', 'No one has been assigned a project role yet')}</p>
         <p className="text-xs text-gray-400 mt-1">
-          เชิญคนเข้าทีมโครงการ แล้วกำหนดบทบาทที่ โครงการ → แท็บ 🎭 บทบาท
+          {L('เชิญคนเข้าทีมโครงการ แล้วกำหนดบทบาทที่ โครงการ → แท็บ 🎭 บทบาท', 'Invite people to a project team, then assign roles at Projects → 🎭 Roles tab')}
         </p>
       </Card>
     )
@@ -40,10 +43,10 @@ export function RoleMatrixView({ people, gaps, photoOf, totalPeople }: Props) {
     <div className="space-y-4">
       {/* แถบสรุป — นับ "ที่นั่ง" ไม่ใช่จำนวนคน คนเดียวถือได้หลายบทบาท */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-gray-400">ที่นั่งทั้งหมด:</span>
+        <span className="text-xs text-gray-400">{L('ที่นั่งทั้งหมด:', 'Total seats:')}</span>
         {tally.map(t => (
           <Badge key={t.role} className={ROLE_BADGE[t.role] ?? ROLE_BADGE.default}>
-            {t.role} · {t.count}
+            {roleText(t.role)} · {t.count}
           </Badge>
         ))}
       </div>
@@ -53,14 +56,14 @@ export function RoleMatrixView({ people, gaps, photoOf, totalPeople }: Props) {
         <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-xs no-print">
           <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
           <span>
-            ยังไม่มี <strong>Manager</strong> อยู่ {gaps.length} โครงการ —{' '}
+            {L('ยังไม่มี ', 'No ')}<strong>Manager</strong>{L(` อยู่ ${gaps.length} โครงการ`, ` in ${gaps.length} projects`)} —{' '}
             {gaps.slice(0, 6).map((g, i) => (
               <span key={g.id}>
                 {i > 0 && ', '}
                 <Link to={`/projects/${g.id}`} className="underline hover:no-underline">{g.Title}</Link>
               </span>
             ))}
-            {gaps.length > 6 && ` และอีก ${gaps.length - 6} โครงการ`}
+            {gaps.length > 6 && L(` และอีก ${gaps.length - 6} โครงการ`, ` and ${gaps.length - 6} more`)}
           </span>
         </div>
       )}
@@ -80,14 +83,14 @@ export function RoleMatrixView({ people, gaps, photoOf, totalPeople }: Props) {
                   <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{p.name}</p>
                   <p className="text-xs text-gray-400 truncate">{p.email}</p>
                 </div>
-                <Badge className={`${ROLE_BADGE[p.topRole] ?? ROLE_BADGE.default} flex-shrink-0`}>{p.topRole}</Badge>
+                <Badge className={`${ROLE_BADGE[p.topRole] ?? ROLE_BADGE.default} flex-shrink-0`}>{roleText(p.topRole)}</Badge>
               </div>
 
               <p className="text-[11px] text-gray-400 mb-1.5">
                 {p.activeCount > 0
-                  ? `กำลังถืออยู่ ${p.activeCount} โครงการ`
-                  : 'ไม่มีโครงการที่ยังเดินอยู่'}
-                {p.assignments.length > p.activeCount && ` · จบแล้ว ${p.assignments.length - p.activeCount}`}
+                  ? L(`กำลังถืออยู่ ${p.activeCount} โครงการ`, `Holding ${p.activeCount} active projects`)
+                  : L('ไม่มีโครงการที่ยังเดินอยู่', 'No active projects')}
+                {p.assignments.length > p.activeCount && L(` · จบแล้ว ${p.assignments.length - p.activeCount}`, ` · ${p.assignments.length - p.activeCount} finished`)}
               </p>
 
               <div className="space-y-1.5">
@@ -103,9 +106,9 @@ export function RoleMatrixView({ people, gaps, photoOf, totalPeople }: Props) {
                           {a.projectTitle}
                         </Link>
                         <Badge className={`${ROLE_BADGE[a.role] ?? ROLE_BADGE.default} !text-[10px] !px-1.5 !py-0`}>
-                          {a.role}
+                          {roleText(a.role)}
                         </Badge>
-                        {done && <span className="text-[10px] text-gray-400">({a.projectStatus})</span>}
+                        {done && <span className="text-[10px] text-gray-400">({label(a.projectStatus ?? '')})</span>}
                       </div>
                       {a.responsibility && (
                         <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 whitespace-pre-wrap">
@@ -122,10 +125,10 @@ export function RoleMatrixView({ people, gaps, photoOf, totalPeople }: Props) {
       </div>
 
       <p className="text-xs text-gray-400">
-        แสดง {people.length} คนที่อยู่ในทีมโครงการ (จากพนักงานทั้งหมด {totalPeople} คน) ·
-        คนที่ยังไม่ถูกเชิญเข้าโครงการไหนจะไม่อยู่ในมุมมองนี้ ·
-        กำหนดบทบาทได้ที่ โครงการ → แท็บ 🎭 บทบาท
-        {people.some(p => p.topRole === UNASSIGNED_ROLE) && ' · ป้ายสีส้มคือยังไม่ได้กำหนดบทบาท'}
+        {L(`แสดง ${people.length} คนที่อยู่ในทีมโครงการ (จากพนักงานทั้งหมด ${totalPeople} คน) · คนที่ยังไม่ถูกเชิญเข้าโครงการไหนจะไม่อยู่ในมุมมองนี้ · กำหนดบทบาทได้ที่ โครงการ → แท็บ 🎭 บทบาท`,
+          `Showing ${people.length} people on project teams (of ${totalPeople} employees) · people not invited to any project are not shown · assign roles at Projects → 🎭 Roles tab`)}
+        {people.some(p => p.topRole === UNASSIGNED_ROLE) && L(' · ป้ายสีส้มคือยังไม่ได้กำหนดบทบาท', ' · orange badges mean no role assigned yet')}
+
       </p>
     </div>
   )

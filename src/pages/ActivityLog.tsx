@@ -7,15 +7,16 @@ import { spGet } from '../services/sharepoint'
 import { ACTIVITY_LIST, type ActivityRow } from '../services/activityLog'
 import { useAppStore } from '../store/useAppStore'
 import { useT } from '../i18n/useT'
+import { L } from '../i18n/labels'
 import { timeAgo, uiLocale } from '../utils/dateUtils'
 
 const ACTION_META: Record<string, { label: string; icon: typeof Plus; cls: string }> = {
-  create: { label: 'สร้าง',    icon: Plus,      cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
-  update: { label: 'แก้ไข',    icon: Pencil,    cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
-  delete: { label: 'ลบ',       icon: Trash2,    cls: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
-  attach: { label: 'แนบไฟล์',  icon: Paperclip, cls: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' },
-  detach: { label: 'ลบไฟล์',   icon: Paperclip, cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
-  login:  { label: 'เข้าระบบ', icon: LogIn,     cls: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' },
+  create: { get label() { return L('สร้าง', 'Create') }, icon: Plus,      cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
+  update: { get label() { return L('แก้ไข', 'Update') }, icon: Pencil,    cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
+  delete: { get label() { return L('ลบ', 'Delete') }, icon: Trash2,    cls: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
+  attach: { get label() { return L('แนบไฟล์', 'Attach') }, icon: Paperclip, cls: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' },
+  detach: { get label() { return L('ลบไฟล์', 'Remove file') }, icon: Paperclip, cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
+  login:  { get label() { return L('เข้าระบบ', 'Sign in') }, icon: LogIn,     cls: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' },
 }
 
 const PAGE_SIZE = 100
@@ -43,7 +44,7 @@ export default function ActivityLog() {
       'Id desc', 4000)
       .then(r => since ? r.filter(x => new Date(x.Created ?? 0).getTime() >= since) : r)
       .then(setRows)
-      .catch(() => addToast('error', `โหลดไม่ได้ — ตรวจว่าสร้างลิสต์ ${ACTIVITY_LIST} แล้วหรือยัง`))
+      .catch(() => addToast('error', L(`โหลดไม่ได้ — ตรวจว่าสร้างลิสต์ ${ACTIVITY_LIST} แล้วหรือยัง`, `Failed to load — check that the ${ACTIVITY_LIST} list exists`)))
       .finally(() => setLoading(false))
   }
   useEffect(() => { load(); setLimit(PAGE_SIZE) }, [days])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,26 +61,26 @@ export default function ActivityLog() {
   ), [rows, actionFilter, listFilter, userFilter, search])
 
   async function exportExcel() {
-    if (filtered.length === 0) { addToast('info', 'ไม่มีรายการให้ส่งออก'); return }
+    if (filtered.length === 0) { addToast('info', L('ไม่มีรายการให้ส่งออก', 'Nothing to export')); return }
     try {
       const XLSX = await import('xlsx')
       const data = filtered.map(r => ({
-        'เวลา': r.Created ? new Date(r.Created).toLocaleString(uiLocale()) : '',
-        'ผู้ใช้': r.UserName || '',
-        'อีเมล': r.UserEmail || '',
-        'การกระทำ': ACTION_META[r.Action ?? '']?.label ?? r.Action ?? '',
-        'ลิสต์': r.ListName || '',
+        [L('เวลา', 'Time')]: r.Created ? new Date(r.Created).toLocaleString(uiLocale()) : '',
+        [L('ผู้ใช้', 'User')]: r.UserName || '',
+        [L('อีเมล', 'Email')]: r.UserEmail || '',
+        [L('การกระทำ', 'Action')]: ACTION_META[r.Action ?? '']?.label ?? r.Action ?? '',
+        [L('ลิสต์', 'List')]: r.ListName || '',
         'ItemID': r.ItemID ?? '',
-        'ชื่อรายการ': r.ItemTitle || '',
-        'หน้า': r.PagePath || '',
-        'รายละเอียด': (r.Details || '').replace(/\s+/g, ' ').slice(0, 1000),
+        [L('ชื่อรายการ', 'Item title')]: r.ItemTitle || '',
+        [L('หน้า', 'Page')]: r.PagePath || '',
+        [L('รายละเอียด', 'Details')]: (r.Details || '').replace(/\s+/g, ' ').slice(0, 1000),
       }))
       const ws = XLSX.utils.json_to_sheet(data)
       ws['!cols'] = [{ wch: 20 }, { wch: 20 }, { wch: 26 }, { wch: 12 }, { wch: 20 }, { wch: 8 }, { wch: 34 }, { wch: 20 }, { wch: 60 }]
       const wb = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(wb, ws, 'ActivityLog')
       XLSX.writeFile(wb, `activity-log-${new Date().toISOString().slice(0, 10)}.xlsx`)
-      addToast('success', `ส่งออกแล้ว ${filtered.length} รายการ`)
+      addToast('success', L(`ส่งออกแล้ว ${filtered.length} รายการ`, `Exported ${filtered.length} items`))
     } catch { addToast('error', tr('common.error')) }
   }
 
@@ -94,29 +95,29 @@ export default function ActivityLog() {
         <div className="flex flex-wrap gap-2 items-center">
           <div className="relative flex-1 min-w-48">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหา ผู้ใช้ / รายการ / รายละเอียด"
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={L('ค้นหา ผู้ใช้ / รายการ / รายละเอียด', 'Search user / item / details')}
               className="pl-8 pr-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 w-full" />
           </div>
           <select value={days} onChange={e => setDays(e.target.value)} className={selCx}>
-            <option value="1">24 ชั่วโมง</option>
-            <option value="7">7 วัน</option>
-            <option value="30">30 วัน</option>
-            <option value="90">90 วัน</option>
-            <option value="all">ทั้งหมด</option>
+            <option value="1">{L('24 ชั่วโมง', '24 hours')}</option>
+            <option value="7">{L('7 วัน', '7 days')}</option>
+            <option value="30">{L('30 วัน', '30 days')}</option>
+            <option value="90">{L('90 วัน', '90 days')}</option>
+            <option value="all">{L('ทั้งหมด', 'All')}</option>
           </select>
           <select value={actionFilter} onChange={e => setActionFilter(e.target.value)} className={selCx}>
-            <option value="">ทุกการกระทำ</option>
+            <option value="">{L('ทุกการกระทำ', 'All actions')}</option>
             {Object.entries(ACTION_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
           <select value={listFilter} onChange={e => setListFilter(e.target.value)} className={selCx}>
-            <option value="">ทุกลิสต์</option>
+            <option value="">{L('ทุกลิสต์', 'All lists')}</option>
             {lists.map(l => <option key={l}>{l}</option>)}
           </select>
           <select value={userFilter} onChange={e => setUserFilter(e.target.value)} className={selCx}>
-            <option value="">ทุกคน</option>
+            <option value="">{L('ทุกคน', 'Everyone')}</option>
             {users.map(u => <option key={u}>{u}</option>)}
           </select>
-          <Button size="sm" variant="secondary" onClick={load}><RefreshCw size={14} /> โหลดใหม่</Button>
+          <Button size="sm" variant="secondary" onClick={load}><RefreshCw size={14} /> {L('โหลดใหม่', 'Reload')}</Button>
           <Button size="sm" variant="secondary" onClick={exportExcel}><Download size={14} /> Excel ({filtered.length})</Button>
         </div>
 
@@ -125,7 +126,7 @@ export default function ActivityLog() {
         ) : filtered.length === 0 ? (
           <Card className="text-center py-14">
             <Activity size={32} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-            <p className="text-sm text-gray-500">ไม่พบกิจกรรมในช่วงเวลาที่เลือก</p>
+            <p className="text-sm text-gray-500">{L('ไม่พบกิจกรรมในช่วงเวลาที่เลือก', 'No activity in the selected period')}</p>
           </Card>
         ) : (
           <>
@@ -154,8 +155,8 @@ export default function ActivityLog() {
                     </button>
                     {open && (
                       <div className="px-3 pb-3 pl-16 space-y-1">
-                        {r.PagePath && <p className="text-[11px] text-gray-400">หน้า: {r.PagePath}</p>}
-                        {r.UserEmail && <p className="text-[11px] text-gray-400">อีเมล: {r.UserEmail}</p>}
+                        {r.PagePath && <p className="text-[11px] text-gray-400">{L('หน้า:', 'Page:')} {r.PagePath}</p>}
+                        {r.UserEmail && <p className="text-[11px] text-gray-400">{L('อีเมล:', 'Email:')} {r.UserEmail}</p>}
                         {r.Details && (
                           <pre className="text-[11px] bg-gray-50 dark:bg-gray-950 border border-gray-100 dark:border-gray-800 rounded-lg p-2.5 overflow-x-auto whitespace-pre-wrap text-gray-600 dark:text-gray-300">
                             {r.Details}
@@ -170,7 +171,8 @@ export default function ActivityLog() {
             {filtered.length > limit && (
               <div className="text-center">
                 <Button size="sm" variant="secondary" onClick={() => setLimit(l => l + PAGE_SIZE)}>
-                  โหลดเพิ่ม ({filtered.length - limit} รายการ)
+                  {L(`โหลดเพิ่ม (${filtered.length - limit} รายการ)`, `Load more (${filtered.length - limit} items)`)}
+
                 </Button>
               </div>
             )}

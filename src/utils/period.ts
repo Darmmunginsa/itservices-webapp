@@ -1,6 +1,8 @@
 // ช่วงเวลาสำหรับรายงาน — preset + ช่วงก่อนหน้า (ไว้เทียบว่าดีขึ้นหรือแย่ลง) + การแบ่งแท่งกราฟ
 // ทุกฟังก์ชันในไฟล์นี้เป็น pure ทั้งหมด รับ "วันนี้" เข้ามาได้ เพื่อให้ตรวจสอบผลลัพธ์ได้แน่นอน
 
+import { L } from '../i18n/labels'
+
 export type PresetKey = 'this-month' | 'last-month' | 'this-quarter' | 'ytd' | 'last-12m' | 'custom'
 
 export interface Range {
@@ -92,6 +94,11 @@ export function pickBucket(r: Range): Bucket {
 }
 
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const monthName = (m: number) => L(MONTHS_TH[m], MONTHS_EN[m])
+
+/** ชื่อ preset ตามภาษาปัจจุบัน */
+export const presetLabel = (p: { labelTh: string; labelEn: string }) => L(p.labelTh, p.labelEn)
 
 export interface BucketDef { key: string; label: string; start: Date; end: Date }
 
@@ -103,7 +110,7 @@ export function buildBuckets(r: Range, bucket: Bucket): BucketDef[] {
     while (cur <= r.end) {
       const s = new Date(cur.getFullYear(), cur.getMonth(), 1)
       const e = endOfDay(new Date(cur.getFullYear(), cur.getMonth() + 1, 0))
-      out.push({ key: `${s.getFullYear()}-${s.getMonth()}`, label: MONTHS_TH[s.getMonth()], start: s, end: e })
+      out.push({ key: `${s.getFullYear()}-${s.getMonth()}`, label: monthName(s.getMonth()), start: s, end: e })
       cur.setMonth(cur.getMonth() + 1)
     }
     return out
@@ -125,6 +132,6 @@ export function buildBuckets(r: Range, bucket: Bucket): BucketDef[] {
 }
 
 export function rangeLabel(r: Range): string {
-  const f = (d: Date) => `${d.getDate()} ${MONTHS_TH[d.getMonth()]} ${d.getFullYear() + 543}`
+  const f = (d: Date) => L(`${d.getDate()} ${MONTHS_TH[d.getMonth()]} ${d.getFullYear() + 543}`, `${d.getDate()} ${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`)
   return `${f(r.start)} – ${f(r.end)}`
 }

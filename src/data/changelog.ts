@@ -14,6 +14,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.2-beta.5', channel: 'beta', date: '2026-12-20', title: 'โหมด EN/TH รอบ 5: Admin และรายงาน',
+    items: [
+      'แปลหน้า Admin, ตั้งสิทธิ์หน้า, ตัวแก้แผนที่ออฟฟิศ, ตารางบทบาท, Activity Log และ Diagnostic',
+      'แปลหน้า Reports (รวมไฟล์ Excel และหัวกระดาษตอนพิมพ์), รายงาน PM และ Agent Dashboard',
+      'ชื่อเดือนและปุ่มช่วงเวลาตามภาษา — โหมด EN แสดงปี ค.ศ.',
+      'เนื้อหาเอกสาร PM ที่พิมพ์ส่งลูกค้า, ชื่อ Email Template และค่าที่เก็บใน SharePoint ยังคงเดิม',
+    ],
+  },
+  {
     version: '1.1.2-beta.4', channel: 'beta', date: '2026-12-20', title: 'โหมด EN/TH รอบ 4: Assets และหน้าทรัพยากร',
     items: [
       'แปลหน้า IT Assets (ฟอร์ม, ป้าย SSL, นำเข้าจากจัดซื้อ, หัวคอลัมน์ Export Excel) และตะกร้า (Lot)',

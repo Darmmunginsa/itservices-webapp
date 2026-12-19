@@ -7,6 +7,7 @@ import { getAllPagePerms, savePagePerms, clearPagePerms, type PagePermRow } from
 import { PAGES } from '../../config/pages'
 import { useAppStore } from '../../store/useAppStore'
 import { useT } from '../../i18n/useT'
+import { L } from '../../i18n/labels'
 import { parseGrants, emptyGrants, dirtyEmails, GROUP_LABEL, groupPages, type Grants } from '../../utils/pagePerms'
 import { ADMIN_TOOLS } from '../../utils/adminTools'
 import type { AgentProfile } from '../../types/common'
@@ -129,23 +130,23 @@ export function PagePermissionsPanel() {
       } catch { fail++ }
     }
     setSaving(false)
-    if (fail) addToast('error', `บันทึกได้ ${ok} คน ไม่สำเร็จ ${fail} คน — ลองใหม่อีกครั้ง`)
-    else addToast('success', emails.length === 1 ? `บันทึกสิทธิ์ของ ${users.find(x => x.email.toLowerCase() === emails[0])?.name} แล้ว` : `บันทึกสิทธิ์ ${ok} คนแล้ว`)
+    if (fail) addToast('error', L(`บันทึกได้ ${ok} คน ไม่สำเร็จ ${fail} คน — ลองใหม่อีกครั้ง`, `Saved ${ok}, failed ${fail} — please try again`))
+    else addToast('success', emails.length === 1 ? L(`บันทึกสิทธิ์ของ ${users.find(x => x.email.toLowerCase() === emails[0])?.name} แล้ว`, `Saved permissions for ${users.find(x => x.email.toLowerCase() === emails[0])?.name}`) : L(`บันทึกสิทธิ์ ${ok} คนแล้ว`, `Saved permissions for ${ok} people`))
     load()
   }
 
   async function reset(u: UserRow) {
     const existing = perms.get(u.email.toLowerCase())
     if (!existing) return
-    if (!window.confirm(`ล้างสิทธิ์ของ ${u.name}? (จะกลับไปเป็น "ยังไม่ถูกกำหนด" = เข้าได้เฉพาะหน้าหลัก)`)) return
-    try { await clearPagePerms(existing.id); addToast('success', 'ล้างสิทธิ์แล้ว'); load() }
+    if (!window.confirm(L(`ล้างสิทธิ์ของ ${u.name}? (จะกลับไปเป็น "ยังไม่ถูกกำหนด" = เข้าได้เฉพาะหน้าหลัก)`, `Clear permissions for ${u.name}? (reverts to "unassigned" = Home page only)`))) return
+    try { await clearPagePerms(existing.id); addToast('success', L('ล้างสิทธิ์แล้ว', 'Permissions cleared')); load() }
     catch { addToast('error', tr('common.error')) }
   }
 
   function addUser() {
     const em = newEmail.trim().toLowerCase()
-    if (!em || !em.includes('@')) { addToast('error', 'กรุณาใส่อีเมลให้ถูกต้อง'); return }
-    if (users.some(u => u.email.toLowerCase() === em)) { addToast('info', 'มีผู้ใช้นี้อยู่แล้ว'); setSelected(em); return }
+    if (!em || !em.includes('@')) { addToast('error', L('กรุณาใส่อีเมลให้ถูกต้อง', 'Please enter a valid email')); return }
+    if (users.some(u => u.email.toLowerCase() === em)) { addToast('info', L('มีผู้ใช้นี้อยู่แล้ว', 'This user already exists')); setSelected(em); return }
     setUsers(prev => [...prev, { email: em, name: em }].sort((a, b) => a.name.localeCompare(b.name, 'th')))
     setDraft(prev => new Map(prev).set(em, emptyGrants()))
     setSelected(em)
@@ -168,25 +169,25 @@ export function PagePermissionsPanel() {
     <Card>
       <div className="flex flex-wrap items-center gap-3 mb-1">
         <ShieldCheck size={18} className="text-primary-600" />
-        <h2 className="text-sm font-semibold">สิทธิ์การเข้าถึงหน้า (รายคน)</h2>
+        <h2 className="text-sm font-semibold">{L('สิทธิ์การเข้าถึงหน้า (รายคน)', 'Page access (per person)')}</h2>
         {/* บันทึกทุกคนที่แก้ — ปุ่มเดียว ไม่ต้องกดทีละคน */}
         <div className="ml-auto flex items-center gap-2">
           {dirty.length > 0 && (
-            <span className="text-xs text-amber-600 dark:text-amber-400">แก้แล้วยังไม่บันทึก {dirty.length} คน</span>
+            <span className="text-xs text-amber-600 dark:text-amber-400">{L(`แก้แล้วยังไม่บันทึก ${dirty.length} คน`, `${dirty.length} unsaved changes`)}</span>
           )}
           <Button size="sm" onClick={() => saveMany(dirty)} disabled={saving || dirty.length === 0}>
-            <CheckCheck size={14} /> {saving ? 'กำลังบันทึก…' : `บันทึกที่แก้ทั้งหมด${dirty.length ? ` (${dirty.length})` : ''}`}
+            <CheckCheck size={14} /> {saving ? L('กำลังบันทึก…', 'Saving…') : L('บันทึกที่แก้ทั้งหมด', 'Save all changes') + (dirty.length ? ` (${dirty.length})` : '')}
           </Button>
         </div>
       </div>
       <p className="text-xs text-gray-400 mb-1">
-        เลือกคนทางซ้าย แล้วติ๊กหน้าที่ให้เข้าทางขวา · คนที่ยังไม่ถูกกำหนดเข้าได้เฉพาะหน้าหลัก ·
-        role <b>Admin</b> เข้าได้ทุกหน้าเสมอ (ป้องกันล็อกตัวเองออกจากระบบ)
+        {L('เลือกคนทางซ้าย แล้วติ๊กหน้าที่ให้เข้าทางขวา · คนที่ยังไม่ถูกกำหนดเข้าได้เฉพาะหน้าหลัก · role', 'Pick a person on the left, then tick pages on the right · unassigned people can only access Home · role')}{' '}
+        <b>Admin</b> {L('เข้าได้ทุกหน้าเสมอ (ป้องกันล็อกตัวเองออกจากระบบ)', 'always has access to every page (prevents self-lockout)')}
       </p>
       <p className="text-xs text-gray-400 mb-4 flex items-center gap-1.5 flex-wrap">
-        <span>☑ = เข้าดูได้</span>
+        <span>{L('☑ = เข้าดูได้', '☑ = can view')}</span>
         <span className="text-gray-300 dark:text-gray-600">·</span>
-        <span className="inline-flex items-center gap-1"><Pencil size={11} className="text-amber-600" /> = <b>แก้ไขได้</b> ในหน้านั้น (เพิ่ม / แก้ / จัดการ เท่าทีม) โดยไม่ต้องเปลี่ยน role — ชี้ที่ดินสอเพื่อดูว่าปลดล็อกอะไร</span>
+        <span className="inline-flex items-center gap-1"><Pencil size={11} className="text-amber-600" /> = <b>{L('แก้ไขได้', 'can edit')}</b> {L('ในหน้านั้น (เพิ่ม / แก้ / จัดการ เท่าทีม) โดยไม่ต้องเปลี่ยน role — ชี้ที่ดินสอเพื่อดูว่าปลดล็อกอะไร', 'on that page (add / edit / manage like the team) without changing role — hover the pencil to see what it unlocks')}</span>
       </p>
 
       {loading ? (
@@ -197,7 +198,7 @@ export function PagePermissionsPanel() {
           <div className="space-y-2">
             <div className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาชื่อ / อีเมล"
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder={L('ค้นหาชื่อ / อีเมล', 'Search name / email')}
                 className="pl-8 pr-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 w-full" />
             </div>
             <div className="border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden max-h-[28rem] overflow-y-auto">
@@ -211,29 +212,29 @@ export function PagePermissionsPanel() {
                     className={`w-full text-left px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-0 transition-colors ${
                       selected === em ? 'bg-primary-50 dark:bg-primary-900/20' : 'hover:bg-gray-50 dark:hover:bg-gray-800/40'}`}>
                     <div className="flex items-center gap-1.5">
-                      {isDirty && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" title="แก้แล้วยังไม่บันทึก" />}
+                      {isDirty && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" title={L('แก้แล้วยังไม่บันทึก', 'Unsaved changes')} />}
                       <p className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">{u.name}</p>
                     </div>
                     <p className="text-[10px] text-gray-400 truncate">{u.email}</p>
                     <p className="text-[10px] mt-0.5">
                       {isAdminUser
-                        ? <span className="text-violet-600 dark:text-violet-300">Admin — ทุกหน้า</span>
+                        ? <span className="text-violet-600 dark:text-violet-300">{L('Admin — ทุกหน้า', 'Admin — all pages')}</span>
                         : !perms.has(em)
-                          ? <span className="text-amber-600 dark:text-amber-400">ยังไม่กำหนด</span>
+                          ? <span className="text-amber-600 dark:text-amber-400">{L('ยังไม่กำหนด', 'Unassigned')}</span>
                           : <span className="text-gray-400">
-                              เข้าได้ {[...g.view].filter(k => !k.startsWith('admin.')).length}/{MANAGED.length} หน้า
-                              {g.edit.size > 0 && <span className="text-amber-600 dark:text-amber-400"> · แก้ได้ {[...g.edit].filter(k => !k.startsWith('admin.')).length}{[...g.edit].some(k => k.startsWith('admin.')) ? ` · เครื่องมือ Admin ${[...g.edit].filter(k => k.startsWith('admin.')).length}` : ''}</span>}
+                              {L(`เข้าได้ ${[...g.view].filter(k => !k.startsWith('admin.')).length}/${MANAGED.length} หน้า`, `Access ${[...g.view].filter(k => !k.startsWith('admin.')).length}/${MANAGED.length} pages`)}
+                              {g.edit.size > 0 && <span className="text-amber-600 dark:text-amber-400"> · {L('แก้ได้', 'edit')} {[...g.edit].filter(k => !k.startsWith('admin.')).length}{[...g.edit].some(k => k.startsWith('admin.')) ? L(` · เครื่องมือ Admin ${[...g.edit].filter(k => k.startsWith('admin.')).length}`, ` · Admin tools ${[...g.edit].filter(k => k.startsWith('admin.')).length}`) : ''}</span>}
                             </span>}
                     </p>
                   </button>
                 )
               })}
-              {filtered.length === 0 && <p className="text-center text-xs text-gray-400 py-6">ไม่พบผู้ใช้</p>}
+              {filtered.length === 0 && <p className="text-center text-xs text-gray-400 py-6">{L('ไม่พบผู้ใช้', 'No users found')}</p>}
             </div>
             <div className="flex gap-1">
               <input value={newEmail} onChange={e => setNewEmail(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addUser() } }}
-                placeholder="เพิ่มผู้ใช้ด้วยอีเมล..."
+                placeholder={L('เพิ่มผู้ใช้ด้วยอีเมล...', 'Add user by email...')}
                 className="flex-1 px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 min-w-0" />
               <Button size="sm" variant="secondary" onClick={addUser}><Plus size={14} /></Button>
             </div>
@@ -241,7 +242,7 @@ export function PagePermissionsPanel() {
 
           {/* ── ขวา: หน้าของคนที่เลือก จัดกลุ่ม ไม่มีเลื่อนแนวนอน ── */}
           {!cur ? (
-            <p className="text-sm text-gray-400 py-10 text-center">เลือกผู้ใช้ทางซ้าย</p>
+            <p className="text-sm text-gray-400 py-10 text-center">{L('เลือกผู้ใช้ทางซ้าย', 'Select a user on the left')}</p>
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
@@ -251,26 +252,26 @@ export function PagePermissionsPanel() {
                 </div>
                 {!curIsAdmin && (
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                    <button onClick={() => toggleGroup(MANAGED.map(p => p.key), true)} className={smallBtn}>ดูได้ทั้งหมด</button>
+                    <button onClick={() => toggleGroup(MANAGED.map(p => p.key), true)} className={smallBtn}>{L('ดูได้ทั้งหมด', 'View all')}</button>
                     <button onClick={() => toggleGroupEdit(MANAGED.filter(p => p.edit).map(p => p.key), true)} className={smallBtn}
-                      title={`ติ๊กแก้ไขให้ทุกหน้าที่มีช่องนี้ (${EDITABLE} หน้า)`}>
-                      <span className="inline-flex items-center gap-1"><Pencil size={10} /> แก้ได้ทั้งหมด</span>
+                      title={L(`ติ๊กแก้ไขให้ทุกหน้าที่มีช่องนี้ (${EDITABLE} หน้า)`, `Tick edit on every page that has it (${EDITABLE} pages)`)}>
+                      <span className="inline-flex items-center gap-1"><Pencil size={10} /> {L('แก้ได้ทั้งหมด', 'Edit all')}</span>
                     </button>
-                    <button onClick={() => setGrants(selected, emptyGrants())} className={smallBtn}>ล้าง</button>
+                    <button onClick={() => setGrants(selected, emptyGrants())} className={smallBtn}>{L('ล้าง', 'Clear')}</button>
                     <select value={copyFrom} onChange={e => setCopyFrom(e.target.value)}
                       className="text-[11px] px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 max-w-44">
-                      <option value="">คัดลอกสิทธิ์จาก…</option>
+                      <option value="">{L('คัดลอกสิทธิ์จาก…', 'Copy permissions from…')}</option>
                       {users.filter(u => u.email.toLowerCase() !== selected && u.role !== 'Admin').map(u => (
                         <option key={u.email} value={u.email.toLowerCase()}>{u.name}</option>
                       ))}
                     </select>
-                    <button onClick={copyPerms} disabled={!copyFrom} title="คัดลอก"
+                    <button onClick={copyPerms} disabled={!copyFrom} title={L('คัดลอก', 'Copy')}
                       className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:text-primary-600 disabled:opacity-40"><Copy size={13} /></button>
                     <Button size="sm" onClick={() => saveMany([selected])} disabled={saving || !dirty.includes(selected)}>
-                      <Save size={14} /> บันทึกคนนี้
+                      <Save size={14} /> {L('บันทึกคนนี้', 'Save this person')}
                     </Button>
                     {perms.has(selected) && (
-                      <button onClick={() => reset(cur)} title="ล้างสิทธิ์ (กลับเป็นยังไม่กำหนด)"
+                      <button onClick={() => reset(cur)} title={L('ล้างสิทธิ์ (กลับเป็นยังไม่กำหนด)', 'Clear permissions (revert to unassigned)')}
                         className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500"><RotateCcw size={14} /></button>
                     )}
                   </div>
@@ -279,7 +280,7 @@ export function PagePermissionsPanel() {
 
               {curIsAdmin ? (
                 <p className="text-sm text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/20 rounded-lg px-3 py-2">
-                  role Admin เข้าได้และแก้ได้ทุกหน้าเสมอ — ไม่ต้องกำหนด และกำหนดไม่ได้ (กันล็อกตัวเองออก)
+                  {L('role Admin เข้าได้และแก้ได้ทุกหน้าเสมอ — ไม่ต้องกำหนด และกำหนดไม่ได้ (กันล็อกตัวเองออก)', 'role Admin can always view and edit every page — no need to (and cannot) assign (prevents self-lockout)')}
                 </p>
               ) : (
                 GROUPED.map(g => {
@@ -293,18 +294,18 @@ export function PagePermissionsPanel() {
                         <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{GROUP_LABEL[g.group]}</p>
                         <span className="text-[10px] text-gray-400">
                           {on}/{keys.length}
-                          {editKeys.length > 0 && onEdit > 0 && <span className="text-amber-600 dark:text-amber-400"> · แก้ {onEdit}</span>}
+                          {editKeys.length > 0 && onEdit > 0 && <span className="text-amber-600 dark:text-amber-400"> · {L('แก้', 'edit')} {onEdit}</span>}
                         </span>
                         <div className="ml-auto flex items-center gap-2">
                           {editKeys.length > 0 && (
                             <button onClick={() => toggleGroupEdit(editKeys, onEdit < editKeys.length)}
                               className="text-[10px] text-amber-600 hover:underline inline-flex items-center gap-0.5">
-                              <Pencil size={9} /> {onEdit < editKeys.length ? 'แก้ได้ทั้งกลุ่ม' : 'เลิกแก้ทั้งกลุ่ม'}
+                              <Pencil size={9} /> {onEdit < editKeys.length ? L('แก้ได้ทั้งกลุ่ม', 'Edit whole group') : L('เลิกแก้ทั้งกลุ่ม', 'Unedit whole group')}
                             </button>
                           )}
                           <button onClick={() => toggleGroup(keys, on < keys.length)}
                             className="text-[10px] text-primary-600 hover:underline">
-                            {on < keys.length ? 'เลือกทั้งกลุ่ม' : 'ล้างกลุ่ม'}
+                            {on < keys.length ? L('เลือกทั้งกลุ่ม', 'Select group') : L('ล้างกลุ่ม', 'Clear group')}
                           </button>
                         </div>
                       </div>
@@ -326,7 +327,7 @@ export function PagePermissionsPanel() {
                               </label>
                               {/* ช่อง "แก้ไขได้" — เฉพาะหน้าที่มีอะไรให้ปลดล็อก · จางเมื่อยังไม่ให้ดู (ติ๊กแล้วจะติ๊กดูให้เอง) */}
                               {p.edit && (
-                                <label title={`แก้ไขได้: ${p.edit}`}
+                                <label title={L(`แก้ไขได้: ${p.edit}`, `Can edit: ${p.edit}`)}
                                   className={`flex items-center gap-1 px-1 py-0.5 rounded cursor-pointer flex-shrink-0 ${
                                     edit ? 'text-amber-700 dark:text-amber-300' : view ? 'text-gray-400 hover:text-amber-600' : 'text-gray-300 dark:text-gray-600 hover:text-amber-600'}`}>
                                   <input type="checkbox" checked={edit} onChange={() => toggleEdit(p.key)}
@@ -345,18 +346,19 @@ export function PagePermissionsPanel() {
               {/* เครื่องมือในหน้า Admin — เข้าหน้า Admin ได้ ≠ ใช้ได้ทุกเครื่องมือ · ติ๊กให้เป็นรายเครื่องมือ */}
               {!curIsAdmin && curG.view.has('admin') && (
                 <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-900/10 p-3">
-                  <p className="text-xs font-semibold text-gray-700 dark:text-gray-200 mb-0.5">🛠️ เครื่องมือในหน้า Admin</p>
-                  <p className="text-[11px] text-gray-500 mb-2">เข้าหน้า Admin ได้ ไม่ได้แปลว่าใช้ได้ทุกเครื่องมือ — ติ๊กเฉพาะที่ให้ใช้ (ดู + แก้ไขได้)</p>
+                  <p className="text-xs font-semibold text-gray-700 dark:text-gray-200 mb-0.5">{L('🛠️ เครื่องมือในหน้า Admin', '🛠️ Admin page tools')}</p>
+                  <p className="text-[11px] text-gray-500 mb-2">{L('เข้าหน้า Admin ได้ ไม่ได้แปลว่าใช้ได้ทุกเครื่องมือ — ติ๊กเฉพาะที่ให้ใช้ (ดู + แก้ไขได้)', 'Access to the Admin page does not mean every tool — tick only the ones allowed (view + edit)')}</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                     {ADMIN_TOOLS.map(t => {
                       const on = !!t.grant && curG.edit.has(t.grant)
                       return (
-                        <label key={t.key} title={t.grant === null ? 'เฉพาะ role Admin — ใครแก้สิทธิ์ได้ ก็ให้สิทธิ์ตัวเองได้ทุกอย่าง' : t.linkedPage ? `ผูกกับ ✏️ แก้ไขได้ ของหน้า "${t.linkedPage}" (ติ๊กที่นี่ = ติ๊กที่นั่นด้วย)` : `ใช้เครื่องมือ "${t.label}" ได้`}
+                        <label key={t.key} title={t.grant === null ? L('เฉพาะ role Admin — ใครแก้สิทธิ์ได้ ก็ให้สิทธิ์ตัวเองได้ทุกอย่าง', 'role Admin only — whoever can edit permissions can grant themselves anything') : t.linkedPage ? L(`ผูกกับ ✏️ แก้ไขได้ ของหน้า "${t.linkedPage}" (ติ๊กที่นี่ = ติ๊กที่นั่นด้วย)`, `Linked to ✏️ edit on the "${t.linkedPage}" page (ticking here ticks there too)`) : L(`ใช้เครื่องมือ "${t.label}" ได้`, `Can use the "${t.label}" tool`)}
                           className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border text-xs ${t.grant === null ? 'opacity-50 cursor-not-allowed border-gray-200 dark:border-gray-800' : on ? 'cursor-pointer border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800' : 'cursor-pointer border-gray-200 dark:border-gray-800 hover:border-amber-300'}`}>
                           <input type="checkbox" disabled={t.grant === null} checked={on} onChange={() => t.grant && toggleEdit(t.grant)} className="w-3.5 h-3.5 accent-amber-600" />
                           <span className="truncate">{t.icon} {t.label}</span>
                           {t.linkedPage && <span className="ml-auto text-[10px] text-amber-700 dark:text-amber-300 whitespace-nowrap">↔ ✏️ {t.linkedPage}</span>}
-                          {t.grant === null && <span className="ml-auto text-[10px] text-violet-600 whitespace-nowrap">Admin เท่านั้น</span>}
+                          {t.grant === null && <span className="ml-auto text-[10px] text-violet-600 whitespace-nowrap">{L('Admin เท่านั้น', 'Admin only')}</span>
+}
                         </label>
                       )
                     })}

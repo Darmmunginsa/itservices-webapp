@@ -10,6 +10,7 @@ import { Modal } from '../components/common/Modal'
 import { spGet, spCreate, spUpdate, spDelete, spUploadAttachment, spDeleteAttachment, spAttachmentBlobUrl, spWaitForItem } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
 import { useCanEdit } from '../hooks/useCanEdit'
+import { L } from '../i18n/labels'
 import { resizeImageFile } from '../utils/imageFile'
 import { formatDate } from '../utils/dateUtils'
 import {
@@ -65,9 +66,9 @@ function Shot({ jobId, file, caption, onCaption, onRemove }: {
         ? <img src={url} alt={caption} className="w-full max-h-56 object-contain bg-gray-50 dark:bg-gray-800" />
         : <div className="w-full h-32 bg-gray-100 dark:bg-gray-800 animate-pulse" />}
       <div className="flex items-center gap-1 p-1.5">
-        <input value={caption} onChange={e => onCaption(e.target.value)} placeholder="คำบรรยายรูป..."
+        <input value={caption} onChange={e => onCaption(e.target.value)} placeholder={L('คำบรรยายรูป...', 'Image caption...')}
           className="flex-1 min-w-0 text-xs bg-transparent border-b border-transparent focus:border-primary-500 focus:outline-none px-1 py-0.5" />
-        <button onClick={onRemove} title="ลบรูปนี้" className="p-1 text-gray-400 hover:text-red-500 flex-shrink-0">
+        <button onClick={onRemove} title={L('ลบรูปนี้', 'Delete this image')} className="p-1 text-gray-400 hover:text-red-500 flex-shrink-0">
           <Trash2 size={13} />
         </button>
       </div>
@@ -141,12 +142,12 @@ export default function PmReport() {
   // ── เปิดงานขึ้นมาแก้ ──
   async function openEditor(job: JobRow) {
     const row = templates.find(t => t.id === job.TemplateID)
-    if (!row?.Structure) { addToast('error', 'ไม่พบ template ของงานนี้'); return }
+    if (!row?.Structure) { addToast('error', L('ไม่พบ template ของงานนี้', 'Template for this job not found')); return }
     let parsed: PmTemplate
     try {
       parsed = parseTemplate(row.Structure)
     } catch (e) {
-      addToast('error', `template ใช้ไม่ได้: ${(e as Error).message}`)
+      addToast('error', L(`template ใช้ไม่ได้: ${(e as Error).message}`, `Template is invalid: ${(e as Error).message}`))
       return
     }
     // โหลด Data ของงานนี้ตอนเปิด (รายการไม่ได้ดึงมา)
@@ -156,7 +157,7 @@ export default function PmReport() {
         const rows = await spGet<JobRow>(JOB_LIST, `Id eq ${job.id}`, 'Id,Data', undefined, 1)
         raw = rows[0]?.Data ?? ''
       } catch {
-        addToast('error', 'โหลดข้อมูลงานไม่สำเร็จ')
+        addToast('error', L('โหลดข้อมูลงานไม่สำเร็จ', 'Failed to load job data'))
         return
       }
     }
@@ -201,13 +202,13 @@ export default function PmReport() {
       })
       dirty.current = false
       setSaveState('saved')
-      if (explicit) addToast('success', 'บันทึกแล้ว')
+      if (explicit) addToast('success', L('บันทึกแล้ว', 'Saved'))
       setJobs(prev => prev.map(j => j.id === openJob.id
         ? { ...j, Data: JSON.stringify(data), Customer: data.meta.customer, PMDate: data.meta.pm_date }
         : j))
     } catch {
       setSaveState('idle')
-      addToast('error', 'บันทึกไม่สำเร็จ — ลองกดบันทึกอีกครั้ง')
+      addToast('error', L('บันทึกไม่สำเร็จ — ลองกดบันทึกอีกครั้ง', 'Save failed — try saving again'))
     }
   }
 
@@ -231,10 +232,10 @@ export default function PmReport() {
         })
         added += 1
       }
-      if (added) { addToast('success', `เพิ่ม ${added} รูป`); void save(false) }
-      else addToast('error', 'ไม่พบไฟล์รูปในสิ่งที่วางมา')
+      if (added) { addToast('success', L(`เพิ่ม ${added} รูป`, `Added ${added} image(s)`)); void save(false) }
+      else addToast('error', L('ไม่พบไฟล์รูปในสิ่งที่วางมา', 'No image files found in what was pasted'))
     } catch {
-      addToast('error', 'อัปโหลดรูปไม่สำเร็จ')
+      addToast('error', L('อัปโหลดรูปไม่สำเร็จ', 'Image upload failed'))
     } finally { setBusySlot('') }
   }
 
@@ -277,17 +278,17 @@ export default function PmReport() {
       setShowNew(false)
       setNewForm({ title: '', templateId: '' })
       void openEditor(job)
-    } catch { addToast('error', 'สร้างงานไม่สำเร็จ') }
+    } catch { addToast('error', L('สร้างงานไม่สำเร็จ', 'Failed to create job')) }
   }
 
   async function deleteJob(job: JobRow) {
-    if (!window.confirm(`ลบงาน "${job.Title}" และรูปทั้งหมดในงานนี้?`)) return
+    if (!window.confirm(L(`ลบงาน "${job.Title}" และรูปทั้งหมดในงานนี้?`, `Delete job "${job.Title}" and all its images?`))) return
     try {
       await spDelete(JOB_LIST, job.id)
       setJobs(prev => prev.filter(j => j.id !== job.id))
       if (openJob?.id === job.id) closeJob()
-      addToast('success', 'ลบแล้ว')
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+      addToast('success', L('ลบแล้ว', 'Deleted'))
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   // ── ตัวสร้าง/แก้ template ──
@@ -304,7 +305,7 @@ export default function PmReport() {
       setTplJson(row.Structure ?? ''); setTplErr(''); setOpenDev(0)
       setBulk({ dev: -1, text: '' }); setBulkInv('')
       setShowTplMgr(true)
-    } catch (e) { addToast('error', `เปิดไม่ได้: ${(e as Error).message}`) }
+    } catch (e) { addToast('error', L(`เปิดไม่ได้: ${(e as Error).message}`, `Cannot open: ${(e as Error).message}`)) }
   }
 
   function openTplCopy(row: TplRow) {
@@ -312,11 +313,11 @@ export default function PmReport() {
       const t = parseTemplate(row.Structure ?? '')
       // ทำสำเนาเป็น "ของใหม่" — ลูกค้ารายใหม่มักใช้โครงเดิมแล้วแก้ชื่ออุปกรณ์
       setTplEditId(null)
-      setDraft({ ...t, title: `${t.title} (สำเนา)` })
+      setDraft({ ...t, title: L(`${t.title} (สำเนา)`, `${t.title} (copy)`) })
       setTplMode('form'); setTplErr(''); setOpenDev(0)
       setBulk({ dev: -1, text: '' }); setBulkInv('')
       setShowTplMgr(true)
-    } catch (e) { addToast('error', `คัดลอกไม่ได้: ${(e as Error).message}`) }
+    } catch (e) { addToast('error', L(`คัดลอกไม่ได้: ${(e as Error).message}`, `Cannot copy: ${(e as Error).message}`)) }
   }
 
   const dr = (fn: (t: PmTemplate) => PmTemplate) => setDraft(prev => fn(structuredClone(prev)))
@@ -335,27 +336,29 @@ export default function PmReport() {
     try {
       if (tplEditId) {
         await spUpdate(TPL_LIST, tplEditId, { Title: title, Structure: json })
-        addToast('success', 'บันทึก template แล้ว')
+        addToast('success', L('บันทึก template แล้ว', 'Template saved'))
       } else {
         await spCreate(TPL_LIST, { Title: title, Structure: json, IsActive: true })
-        addToast('success', `เพิ่ม template แล้ว (${parsed.devices.length} อุปกรณ์)`)
+        addToast('success', L(`เพิ่ม template แล้ว (${parsed.devices.length} อุปกรณ์)`, `Template added (${parsed.devices.length} devices)`))
       }
       setShowTplMgr(false)
       load()
-    } catch { setTplErr('บันทึกไม่สำเร็จ') }
+    } catch { setTplErr(L('บันทึกไม่สำเร็จ', 'Save failed')) }
   }
 
   async function deleteTemplate(row: TplRow) {
     const used = jobs.filter(j => j.TemplateID === row.id).length
-    const warn = used ? `
+    const warn = used ? L(`
 
-มีงานที่ใช้ template นี้อยู่ ${used} งาน — งานเหล่านั้นจะเปิดไม่ได้` : ''
-    if (!window.confirm(`ลบ template "${row.Title}"?${warn}`)) return
+มีงานที่ใช้ template นี้อยู่ ${used} งาน — งานเหล่านั้นจะเปิดไม่ได้`, `
+
+${used} job(s) use this template — they will no longer open`) : ''
+    if (!window.confirm(L(`ลบ template "${row.Title}"?${warn}`, `Delete template "${row.Title}"?${warn}`))) return
     try {
       await spDelete(TPL_LIST, row.id)
       setTemplates(prev => prev.filter(t => t.id !== row.id))
-      addToast('success', 'ลบแล้ว')
-    } catch { addToast('error', 'ลบไม่สำเร็จ') }
+      addToast('success', L('ลบแล้ว', 'Deleted'))
+    } catch { addToast('error', L('ลบไม่สำเร็จ', 'Delete failed')) }
   }
 
   /** สลับโหมด — ต้องพา draft ไป-กลับให้ตรงกัน ไม่ให้ที่พิมพ์ไว้หาย */
@@ -363,7 +366,7 @@ export default function PmReport() {
     setTplErr('')
     if (to === 'json') { setTplJson(serializeTemplate(draft)); setTplMode('json'); return }
     try { setDraft(parseTemplate(tplJson)); setTplMode('form') }
-    catch (e) { setTplErr(`กลับไปโหมดฟอร์มไม่ได้: ${(e as Error).message}`) }
+    catch (e) { setTplErr(L(`กลับไปโหมดฟอร์มไม่ได้: ${(e as Error).message}`, `Cannot switch back to form mode: ${(e as Error).message}`)) }
   }
 
   /**
@@ -391,7 +394,7 @@ export default function PmReport() {
           img.src = v
         })))
         const failed = pairs.filter(([, v]) => !v).length
-        if (failed) addToast('error', `โหลดรูปไม่สำเร็จ ${failed} ภาพ — จะไม่ขึ้นใน PDF`)
+        if (failed) addToast('error', L(`โหลดรูปไม่สำเร็จ ${failed} ภาพ — จะไม่ขึ้นใน PDF`, `Failed to load ${failed} image(s) — they will not appear in the PDF`))
       }
       // ให้ React วาดรูปลง DOM ก่อน แล้วค่อยเปิด dialog
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -416,37 +419,37 @@ export default function PmReport() {
   if (!openJob || !tpl || !data) {
     return (
       <div>
-        <Header title="รายงาน PM" />
+        <Header title={L('รายงาน PM', 'PM Report')} />
         <div className="p-4 md:p-6 space-y-4">
           {missing ? (
             <div className="text-center py-16 text-gray-400">
               <FileText size={36} className="mx-auto mb-3 opacity-30" />
-              <p className="text-sm">ยังไม่มีลิสต์ <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_ReportTemplates</code> / <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_ReportJobs</code></p>
-              <p className="text-xs mt-1">ดูคอลัมน์ที่ต้องสร้างในเอกสาร PM-Report-Setup.md</p>
+              <p className="text-sm">{L('ยังไม่มีลิสต์', 'Missing lists')} <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_ReportTemplates</code> / <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">PM_ReportJobs</code></p>
+              <p className="text-xs mt-1">{L('ดูคอลัมน์ที่ต้องสร้างในเอกสาร PM-Report-Setup.md', 'See the required columns in PM-Report-Setup.md')}</p>
             </div>
           ) : (<>
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={() => setShowNew(true)} disabled={templates.length === 0}>
-                <Plus size={15} /> เริ่มรายงานใหม่
+                <Plus size={15} /> {L('เริ่มรายงานใหม่', 'New report')}
               </Button>
               {canManageTpl && (
                 <Button variant="secondary" onClick={openTplNew}>
-                  <Settings2 size={15} /> สร้าง Template
+                  <Settings2 size={15} /> {L('สร้าง Template', 'Create Template')}
                 </Button>
               )}
               <p className="text-xs text-gray-400">
                 {templates.length === 0
-                  ? 'ยังไม่มี template — กด "สร้าง Template" เพื่อร่างโครงรายงาน'
-                  : `${templates.length} template · ${jobs.length} งาน`}
+                  ? L('ยังไม่มี template — กด "สร้าง Template" เพื่อร่างโครงรายงาน', 'No templates yet — click "Create Template" to draft a report structure')
+                  : L(`${templates.length} template · ${jobs.length} งาน`, `${templates.length} template(s) · ${jobs.length} job(s)`)}
               </p>
             </div>
 
             {loading ? (
-              <p className="text-center text-sm text-gray-400 py-12">กำลังโหลด...</p>
+              <p className="text-center text-sm text-gray-400 py-12">{L('กำลังโหลด...', 'Loading...')}</p>
             ) : jobs.length === 0 ? (
               <div className="text-center py-16 text-gray-400">
                 <FileText size={32} className="mx-auto mb-3 opacity-30" />
-                <p className="text-sm">ยังไม่มีรายงาน</p>
+                <p className="text-sm">{L('ยังไม่มีรายงาน', 'No reports yet')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -456,20 +459,20 @@ export default function PmReport() {
                       <button onClick={() => void openEditor(j)} className="flex-1 min-w-0 text-left">
                         <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{j.Title}</p>
                         <p className="text-xs text-gray-400 truncate">
-                          {j.Customer || 'ยังไม่ระบุลูกค้า'}{j.PMDate ? ` · ${j.PMDate}` : ''}
+                          {j.Customer || L('ยังไม่ระบุลูกค้า', 'No customer yet')}{j.PMDate ? ` · ${j.PMDate}` : ''}
                         </p>
                         <p className="text-[11px] text-gray-400 mt-1">
                           {templates.find(t => t.id === j.TemplateID)?.Title ?? `template #${j.TemplateID}`}
-                          {j.Modified ? ` · แก้ล่าสุด ${formatDate(j.Modified)}` : ''}
+                          {j.Modified ? L(` · แก้ล่าสุด ${formatDate(j.Modified)}`, ` · edited ${formatDate(j.Modified)}`) : ''}
                         </p>
                       </button>
-                      <button onClick={() => deleteJob(j)} title="ลบงาน"
+                      <button onClick={() => deleteJob(j)} title={L('ลบงาน', 'Delete job')}
                         className="p-1 rounded text-gray-300 hover:text-red-500 flex-shrink-0">
                         <Trash2 size={13} />
                       </button>
                     </div>
                     <Button size="sm" variant="secondary" className="w-full justify-center mt-2" onClick={() => void openEditor(j)}>
-                      เปิดทำงาน <ChevronRight size={13} />
+                      {L('เปิดทำงาน', 'Open')} <ChevronRight size={13} />
                     </Button>
                   </Card>
                 ))}
@@ -487,20 +490,20 @@ export default function PmReport() {
                 let info: string
                 try {
                   const p = parseTemplate(t.Structure ?? '')
-                  info = `${p.devices.length} อุปกรณ์ · ${p.devices.reduce((n, d) => n + d.tasks.length, 0)} รายการตรวจ`
-                } catch { info = '⚠ โครงมีปัญหา' }
+                  info = L(`${p.devices.length} อุปกรณ์ · ${p.devices.reduce((n, d) => n + d.tasks.length, 0)} รายการตรวจ`, `${p.devices.length} devices · ${p.devices.reduce((n, d) => n + d.tasks.length, 0)} check items`)
+                } catch { info = L('⚠ โครงมีปัญหา', '⚠ Invalid structure') }
                 const used = jobs.filter(j => j.TemplateID === t.id).length
                 return (
                   <div key={t.id} className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-gray-800 dark:text-gray-200 truncate">{t.Title}</p>
-                      <p className="text-[11px] text-gray-400">{info}{used ? ` · ใช้อยู่ ${used} งาน` : ''}</p>
+                      <p className="text-[11px] text-gray-400">{info}{used ? L(` · ใช้อยู่ ${used} งาน`, ` · used by ${used} job(s)`) : ''}</p>
                     </div>
-                    <button onClick={() => openTplEdit(t)} title="แก้ไข"
+                    <button onClick={() => openTplEdit(t)} title={L('แก้ไข', 'Edit')}
                       className="p-1 rounded text-gray-400 hover:text-primary-600"><Pencil size={13} /></button>
-                    <button onClick={() => openTplCopy(t)} title="ทำสำเนา (สำหรับลูกค้ารายใหม่)"
+                    <button onClick={() => openTplCopy(t)} title={L('ทำสำเนา (สำหรับลูกค้ารายใหม่)', 'Duplicate (for a new customer)')}
                       className="p-1 rounded text-gray-400 hover:text-primary-600"><Copy size={13} /></button>
-                    <button onClick={() => deleteTemplate(t)} title="ลบ"
+                    <button onClick={() => deleteTemplate(t)} title={L('ลบ', 'Delete')}
                       className="p-1 rounded text-gray-400 hover:text-red-500"><Trash2 size={13} /></button>
                   </div>
                 )
@@ -510,33 +513,33 @@ export default function PmReport() {
         )}
 
         {/* งานใหม่ */}
-        <Modal open={showNew} onClose={() => setShowNew(false)} title="เริ่มรายงานใหม่" size="md">
+        <Modal open={showNew} onClose={() => setShowNew(false)} title={L('เริ่มรายงานใหม่', 'New report')} size="md">
           <form onSubmit={createJob} className="space-y-3">
             <div>
-              <label className={labelCx}>ชื่องาน *</label>
+              <label className={labelCx}>{L('ชื่องาน *', 'Job name *')}</label>
               <input required value={newForm.title} onChange={e => setNewForm(f => ({ ...f, title: e.target.value }))}
-                className={inputCx} placeholder="เช่น PM ไตรมาส 3/2026 — บริษัท ก" />
+                className={inputCx} placeholder={L('เช่น PM ไตรมาส 3/2026 — บริษัท ก', 'e.g. PM Q3/2026 — Company A')} />
             </div>
             <div>
               <label className={labelCx}>Template *</label>
               <select required value={newForm.templateId} onChange={e => setNewForm(f => ({ ...f, templateId: e.target.value }))} className={inputCx}>
-                <option value="">-- เลือก template --</option>
+                <option value="">{L('-- เลือก template --', '-- Select template --')}</option>
                 {templates.filter(t => t.IsActive !== false).map(t => <option key={t.id} value={String(t.id)}>{t.Title}</option>)}
               </select>
             </div>
-            <Button type="submit" className="w-full justify-center">สร้างและเริ่มทำงาน</Button>
+            <Button type="submit" className="w-full justify-center">{L('สร้างและเริ่มทำงาน', 'Create and start')}</Button>
           </form>
         </Modal>
 
         {/* ══════ ตัวสร้าง / แก้ template ══════ */}
         <Modal open={showTplMgr} onClose={() => setShowTplMgr(false)}
-          title={tplEditId ? 'แก้ไข Template' : 'สร้าง Template'} size="xl">
+          title={tplEditId ? L('แก้ไข Template', 'Edit Template') : L('สร้าง Template', 'Create Template')} size="xl">
           <form onSubmit={saveTemplate} className="space-y-3">
             <div className="flex items-center gap-2">
               <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 text-xs">
                 <button type="button" onClick={() => switchMode('form')}
                   className={`px-3 py-1.5 font-medium ${tplMode === 'form' ? 'bg-primary-600 text-white' : 'text-gray-500'}`}>
-                  กรอกฟอร์ม
+                  {L('กรอกฟอร์ม', 'Form')}
                 </button>
                 <button type="button" onClick={() => switchMode('json')}
                   className={`px-3 py-1.5 font-medium inline-flex items-center gap-1 ${tplMode === 'json' ? 'bg-primary-600 text-white' : 'text-gray-500'}`}>
@@ -544,7 +547,7 @@ export default function PmReport() {
                 </button>
               </div>
               <p className="text-[11px] text-gray-400">
-                {tplMode === 'form' ? 'กรอกทีละช่อง ไม่ต้องเขียน JSON' : 'วางไฟล์ config เดิมได้ตรง ๆ'}
+                {tplMode === 'form' ? L('กรอกทีละช่อง ไม่ต้องเขียน JSON', 'Fill in field by field, no JSON needed') : L('วางไฟล์ config เดิมได้ตรง ๆ', 'Paste an existing config file directly')}
               </p>
             </div>
 
@@ -553,23 +556,23 @@ export default function PmReport() {
                 rows={16} className={inputCx + ' font-mono text-[12px]'} placeholder={'{ "devices": [ ... ] }'} />
             ) : (<>
               <div>
-                <label className={labelCx}>ชื่อรายงาน / Template *</label>
+                <label className={labelCx}>{L('ชื่อรายงาน / Template *', 'Report / Template name *')}</label>
                 <input required value={draft.title} onChange={e => dr(t => { t.title = e.target.value; return t })}
-                  className={inputCx} placeholder="เช่น Preventive Maintenance — บริษัท ก" />
+                  className={inputCx} placeholder={L('เช่น Preventive Maintenance — บริษัท ก', 'e.g. Preventive Maintenance — Company A')} />
               </div>
 
               {/* ── อุปกรณ์ + รายการตรวจ ── */}
               <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-2.5">
                 <div className="flex items-center gap-2 mb-2">
-                  <p className="text-xs font-semibold">อุปกรณ์ ({draft.devices.length})</p>
+                  <p className="text-xs font-semibold">{L('อุปกรณ์', 'Devices')} ({draft.devices.length})</p>
                   <Button type="button" size="sm" variant="secondary" className="ml-auto"
                     onClick={() => dr(t => { t.devices.push({ key: newDeviceKey(t.devices), name: '', tasks: [] }); return t })}>
-                    <Plus size={13} /> เพิ่มอุปกรณ์
+                    <Plus size={13} /> {L('เพิ่มอุปกรณ์', 'Add device')}
                   </Button>
                 </div>
 
                 {draft.devices.length === 0 && (
-                  <p className="text-xs text-gray-400 py-3 text-center">ยังไม่มีอุปกรณ์ — กด "เพิ่มอุปกรณ์"</p>
+                  <p className="text-xs text-gray-400 py-3 text-center">{L('ยังไม่มีอุปกรณ์ — กด "เพิ่มอุปกรณ์"', 'No devices yet — click "Add device"')}</p>
                 )}
 
                 <div className="space-y-2 max-h-[46vh] overflow-y-auto pr-1">
@@ -581,16 +584,16 @@ export default function PmReport() {
                           <ChevronRight size={13} className={`transition-transform ${openDev === di ? 'rotate-90' : ''}`} />
                         </button>
                         <input value={d.name} onChange={e => dr(t => { t.devices[di].name = e.target.value; return t })}
-                          placeholder={`ชื่ออุปกรณ์ ${di + 1} — เช่น HPE DL380 Gen10 (SGH123W04V)`}
+                          placeholder={L(`ชื่ออุปกรณ์ ${di + 1} — เช่น HPE DL380 Gen10 (SGH123W04V)`, `Device name ${di + 1} — e.g. HPE DL380 Gen10 (SGH123W04V)`)}
                           className="flex-1 min-w-0 text-sm bg-transparent border-b border-transparent focus:border-primary-500 focus:outline-none px-1 py-0.5" />
-                        <span className="text-[10px] text-gray-400 flex-shrink-0">{d.tasks.length} รายการ</span>
+                        <span className="text-[10px] text-gray-400 flex-shrink-0">{L(`${d.tasks.length} รายการ`, `${d.tasks.length} items`)}</span>
                         <button type="button" onClick={() => dr(t => { t.devices = moveItem(t.devices, di, -1); return t })}
-                          title="ขึ้น" className="p-0.5 text-gray-300 hover:text-primary-600"><ChevronUp size={13} /></button>
+                          title={L('ขึ้น', 'Move up')} className="p-0.5 text-gray-300 hover:text-primary-600"><ChevronUp size={13} /></button>
                         <button type="button" onClick={() => dr(t => { t.devices = moveItem(t.devices, di, 1); return t })}
-                          title="ลง" className="p-0.5 text-gray-300 hover:text-primary-600"><ChevronDown size={13} /></button>
+                          title={L('ลง', 'Move down')} className="p-0.5 text-gray-300 hover:text-primary-600"><ChevronDown size={13} /></button>
                         <button type="button"
-                          onClick={() => { if (window.confirm(`ลบอุปกรณ์ "${d.name || di + 1}" และรายการตรวจทั้งหมด?`)) dr(t => { t.devices.splice(di, 1); return t }) }}
-                          title="ลบอุปกรณ์" className="p-0.5 text-gray-300 hover:text-red-500"><Trash2 size={13} /></button>
+                          onClick={() => { if (window.confirm(L(`ลบอุปกรณ์ "${d.name || di + 1}" และรายการตรวจทั้งหมด?`, `Delete device "${d.name || di + 1}" and all its check items?`))) dr(t => { t.devices.splice(di, 1); return t }) }}
+                          title={L('ลบอุปกรณ์', 'Delete device')} className="p-0.5 text-gray-300 hover:text-red-500"><Trash2 size={13} /></button>
                       </div>
 
                       {openDev === di && (
@@ -600,7 +603,7 @@ export default function PmReport() {
                               <span className="text-[10px] text-gray-400 w-6 text-right">{task.no}</span>
                               <input value={task.name}
                                 onChange={e => dr(t => { t.devices[di].tasks[ti].name = e.target.value; return t })}
-                                placeholder={`รายการตรวจที่ ${ti + 1}`}
+                                placeholder={L(`รายการตรวจที่ ${ti + 1}`, `Check item ${ti + 1}`)}
                                 className="flex-1 min-w-0 text-xs bg-transparent border-b border-gray-100 dark:border-gray-800 focus:border-primary-500 focus:outline-none px-1 py-0.5" />
                               <button type="button" onClick={() => dr(t => { t.devices[di].tasks = renumberTasks(moveItem(t.devices[di].tasks, ti, -1)); return t })}
                                 className="p-0.5 text-gray-300 hover:text-primary-600"><ChevronUp size={12} /></button>
@@ -615,17 +618,17 @@ export default function PmReport() {
                             <button type="button"
                               onClick={() => dr(t => { t.devices[di].tasks.push({ no: nextTaskNo(t.devices[di].tasks), name: '' }); return t })}
                               className="text-[11px] text-primary-600 hover:underline inline-flex items-center gap-1">
-                              <Plus size={11} /> เพิ่มรายการตรวจ
+                              <Plus size={11} /> {L('เพิ่มรายการตรวจ', 'Add check item')}
                             </button>
                             <button type="button" onClick={() => setBulk({ dev: bulk.dev === di ? -1 : di, text: '' })}
                               className="text-[11px] text-gray-500 hover:text-primary-600 inline-flex items-center gap-1">
-                              <ListPlus size={11} /> วางหลายรายการ
+                              <ListPlus size={11} /> {L('วางหลายรายการ', 'Paste multiple')}
                             </button>
                             {di > 0 && (
                               <button type="button"
                                 onClick={() => dr(t => { t.devices[di].tasks = t.devices[di - 1].tasks.map(x => ({ ...x })); return t })}
                                 className="text-[11px] text-gray-500 hover:text-primary-600">
-                                คัดลอกรายการจากอุปกรณ์ก่อนหน้า
+                                {L('คัดลอกรายการจากอุปกรณ์ก่อนหน้า', 'Copy items from previous device')}
                               </button>
                             )}
                           </div>
@@ -634,7 +637,7 @@ export default function PmReport() {
                             <div className="pt-1">
                               <textarea value={bulk.text} onChange={e => setBulk({ dev: di, text: e.target.value })}
                                 rows={4} className={inputCx + ' text-xs'}
-                                placeholder={['วางรายการตรวจ บรรทัดละ 1 รายการ', 'Checking event logs', 'Checking LED/LCD displays'].join(NLC)} />
+                                placeholder={[L('วางรายการตรวจ บรรทัดละ 1 รายการ', 'Paste check items, one per line'), 'Checking event logs', 'Checking LED/LCD displays'].join(NLC)} />
                               <div className="flex gap-2 mt-1">
                                 <Button type="button" size="sm"
                                   onClick={() => {
@@ -643,9 +646,9 @@ export default function PmReport() {
                                     dr(t => { t.devices[di].tasks = renumberTasks([...t.devices[di].tasks, ...add]); return t })
                                     setBulk({ dev: -1, text: '' })
                                   }}>
-                                  เพิ่ม {parseTaskLines(bulk.text).length} รายการ
+                                  {L(`เพิ่ม ${parseTaskLines(bulk.text).length} รายการ`, `Add ${parseTaskLines(bulk.text).length} items`)}
                                 </Button>
-                                <Button type="button" size="sm" variant="ghost" onClick={() => setBulk({ dev: -1, text: '' })}>ยกเลิก</Button>
+                                <Button type="button" size="sm" variant="ghost" onClick={() => setBulk({ dev: -1, text: '' })}>{L('ยกเลิก', 'Cancel')}</Button>
                               </div>
                             </div>
                           )}
@@ -659,11 +662,11 @@ export default function PmReport() {
               {/* ── Inventory ── */}
               <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-2.5">
                 <div className="flex items-center gap-2 mb-2">
-                  <p className="text-xs font-semibold">ตาราง Inventory ({draft.inventory.length})</p>
-                  <span className="text-[11px] text-gray-400">ไม่ใส่ก็ได้</span>
+                  <p className="text-xs font-semibold">{L('ตาราง Inventory', 'Inventory table')} ({draft.inventory.length})</p>
+                  <span className="text-[11px] text-gray-400">{L('ไม่ใส่ก็ได้', 'Optional')}</span>
                   <Button type="button" size="sm" variant="secondary" className="ml-auto"
                     onClick={() => dr(t => { t.inventory.push({ no: String(t.inventory.length + 1).padStart(2, '0'), serial: '', role: '' }); return t })}>
-                    <Plus size={13} /> เพิ่มแถว
+                    <Plus size={13} /> {L('เพิ่มแถว', 'Add row')}
                   </Button>
                 </div>
                 <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
@@ -673,7 +676,7 @@ export default function PmReport() {
                       <input value={r.serial} onChange={e => dr(t => { t.inventory[ri].serial = e.target.value; return t })}
                         placeholder="Serial" className="w-32 text-xs bg-transparent border-b border-gray-100 dark:border-gray-800 focus:border-primary-500 focus:outline-none px-1 py-0.5" />
                       <input value={r.role} onChange={e => dr(t => { t.inventory[ri].role = e.target.value; return t })}
-                        placeholder="Role / รุ่น" className="flex-1 min-w-0 text-xs bg-transparent border-b border-gray-100 dark:border-gray-800 focus:border-primary-500 focus:outline-none px-1 py-0.5" />
+                        placeholder={L('Role / รุ่น', 'Role / model')} className="flex-1 min-w-0 text-xs bg-transparent border-b border-gray-100 dark:border-gray-800 focus:border-primary-500 focus:outline-none px-1 py-0.5" />
                       <button type="button" onClick={() => dr(t => {
                         t.inventory.splice(ri, 1)
                         t.inventory = t.inventory.map((x, i) => ({ ...x, no: String(i + 1).padStart(2, '0') }))
@@ -683,7 +686,7 @@ export default function PmReport() {
                   ))}
                 </div>
                 <details className="mt-1">
-                  <summary className="text-[11px] text-gray-500 cursor-pointer hover:text-primary-600">วางหลายแถว (serial, role)</summary>
+                  <summary className="text-[11px] text-gray-500 cursor-pointer hover:text-primary-600">{L('วางหลายแถว (serial, role)', 'Paste multiple rows (serial, role)')}</summary>
                   <textarea value={bulkInv} onChange={e => setBulkInv(e.target.value)} rows={3}
                     className={inputCx + ' text-xs mt-1'}
                     placeholder={['SGH123W04V, HPE DL380 Gen10 (VMware ESX)', 'EZL1913S05R, HPE SN3600B (SAN Switch)'].join(NLC)} />
@@ -694,7 +697,7 @@ export default function PmReport() {
                       dr(t => { t.inventory = [...t.inventory, ...add]; return t })
                       setBulkInv('')
                     }}>
-                    เพิ่ม {parseInventoryLines(bulkInv).length} แถว
+                    {L(`เพิ่ม ${parseInventoryLines(bulkInv).length} แถว`, `Add ${parseInventoryLines(bulkInv).length} rows`)}
                   </Button>
                 </details>
               </div>
@@ -705,7 +708,7 @@ export default function PmReport() {
                   <p className="text-xs font-semibold">Version History ({draft.versionHistory.length})</p>
                   <Button type="button" size="sm" variant="secondary" className="ml-auto"
                     onClick={() => dr(t => { t.versionHistory.push({ version: '', date: '', change: '', author: '' }); return t })}>
-                    <Plus size={13} /> เพิ่มแถว
+                    <Plus size={13} /> {L('เพิ่มแถว', 'Add row')}
                   </Button>
                 </div>
                 <div className="space-y-1">
@@ -727,22 +730,22 @@ export default function PmReport() {
 
             {tplMode === 'form' && draft.devices.length > 0 && (
               <p className="text-xs text-emerald-600">
-                ✓ {draft.devices.length} อุปกรณ์ · {draft.devices.reduce((n, d) => n + d.tasks.length, 0)} รายการตรวจ · inventory {draft.inventory.length} แถว
+                ✓ {L(`${draft.devices.length} อุปกรณ์ · ${draft.devices.reduce((n, d) => n + d.tasks.length, 0)} รายการตรวจ · inventory ${draft.inventory.length} แถว`, `${draft.devices.length} devices · ${draft.devices.reduce((n, d) => n + d.tasks.length, 0)} check items · inventory ${draft.inventory.length} rows`)}
               </p>
             )}
             {tplEditId && (
               <p className="text-[11px] text-amber-600">
-                ⚠ ลบหรือสลับลำดับรายการตรวจของ template ที่มีงานทำอยู่แล้ว จะทำให้รูปและผลของงานเก่าหาที่อยู่ไม่เจอ —
-                ถ้าจะรื้อโครงใหญ่ ให้กด "ทำสำเนา" แล้วแก้ในสำเนาแทน
+                ⚠ {L('ลบหรือสลับลำดับรายการตรวจของ template ที่มีงานทำอยู่แล้ว จะทำให้รูปและผลของงานเก่าหาที่อยู่ไม่เจอ — ถ้าจะรื้อโครงใหญ่ ให้กด "ทำสำเนา" แล้วแก้ในสำเนาแทน',
+                  'Deleting or reordering check items of a template already in use will orphan images and results of existing jobs — for major restructuring, click "Duplicate" and edit the copy instead')}
               </p>
             )}
 
             <div className="flex gap-2">
               <Button type="submit" className="flex-1 justify-center"
                 disabled={tplMode === 'form' && draft.devices.length === 0}>
-                {tplEditId ? 'บันทึกการแก้ไข' : 'สร้าง Template'}
+                {tplEditId ? L('บันทึกการแก้ไข', 'Save changes') : L('สร้าง Template', 'Create Template')}
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setShowTplMgr(false)}>ยกเลิก</Button>
+              <Button type="button" variant="ghost" onClick={() => setShowTplMgr(false)}>{L('ยกเลิก', 'Cancel')}</Button>
             </div>
           </form>
         </Modal>
@@ -760,21 +763,21 @@ export default function PmReport() {
       {/* ── แถบเครื่องมือ ── */}
       <div className="no-print p-4 md:p-6 pb-0 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="ghost" onClick={closeJob}>
-          ← กลับรายการ
+          ← {L('กลับรายการ', 'Back to list')}
         </Button>
         <Button size="sm" onClick={() => save(true)} disabled={saveState === 'saving'}>
-          {saveState === 'saving' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} บันทึก
+          {saveState === 'saving' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {L('บันทึก', 'Save')}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => void exportPdf()} disabled={preparing}>
           {preparing ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
-          {preparing ? 'กำลังเตรียมรูป...' : 'พิมพ์ / บันทึก PDF'}
+          {preparing ? L('กำลังเตรียมรูป...', 'Preparing images...') : L('พิมพ์ / บันทึก PDF', 'Print / save PDF')}
         </Button>
         <span className="text-[11px] text-gray-400">
-          {saveState === 'saving' ? 'กำลังบันทึก...' : saveState === 'saved' ? 'บันทึกแล้ว' : dirty.current ? 'ยังไม่บันทึก' : ''}
+          {saveState === 'saving' ? L('กำลังบันทึก...', 'Saving...') : saveState === 'saved' ? L('บันทึกแล้ว', 'Saved') : dirty.current ? L('ยังไม่บันทึก', 'Unsaved') : ''}
         </span>
         {prog && (
           <span className="ml-auto text-[11px] text-gray-500">
-            ติ๊กผล {prog.answered}/{prog.tasks} · รูป {prog.shots}
+            {L(`ติ๊กผล ${prog.answered}/${prog.tasks} · รูป ${prog.shots}`, `Checked ${prog.answered}/${prog.tasks} · images ${prog.shots}`)}
           </span>
         )}
       </div>
@@ -785,12 +788,12 @@ export default function PmReport() {
           <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-900/40 rounded-xl p-3">
             <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
             <div className="text-[11px] text-amber-800 dark:text-amber-300 space-y-0.5">
-              <p className="font-semibold">ยังไม่ครบ (พิมพ์ได้ แต่เช็คก่อน)</p>
-              {prog.metaMissing.length > 0 && <p>• หัวรายงานยังว่าง: {prog.metaMissing.join(', ')}</p>}
-              {prog.answered < prog.tasks && <p>• ยังไม่ติ๊กผล {prog.tasks - prog.answered} รายการ</p>}
-              {prog.devicesNoShot.length > 0 && <p>• ยังไม่มีรูป: {prog.devicesNoShot.join(' · ')}</p>}
-              {prog.invBlank > 0 && <p>• ตาราง Inventory ยังไม่เลือกสถานะ {prog.invBlank} แถว</p>}
-              {prog.devicesNoRec.length > 0 && <p>• ยังไม่เขียนข้อเสนอแนะ: {prog.devicesNoRec.length} อุปกรณ์</p>}
+              <p className="font-semibold">{L('ยังไม่ครบ (พิมพ์ได้ แต่เช็คก่อน)', 'Incomplete (you can print, but check first)')}</p>
+              {prog.metaMissing.length > 0 && <p>• {L('หัวรายงานยังว่าง:', 'Empty header fields:')} {prog.metaMissing.join(', ')}</p>}
+              {prog.answered < prog.tasks && <p>• {L(`ยังไม่ติ๊กผล ${prog.tasks - prog.answered} รายการ`, `${prog.tasks - prog.answered} items not checked`)}</p>}
+              {prog.devicesNoShot.length > 0 && <p>• {L('ยังไม่มีรูป:', 'No images:')} {prog.devicesNoShot.join(' · ')}</p>}
+              {prog.invBlank > 0 && <p>• {L(`ตาราง Inventory ยังไม่เลือกสถานะ ${prog.invBlank} แถว`, `Inventory: ${prog.invBlank} rows without status`)}</p>}
+              {prog.devicesNoRec.length > 0 && <p>• {L(`ยังไม่เขียนข้อเสนอแนะ: ${prog.devicesNoRec.length} อุปกรณ์`, `No recommendations: ${prog.devicesNoRec.length} devices`)}</p>}
             </div>
           </div>
         </div>
@@ -799,9 +802,9 @@ export default function PmReport() {
       <div className="no-print p-4 md:p-6 space-y-4">
         {/* ── หัวรายงาน ── */}
         <Card>
-          <h3 className="text-sm font-semibold mb-3">ข้อมูลรายงาน</h3>
+          <h3 className="text-sm font-semibold mb-3">{L('ข้อมูลรายงาน', 'Report details')}</h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-            {([['customer', 'ลูกค้า'], ['site', 'สถานที่'], ['pm_date', 'วันที่ PM'], ['engineer', 'วิศวกร'], ['so_number', 'เลข SO']] as const).map(([k, label]) => (
+            {([['customer', L('ลูกค้า', 'Customer')], ['site', L('สถานที่', 'Site')], ['pm_date', L('วันที่ PM', 'PM date')], ['engineer', L('วิศวกร', 'Engineer')], ['so_number', L('เลข SO', 'SO number')]] as const).map(([k, label]) => (
               <div key={k}>
                 <label className={labelCx}>{label}</label>
                 <input value={data.meta[k]} onChange={e => patch(d => { d.meta[k] = e.target.value; return d })} className={inputCx} />
@@ -813,7 +816,7 @@ export default function PmReport() {
         {/* ── Inventory ── */}
         {tpl.inventory.length > 0 && (
           <Card>
-            <h3 className="text-sm font-semibold mb-3">สถานะอุปกรณ์ (Inventory)</h3>
+            <h3 className="text-sm font-semibold mb-3">{L('สถานะอุปกรณ์ (Inventory)', 'Device status (Inventory)')}</h3>
             <div className="space-y-1.5">
               {tpl.inventory.map(r => (
                 <div key={r.serial + r.no} className="flex flex-wrap items-center gap-2 text-xs">
@@ -843,7 +846,7 @@ export default function PmReport() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
           {/* รายชื่ออุปกรณ์ */}
           <Card className="!p-2 lg:sticky lg:top-4">
-            <p className="text-[11px] uppercase tracking-wide text-gray-400 px-2 py-1">อุปกรณ์ ({tpl.devices.length})</p>
+            <p className="text-[11px] uppercase tracking-wide text-gray-400 px-2 py-1">{L('อุปกรณ์', 'Devices')} ({tpl.devices.length})</p>
             <div className="max-h-[60vh] overflow-y-auto space-y-0.5">
               {tpl.devices.map((d, i) => {
                 const shots = d.tasks.reduce((n, t) => n + (data.shots[slotKey(d.key, t.no)] ?? []).length, 0)
@@ -857,7 +860,7 @@ export default function PmReport() {
                       <span className="truncate flex-1">{d.name}</span>
                     </span>
                     <span className="text-[10px] text-gray-400 pl-4">
-                      ติ๊ก {done}/{d.tasks.length} · รูป {shots}
+                      {L(`ติ๊ก ${done}/${d.tasks.length} · รูป ${shots}`, `Checked ${done}/${d.tasks.length} · images ${shots}`)}
                     </span>
                   </button>
                 )
@@ -870,7 +873,7 @@ export default function PmReport() {
             <Card>
               <p className="text-sm font-semibold mb-1">{dev.name}</p>
               <p className="text-[11px] text-gray-400 mb-3">
-                กดที่กรอบรูปเพื่อเลือกช่อง (กรอบเป็นสีน้ำเงิน) แล้วกด <b>Ctrl+V</b> วางภาพที่แคปมา · ลากไฟล์มาวางก็ได้
+                {L('กดที่กรอบรูปเพื่อเลือกช่อง (กรอบเป็นสีน้ำเงิน) แล้วกด', 'Click an image box to select it (it turns blue), then press')} <b>Ctrl+V</b> {L('วางภาพที่แคปมา · ลากไฟล์มาวางก็ได้', 'to paste a screenshot · drag and drop files also works')}
               </p>
 
               <div className="space-y-3">
@@ -903,10 +906,10 @@ export default function PmReport() {
                           isArmed ? 'border-primary-500 bg-primary-50/50 dark:bg-primary-900/10' : 'border-gray-200 dark:border-gray-700'}`}>
                         <div className="flex items-center gap-2 text-[11px] text-gray-400 px-1">
                           <ClipboardPaste size={12} />
-                          {busySlot === k ? 'กำลังอัปโหลด...' : isArmed ? 'พร้อมรับ — กด Ctrl+V เดี๋ยวนี้' : `กดเพื่อเลือกช่องนี้ (${shots.length} รูป)`}
+                          {busySlot === k ? L('กำลังอัปโหลด...', 'Uploading...') : isArmed ? L('พร้อมรับ — กด Ctrl+V เดี๋ยวนี้', 'Ready — press Ctrl+V now') : L(`กดเพื่อเลือกช่องนี้ (${shots.length} รูป)`, `Click to select this slot (${shots.length} images)`)}
                           <button onClick={e => { e.stopPropagation(); setArmed(k); fileRef.current?.click() }}
                             className="ml-auto inline-flex items-center gap-1 text-primary-600 hover:underline">
-                            <Upload size={11} /> เลือกไฟล์
+                            <Upload size={11} /> {L('เลือกไฟล์', 'Choose file')}
                           </button>
                         </div>
                         {shots.length > 0 && (
@@ -932,7 +935,7 @@ export default function PmReport() {
               <label className={labelCx}>Recommendations and Action plans — {dev.name}</label>
               <textarea value={data.recommendations[dev.key] ?? ''}
                 onChange={e => patch(d => { d.recommendations[dev.key] = e.target.value; return d })}
-                rows={4} className={inputCx} placeholder="ขึ้นบรรทัดใหม่ = 1 bullet" />
+                rows={4} className={inputCx} placeholder={L('ขึ้นบรรทัดใหม่ = 1 bullet', 'New line = 1 bullet')} />
             </Card>
           </div>
         </div>
@@ -950,7 +953,7 @@ export default function PmReport() {
           <p style={{ fontSize: 12, color: '#555', marginTop: 4 }}>{data.meta.site}</p>
           <table style={{ margin: '1.5cm auto 0', fontSize: 11, borderCollapse: 'collapse' }}>
             <tbody>
-              {([['วันที่ PM', data.meta.pm_date], ['วิศวกร', data.meta.engineer], ['เลข SO', data.meta.so_number]] as const)
+              {([[L('วันที่ PM', 'PM date'), data.meta.pm_date], [L('วิศวกร', 'Engineer'), data.meta.engineer], [L('เลข SO', 'SO number'), data.meta.so_number]] as const)
                 .filter(([, v]) => v).map(([k, v]) => (
                 <tr key={k}>
                   <td style={{ padding: '3px 12px', color: '#555', textAlign: 'right' }}>{k}</td>

@@ -3,6 +3,7 @@ import { Map as MapIcon, Save, RotateCcw, Undo2, AlertTriangle, Info, Eraser, Tr
 import { Card } from '../common/Card'
 import { Button } from '../common/Button'
 import { useAppStore } from '../../store/useAppStore'
+import { L } from '../../i18n/labels'
 import { getOfficeMapRows, saveOfficeMap, resetOfficeMap, getOfficeProps, saveOfficeProps, resetOfficeProps } from '../../services/office'
 import { DEFAULT_MAP, TILE_PALETTE, PLANT_TILES, isFurnitureTile, setTile, resizeMap, blankMap, validateMap, parseMap, spawnPoint, type MapIssue } from '../../utils/officeMap'
 import { PROPS, propDef, propBlocked, canPlaceProp, propAt, parseProps, serializeProp, DEFAULT_PROPS, type Prop } from '../../utils/officeProps'
@@ -21,6 +22,10 @@ const TABS: { key: Tab; icon: string }[] = [
   { key: 'พื้นและห้อง', icon: '🧱' }, { key: 'ต้นไม้', icon: '🌳' }, { key: 'สวน', icon: '🌷' },
   { key: 'สันทนาการ', icon: '🏓' }, { key: 'ครัว/คาเฟ่', icon: '☕' }, { key: 'สำนักงาน', icon: '🖨️' },
 ]
+const tabText = (t: Tab): string => ({
+  'พื้นและห้อง': L('พื้นและห้อง', 'Floors & rooms'), 'ต้นไม้': L('ต้นไม้', 'Plants'), 'สวน': L('สวน', 'Garden'),
+  'สันทนาการ': L('สันทนาการ', 'Recreation'), 'ครัว/คาเฟ่': L('ครัว/คาเฟ่', 'Kitchen/Café'), 'สำนักงาน': L('สำนักงาน', 'Office'),
+})[t]
 const tileTab = (ch: string): Tab => (PLANT_TILES.includes(ch) ? 'ต้นไม้' : TILE_PALETTE.find(t => t.ch === ch)?.group === 'สวน' ? 'สวน' : 'พื้นและห้อง')
 
 type Tool = { type: 'tile'; ch: string } | { type: 'prop'; kind: string } | { type: 'erase' }
@@ -62,7 +67,7 @@ export function OfficeMapEditor() {
   const badProps = useMemo(() => props.filter((p, i) => !canPlaceProp(rows, props.filter((_, j) => j !== i), p.kind, p).ok), [rows, props])
   const issues: MapIssue[] = useMemo(() => {
     const out = validateMap(rows, blocked)
-    if (badProps.length) out.unshift({ level: 'error', text: `มีสิ่งของ ${badProps.length} ชิ้นทับกำแพงหรือล้นขอบ (กรอบแดง) — ลบหรือย้ายก่อนบันทึก` })
+    if (badProps.length) out.unshift({ level: 'error', text: L(`มีสิ่งของ ${badProps.length} ชิ้นทับกำแพงหรือล้นขอบ (กรอบแดง) — ลบหรือย้ายก่อนบันทึก`, `${badProps.length} items overlap walls or exceed the edge (red outline) — remove or move them before saving`) })
     return out
   }, [rows, blocked, badProps])
   const hasError = issues.some(i => i.level === 'error')
@@ -131,18 +136,18 @@ export function OfficeMapEditor() {
       await saveOfficeMap(rows)
       await saveOfficeProps(props)
       setSaved({ rows, props })
-      addToast('success', 'บันทึกผังออฟฟิศแล้ว — ทีมเห็นผังใหม่เมื่อเปิดหน้าสถานะทีมครั้งถัดไป')
-    } catch (e) { addToast('error', `บันทึกไม่สำเร็จ: ${(e as Error).message}`) }
+      addToast('success', L('บันทึกผังออฟฟิศแล้ว — ทีมเห็นผังใหม่เมื่อเปิดหน้าสถานะทีมครั้งถัดไป', 'Office map saved — the team will see it next time they open Team status'))
+    } catch (e) { addToast('error', L(`บันทึกไม่สำเร็จ: ${(e as Error).message}`, `Save failed: ${(e as Error).message}`)) }
     finally { setSaving(false) }
   }
   async function reset() {
-    if (!window.confirm('กลับไปใช้ผังมาตรฐานของระบบ (รวมสวนและสิ่งของ)? ผังที่แก้ไว้จะถูกลบ')) return
+    if (!window.confirm(L('กลับไปใช้ผังมาตรฐานของระบบ (รวมสวนและสิ่งของ)? ผังที่แก้ไว้จะถูกลบ', 'Revert to the default map (including garden and items)? Your edited map will be deleted'))) return
     setSaving(true)
     try {
       await resetOfficeMap(); await resetOfficeProps()
       setRows(DEFAULT_MAP); setProps(DEFAULT_PROPS); setSaved({ rows: DEFAULT_MAP, props: DEFAULT_PROPS }); setHistory([])
-      addToast('success', 'กลับไปใช้ผังมาตรฐานแล้ว')
-    } catch (e) { addToast('error', `ไม่สำเร็จ: ${(e as Error).message}`) }
+      addToast('success', L('กลับไปใช้ผังมาตรฐานแล้ว', 'Reverted to the default map'))
+    } catch (e) { addToast('error', L(`ไม่สำเร็จ: ${(e as Error).message}`, `Failed: ${(e as Error).message}`)) }
     finally { setSaving(false) }
   }
 
@@ -157,17 +162,17 @@ export function OfficeMapEditor() {
     <Card>
       <div className="flex flex-wrap items-center gap-3 mb-1">
         <MapIcon size={18} className="text-primary-600" />
-        <h2 className="text-sm font-semibold">ผังออฟฟิศ 2D (หน้าสถานะทีม)</h2>
+        <h2 className="text-sm font-semibold">{L('ผังออฟฟิศ 2D (หน้าสถานะทีม)', '2D office map (Team status page)')}</h2>
         <div className="ml-auto flex items-center gap-1.5">
-          <button onClick={undo} disabled={!history.length} className={btn} title="ย้อนกลับ"><span className="inline-flex items-center gap-1"><Undo2 size={12} /> ย้อน</span></button>
-          <button onClick={reset} disabled={saving} className={btn} title="ลบผังที่แก้ไว้ กลับไปใช้ของระบบ"><span className="inline-flex items-center gap-1"><RotateCcw size={12} /> ผังมาตรฐาน</span></button>
+          <button onClick={undo} disabled={!history.length} className={btn} title={L('ย้อนกลับ', 'Undo')}><span className="inline-flex items-center gap-1"><Undo2 size={12} /> {L('ย้อน', 'Undo')}</span></button>
+          <button onClick={reset} disabled={saving} className={btn} title={L('ลบผังที่แก้ไว้ กลับไปใช้ของระบบ', 'Delete the edited map and use the system default')}><span className="inline-flex items-center gap-1"><RotateCcw size={12} /> {L('ผังมาตรฐาน', 'Default map')}</span></button>
           <Button size="sm" onClick={save} disabled={saving || hasError || !dirty}>
-            <Save size={14} /> {saving ? 'กำลังบันทึก…' : dirty ? 'บันทึกผัง' : 'บันทึกแล้ว'}
+            <Save size={14} /> {saving ? L('กำลังบันทึก…', 'Saving…') : dirty ? L('บันทึกผัง', 'Save map') : L('บันทึกแล้ว', 'Saved')}
           </Button>
         </div>
       </div>
       <p className="text-xs text-gray-400 mb-3">
-        เลือกหมวด → เลือกของ → <b>คลิก/ลาก</b>บนผัง · ของชิ้นใหญ่วางที่มุมซ้ายบน (เงาเขียว = วางได้ · แดง = วางไม่ได้) · 🧽 ยางลบ = ลบของชิ้นใหญ่
+        {L('เลือกหมวด → เลือกของ → ', 'Pick a category → pick an item → ')}<b>{L('คลิก/ลาก', 'click/drag')}</b>{L('บนผัง · ของชิ้นใหญ่วางที่มุมซ้ายบน (เงาเขียว = วางได้ · แดง = วางไม่ได้) · 🧽 ยางลบ = ลบของชิ้นใหญ่', ' on the map · large items anchor at the top-left (green shadow = OK · red = blocked) · 🧽 eraser = remove large items')}
       </p>
 
       {/* หมวด */}
@@ -176,12 +181,12 @@ export function OfficeMapEditor() {
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`text-xs px-3 py-1.5 rounded-full border ${tab === t.key ? 'bg-primary-600 border-primary-600 text-white font-semibold' : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-primary-400'}`}>
-            {t.icon} {t.key}
+            {t.icon} {tabText(t.key)}
           </button>
         ))}
-        <button onClick={() => setTool({ type: 'erase' })} title="คลิกที่ของชิ้นใหญ่เพื่อลบ"
+        <button onClick={() => setTool({ type: 'erase' })} title={L('คลิกที่ของชิ้นใหญ่เพื่อลบ', 'Click a large item to remove it')}
           className={`ml-auto text-xs px-3 py-1.5 rounded-full border inline-flex items-center gap-1 ${tool.type === 'erase' ? 'bg-red-600 border-red-600 text-white' : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-red-400'}`}>
-          <Trash2 size={12} /> ยางลบสิ่งของ
+          <Trash2 size={12} /> {L('ยางลบสิ่งของ', 'Item eraser')}
         </button>
       </div>
 
@@ -205,7 +210,7 @@ export function OfficeMapEditor() {
               <span className="inline-flex items-center justify-center rounded bg-emerald-50 dark:bg-emerald-900/20" style={{ width: 48, height: 34 }}>
                 <PropSprite kind={p.kind} size={sz} />
               </span>
-              <span className="text-left leading-tight">{p.label}<br /><span className="text-[10px] text-gray-400">{p.w}×{p.h} ช่อง</span></span>
+              <span className="text-left leading-tight">{p.label}<br /><span className="text-[10px] text-gray-400">{L(`${p.w}×${p.h} ช่อง`, `${p.w}×${p.h} tiles`)}</span></span>
             </button>
           )
         })}
@@ -213,17 +218,17 @@ export function OfficeMapEditor() {
 
       {/* ขนาด */}
       <div className="flex flex-wrap items-center gap-2 text-xs mb-3">
-        <span className="text-gray-500">ขนาด</span>
+        <span className="text-gray-500">{L('ขนาด', 'Size')}</span>
         <input type="number" min={8} max={60} value={w} onChange={e => resize(Number(e.target.value), h)} className="w-16 px-2 py-1 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900" />
         <span className="text-gray-400">×</span>
         <input type="number" min={8} max={60} value={h} onChange={e => resize(w, Number(e.target.value))} className="w-16 px-2 py-1 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900" />
-        <span className="text-gray-400">ช่อง (8–60) · ช่องใหม่เป็นพื้นโต๊ะทำงาน · ของ {props.length} ชิ้น</span>
+        <span className="text-gray-400">{L(`ช่อง (8–60) · ช่องใหม่เป็นพื้นโต๊ะทำงาน · ของ ${props.length} ชิ้น`, `tiles (8–60) · new tiles are desk floor · ${props.length} items`)}</span>
         <button onClick={() => { remember(snap()); setRows(blankMap(w, h)); setProps([]) }}
-          className={`${btn} ml-auto`} title="ล้างเป็นพื้นว่างทั้งหมด (เหลือกำแพงรอบ) และเอาสิ่งของออก"><span className="inline-flex items-center gap-1"><Eraser size={12} /> ล้างผัง</span></button>
+          className={`${btn} ml-auto`} title={L('ล้างเป็นพื้นว่างทั้งหมด (เหลือกำแพงรอบ) และเอาสิ่งของออก', 'Clear to empty floor (keep outer walls) and remove all items')}><span className="inline-flex items-center gap-1"><Eraser size={12} /> {L('ล้างผัง', 'Clear map')}</span></button>
       </div>
 
       {/* ผัง */}
-      {loading ? <p className="text-xs text-gray-400 py-6 text-center">กำลังโหลดผัง…</p> : (
+      {loading ? <p className="text-xs text-gray-400 py-6 text-center">{L('กำลังโหลดผัง…', 'Loading map…')}</p> : (
         <div className="overflow-auto border border-gray-200 dark:border-gray-800 rounded-xl select-none" style={{ maxHeight: '60vh' }}
           onMouseLeave={() => { endStroke(); setHover(null) }}>
           <div className="relative" style={{ width: w * TILE, height: h * TILE }}>
@@ -238,7 +243,7 @@ export function OfficeMapEditor() {
                   className={`absolute ${tool.type === 'erase' ? 'cursor-not-allowed' : 'cursor-crosshair'} hover:brightness-110`}
                   style={{ left: x * TILE, top: y * TILE, width: TILE, height: TILE, zIndex: isFurnitureTile(ch) ? 1 : undefined }}>
                   <OfficeTile rows={rows} x={x} y={y} size={TILE} />
-                  {isSpawn && <span title="จุดเกิดของคนใหม่" className="absolute inset-0 m-auto w-2.5 h-2.5 rounded-full bg-primary-600 ring-2 ring-white z-[3]" />}
+                  {isSpawn && <span title={L('จุดเกิดของคนใหม่', 'Spawn point for newcomers')} className="absolute inset-0 m-auto w-2.5 h-2.5 rounded-full bg-primary-600 ring-2 ring-white z-[3]" />}
                 </div>
               )
             }))}
@@ -267,7 +272,7 @@ export function OfficeMapEditor() {
 
       {/* ผลตรวจ */}
       <div className="mt-3 space-y-1">
-        {issues.length === 0 && <p className="text-xs text-green-600 inline-flex items-center gap-1"><Info size={12} /> ผังใช้ได้ — จุดสีน้ำเงินคือจุดเกิดของคนที่เข้าออฟฟิศครั้งแรก</p>}
+        {issues.length === 0 && <p className="text-xs text-green-600 inline-flex items-center gap-1"><Info size={12} /> {L('ผังใช้ได้ — จุดสีน้ำเงินคือจุดเกิดของคนที่เข้าออฟฟิศครั้งแรก', 'Map is valid — the blue dot is the spawn point for first-time visitors')}</p>}
         {issues.map((i, k) => (
           <p key={k} className={`text-xs flex items-center gap-1 ${i.level === 'error' ? 'text-red-600' : 'text-amber-600'}`}>
             <AlertTriangle size={12} /> {i.text}
@@ -275,7 +280,8 @@ export function OfficeMapEditor() {
         ))}
       </div>
       <p className="text-[11px] text-gray-400 mt-3">
-        เก็บใน HD_Options (OfficeMap = 1 แถวต่อ 1 บรรทัดผัง · OfficeMapProps = 1 แถวต่อ 1 ชิ้น) — ไม่ต้องสร้างคอลัมน์ใหม่ · คนที่ยืนตรงที่กลายเป็นกำแพง/ของ จะถูกย้ายไปจุดเกิดเอง
+        {L('เก็บใน HD_Options (OfficeMap = 1 แถวต่อ 1 บรรทัดผัง · OfficeMapProps = 1 แถวต่อ 1 ชิ้น) — ไม่ต้องสร้างคอลัมน์ใหม่ · คนที่ยืนตรงที่กลายเป็นกำแพง/ของ จะถูกย้ายไปจุดเกิดเอง', 'Stored in HD_Options (OfficeMap = 1 row per map line · OfficeMapProps = 1 row per item) — no new columns needed · people standing on a spot that becomes wall/item are moved to the spawn point')}
+
       </p>
     </Card>
   )

@@ -1,3 +1,5 @@
+import { L } from '../i18n/labels'
+
 // ตรรกะของหน้าจัดการสิทธิ์เข้าถึงหน้า (รายคน) — แยกไว้ให้ทดสอบได้
 //
 // ปัญหาที่หน้านี้แก้: เดิมเป็นตารางคน × หน้า 21 คอลัมน์ ต้องเลื่อนแนวนอนจนสุด
@@ -71,10 +73,10 @@ export function canEditPage(roleAllowed: boolean, editPages: Set<string> | null 
 export type PageGroup = 'main' | 'work' | 'resources' | 'system'
 
 export const GROUP_LABEL: Record<PageGroup, string> = {
-  main: 'หน้าหลัก',
-  work: 'งาน',
-  resources: 'ข้อมูล / ทะเบียน',
-  system: 'ระบบ',
+  get main() { return L('หน้าหลัก', 'Home') },
+  get work() { return L('งาน', 'Work') },
+  get resources() { return L('ข้อมูล / ทะเบียน', 'Data / Registry') },
+  get system() { return L('ระบบ', 'System') },
 }
 
 const GROUP_ORDER: PageGroup[] = ['main', 'work', 'resources', 'system']
