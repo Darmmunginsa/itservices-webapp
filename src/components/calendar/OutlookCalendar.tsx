@@ -216,7 +216,7 @@ const EMPTY_TASK = {
   externalAttendees: '',
 }
 
-export function OutlookCalendar() {
+export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose: () => void } } = {}) {
   const { events, loading, fetchRange } = useOutlook()
   const { user, addToast } = useAppStore()
   const tr = useT()
@@ -224,8 +224,8 @@ export function OutlookCalendar() {
   const [cursor, setCursor] = useState(new Date())
 
   // Task modal
-  const [showTaskModal, setShowTaskModal] = useState(false)
-  const [taskForm, setTaskForm] = useState({ ...EMPTY_TASK })
+  const [showTaskModal, setShowTaskModal] = useState(!!formOnly)
+  const [taskForm, setTaskForm] = useState(() => ({ ...EMPTY_TASK, ...(formOnly ? { date: format(formOnly.date, 'yyyy-MM-dd') } : {}) }))
   const [projects, setProjects] = useState<Project[]>([])
   const [activeProjectsOnly, setActiveProjectsOnly] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -297,7 +297,7 @@ export function OutlookCalendar() {
         isOnlineMeeting: taskForm.isOnlineMeeting,
       })
       addToast('success', taskForm.taskType === 'project' ? 'สร้าง Task และเพิ่มใน Calendar แล้ว' : 'เพิ่มนัดหมายใน Calendar แล้ว')
-      setShowTaskModal(false)
+      closeTask()
     } catch {
       addToast('error', 'เกิดข้อผิดพลาด กรุณาลองใหม่')
     } finally { setSaving(false) }
@@ -354,75 +354,9 @@ export function OutlookCalendar() {
   const weekStart = startOfWeek(cursor, { weekStartsOn: 1 })
   const monthStart = startOfMonth(cursor)
 
-  return (
-    <div className="space-y-3">
-      {/* View switcher */}
-      <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
-        {(['day', 'week', 'month'] as ViewMode[]).map(v => (
-          <button
-            key={v}
-            onClick={() => setView(v)}
-            className={`flex-1 py-1 rounded-md text-xs font-medium transition-colors ${
-              view === v
-                ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100'
-                : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-            }`}
-          >
-            {v === 'day' ? tr('cal.day') : v === 'week' ? tr('cal.week') : tr('cal.month')}
-          </button>
-        ))}
-      </div>
-
-      {/* Navigation */}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          onClick={() => openTaskModal(cursor)}
-          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors"
-        >
-          <Plus size={12} /> Task
-        </button>
-        <button
-          onClick={() => navigate(-1)}
-          className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 transition-colors"
-        >
-          <ChevronLeft size={16} />
-        </button>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{label}</span>
-          <button
-            onClick={goToday}
-            className="text-[10px] px-2 py-0.5 rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors font-medium"
-          >
-            {tr('cal.today')}
-          </button>
-        </div>
-        <button
-          onClick={() => navigate(1)}
-          className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 transition-colors"
-        >
-          <ChevronRight size={16} />
-        </button>
-      </div>
-
-      {/* Calendar content */}
-      {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
-          ))}
-        </div>
-      ) : (
-        <>
-          {view === 'day' && <DayView date={cursor} events={events} />}
-          {view === 'week' && <WeekView weekStart={weekStart} events={events} />}
-          {view === 'month' && (
-            <MonthView monthStart={monthStart} events={events} onDayClick={handleDayClick} />
-          )}
-        </>
-      )}
-
-      {/* Task Modal */}
-      <Modal open={showTaskModal} onClose={() => setShowTaskModal(false)} title={tr('cal.newTask')} size="sm">
+  function closeTask() { setShowTaskModal(false); formOnly?.onClose() }
+  const taskModal = (
+      <Modal open={showTaskModal} onClose={() => closeTask()} title={tr('cal.newTask')} size="sm">
         <form onSubmit={submitTask} className="space-y-4">
 
           {/* Personal / Project toggle */}
@@ -548,7 +482,7 @@ export function OutlookCalendar() {
 
           {/* Footer */}
           <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
-            <Button type="button" variant="outline" size="sm" onClick={() => setShowTaskModal(false)}>
+            <Button type="button" variant="outline" size="sm" onClick={() => closeTask()}>
               {tr('common.cancel')}
             </Button>
             <Button type="submit" size="sm" disabled={saving}>
@@ -557,6 +491,77 @@ export function OutlookCalendar() {
           </div>
         </form>
       </Modal>
+  )
+  if (formOnly) return taskModal
+
+  return (
+    <div className="space-y-3">
+      {/* View switcher */}
+      <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
+        {(['day', 'week', 'month'] as ViewMode[]).map(v => (
+          <button
+            key={v}
+            onClick={() => setView(v)}
+            className={`flex-1 py-1 rounded-md text-xs font-medium transition-colors ${
+              view === v
+                ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100'
+                : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+            }`}
+          >
+            {v === 'day' ? tr('cal.day') : v === 'week' ? tr('cal.week') : tr('cal.month')}
+          </button>
+        ))}
+      </div>
+
+      {/* Navigation */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          onClick={() => openTaskModal(cursor)}
+          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors"
+        >
+          <Plus size={12} /> Task
+        </button>
+        <button
+          onClick={() => navigate(-1)}
+          className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 transition-colors"
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{label}</span>
+          <button
+            onClick={goToday}
+            className="text-[10px] px-2 py-0.5 rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors font-medium"
+          >
+            {tr('cal.today')}
+          </button>
+        </div>
+        <button
+          onClick={() => navigate(1)}
+          className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 transition-colors"
+        >
+          <ChevronRight size={16} />
+        </button>
+      </div>
+
+      {/* Calendar content */}
+      {loading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {view === 'day' && <DayView date={cursor} events={events} />}
+          {view === 'week' && <WeekView weekStart={weekStart} events={events} />}
+          {view === 'month' && (
+            <MonthView monthStart={monthStart} events={events} onDayClick={handleDayClick} />
+          )}
+        </>
+      )}
+
+      {taskModal}
     </div>
   )
 }

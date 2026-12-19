@@ -37,7 +37,7 @@ const EMPTY_LEAVE    = { leaveType: 'ลาพักร้อน', reason: '', e
 export const SELF_APPROVE = '__SELF__'
 const EMPTY_HOLIDAY  = { title: '', holidayType: 'บริษัท' as Holiday['HolidayType'] }
 
-export function CompanyCalendar() {
+export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose: () => void } } = {}) {
   const { user, addToast } = useAppStore()
   const tr = useT()
   const [currentDate, setCurrentDate] = useState(new Date())
@@ -49,8 +49,8 @@ export function CompanyCalendar() {
   const [showBalance, setShowBalance] = useState(false)
 
   // Modal state
-  const [selectedDay, setSelectedDay] = useState<Date | null>(null)
-  const [showModal, setShowModal]     = useState(false)
+  const [selectedDay, setSelectedDay] = useState<Date | null>(formOnly?.date ?? null)
+  const [showModal, setShowModal]     = useState(!!formOnly)
   const [modalMode, setModalMode]     = useState<ModalMode>('leave')
   const [leaveForm, setLeaveForm]     = useState({ ...EMPTY_LEAVE })
   const [holidayForm, setHolidayForm] = useState({ ...EMPTY_HOLIDAY })
@@ -141,7 +141,7 @@ export function CompanyCalendar() {
     setLeaveForm({ ...EMPTY_LEAVE })
     setShowModal(true)
   }
-  function closeModal() { setShowModal(false); setSelectedDay(null); setLeaveForm({ ...EMPTY_LEAVE }); setLeaveMulti(false) }
+  function closeModal() { formOnly?.onClose(); setShowModal(false); setSelectedDay(null); setLeaveForm({ ...EMPTY_LEAVE }); setLeaveMulti(false) }
 
   /* ── Leave request ── */
   async function submitLeave(e: React.FormEvent) {
@@ -325,108 +325,7 @@ export function CompanyCalendar() {
     ...(isAdmin ? [{ key: 'holiday' as ModalMode, label: tr('cc.holiday') }] : []),
   ]
 
-  return (
-    <>
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-          <button onClick={prev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronLeft size={16} /></button>
-          <span className="text-sm font-semibold">{format(currentDate, 'MMMM yyyy', { locale: th })}</span>
-          <button onClick={next} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronRight size={16} /></button>
-        </div>
-
-        {/* Legend */}
-        <div className="flex flex-wrap gap-3 px-4 py-2 text-xs border-b border-gray-100 dark:border-gray-700">
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> {tr('cc.govHoliday')}</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-violet-500" /> {tr('cc.companyHoliday')}</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> {tr('cc.leaveApproved')}</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> {tr('cc.today')}</span>
-          <span className="hidden sm:inline ml-auto text-gray-400 italic">{tr('cc.tapDay')}</span>
-        </div>
-
-        {/* Toolbar: ปุ่มขอลา (เปิดแถบเลือกวัน) */}
-        <div className="flex items-center gap-2 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
-          <button onClick={openLeaveStrip}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary-600 text-white hover:bg-primary-700">
-            📅 {tr('cc.requestLeave')}
-          </button>
-          <span className="text-xs text-gray-400">{tr('cc.tapDay')}</span>
-        </div>
-
-        {/* Grid */}
-        <table className="w-full text-xs table-fixed">
-          <thead>
-            <tr>
-              {[tr('cal.dowMon'), tr('cal.dowTue'), tr('cal.dowWed'), tr('cal.dowThu'), tr('cal.dowFri'), tr('cal.dowSat'), tr('cal.dowSun')].map((w, wi) => (
-                <th key={wi} className="py-2 text-center text-gray-400 font-medium">{w}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: Math.ceil(days.length / 7) }).map((_, weekIdx) => (
-              <tr key={weekIdx}>
-                {days.slice(weekIdx * 7, weekIdx * 7 + 7).map(day => {
-                  const { holiday, dayLeaves } = getDayInfo(day)
-                  const inMonth           = day.getMonth() === currentDate.getMonth()
-                  const isSun             = getDay(day) === 0
-                  const isRajakanHoliday  = holiday?.HolidayType === 'ราชการ'
-                  const isCompanyHoliday  = holiday?.HolidayType === 'บริษัท'
-                  const dayKey            = format(day, 'yyyy-MM-dd')
-                  const isPicked          = pickMode && pickedDays.has(dayKey)
-                  return (
-                    <td
-                      key={day.toISOString()}
-                      onClick={() => {
-                        if (!inMonth) return
-                        if (pickMode) {
-                          if (holiday) return  // วันหยุดไม่ต้องลา
-                          setPickedDays(prev => { const n = new Set(prev); n.has(dayKey) ? n.delete(dayKey) : n.add(dayKey); return n })
-                        } else openModal(day)
-                      }}
-                      className={cn(
-                        'p-1 align-top border border-gray-100 dark:border-gray-600 min-h-[52px] overflow-hidden transition-colors',
-                        !inMonth && 'opacity-30',
-                        inMonth && !holiday && 'cursor-pointer hover:bg-primary-50 dark:hover:bg-primary-900/20',
-                        inMonth && isRajakanHoliday && 'bg-red-50 dark:bg-red-900/30 cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/40',
-                        inMonth && isCompanyHoliday && 'bg-violet-50 dark:bg-violet-900/30 cursor-pointer hover:bg-violet-100 dark:hover:bg-violet-900/40',
-                        isPicked && 'bg-amber-100 dark:bg-amber-900/40 ring-2 ring-inset ring-amber-400',
-                      )}
-                    >
-                      <div className={cn(
-                        'w-6 h-6 flex items-center justify-center rounded-full mb-0.5 mx-auto font-bold text-[11px]',
-                        isToday(day)              && 'bg-blue-500 text-white ring-2 ring-blue-300 dark:ring-blue-700',
-                        isSun && !isToday(day) && !holiday && 'text-red-500',
-                        isRajakanHoliday && !isToday(day) && 'bg-red-500 text-white',
-                        isCompanyHoliday && !isToday(day) && 'bg-violet-500 text-white',
-                        !holiday && !isToday(day) && !isSun && 'text-gray-700 dark:text-gray-300',
-                      )}>
-                        {format(day, 'd')}
-                      </div>
-                      {holiday && (
-                        <div className={cn(
-                          'text-[9px] text-center leading-tight truncate px-0.5 font-medium',
-                          isRajakanHoliday && 'text-red-600 dark:text-red-400',
-                          isCompanyHoliday && 'text-violet-600 dark:text-violet-400',
-                        )}>
-                          {holiday.Title}
-                        </div>
-                      )}
-                      {dayLeaves.map(l => (
-                        <div key={l.id} className="text-[9px] bg-amber-400 dark:bg-amber-400 text-gray-900 dark:text-gray-900 rounded px-0.5 truncate mt-0.5 font-bold">
-                          {l.RequestedBy}
-                        </div>
-                      ))}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Day Modal */}
+  const leaveModal = (
       <Modal
         open={showModal}
         onClose={closeModal}
@@ -586,6 +485,112 @@ export function CompanyCalendar() {
           </form>
         )}
       </Modal>
+  )
+  if (formOnly) return leaveModal
+
+  return (
+    <>
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+          <button onClick={prev} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronLeft size={16} /></button>
+          <span className="text-sm font-semibold">{format(currentDate, 'MMMM yyyy', { locale: th })}</span>
+          <button onClick={next} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronRight size={16} /></button>
+        </div>
+
+        {/* Legend */}
+        <div className="flex flex-wrap gap-3 px-4 py-2 text-xs border-b border-gray-100 dark:border-gray-700">
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> {tr('cc.govHoliday')}</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-violet-500" /> {tr('cc.companyHoliday')}</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> {tr('cc.leaveApproved')}</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> {tr('cc.today')}</span>
+          <span className="hidden sm:inline ml-auto text-gray-400 italic">{tr('cc.tapDay')}</span>
+        </div>
+
+        {/* Toolbar: ปุ่มขอลา (เปิดแถบเลือกวัน) */}
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
+          <button onClick={openLeaveStrip}
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary-600 text-white hover:bg-primary-700">
+            📅 {tr('cc.requestLeave')}
+          </button>
+          <span className="text-xs text-gray-400">{tr('cc.tapDay')}</span>
+        </div>
+
+        {/* Grid */}
+        <table className="w-full text-xs table-fixed">
+          <thead>
+            <tr>
+              {[tr('cal.dowMon'), tr('cal.dowTue'), tr('cal.dowWed'), tr('cal.dowThu'), tr('cal.dowFri'), tr('cal.dowSat'), tr('cal.dowSun')].map((w, wi) => (
+                <th key={wi} className="py-2 text-center text-gray-400 font-medium">{w}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: Math.ceil(days.length / 7) }).map((_, weekIdx) => (
+              <tr key={weekIdx}>
+                {days.slice(weekIdx * 7, weekIdx * 7 + 7).map(day => {
+                  const { holiday, dayLeaves } = getDayInfo(day)
+                  const inMonth           = day.getMonth() === currentDate.getMonth()
+                  const isSun             = getDay(day) === 0
+                  const isRajakanHoliday  = holiday?.HolidayType === 'ราชการ'
+                  const isCompanyHoliday  = holiday?.HolidayType === 'บริษัท'
+                  const dayKey            = format(day, 'yyyy-MM-dd')
+                  const isPicked          = pickMode && pickedDays.has(dayKey)
+                  return (
+                    <td
+                      key={day.toISOString()}
+                      onClick={() => {
+                        if (!inMonth) return
+                        if (pickMode) {
+                          if (holiday) return  // วันหยุดไม่ต้องลา
+                          setPickedDays(prev => { const n = new Set(prev); n.has(dayKey) ? n.delete(dayKey) : n.add(dayKey); return n })
+                        } else openModal(day)
+                      }}
+                      className={cn(
+                        'p-1 align-top border border-gray-100 dark:border-gray-600 min-h-[52px] overflow-hidden transition-colors',
+                        !inMonth && 'opacity-30',
+                        inMonth && !holiday && 'cursor-pointer hover:bg-primary-50 dark:hover:bg-primary-900/20',
+                        inMonth && isRajakanHoliday && 'bg-red-50 dark:bg-red-900/30 cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/40',
+                        inMonth && isCompanyHoliday && 'bg-violet-50 dark:bg-violet-900/30 cursor-pointer hover:bg-violet-100 dark:hover:bg-violet-900/40',
+                        isPicked && 'bg-amber-100 dark:bg-amber-900/40 ring-2 ring-inset ring-amber-400',
+                      )}
+                    >
+                      <div className={cn(
+                        'w-6 h-6 flex items-center justify-center rounded-full mb-0.5 mx-auto font-bold text-[11px]',
+                        isToday(day)              && 'bg-blue-500 text-white ring-2 ring-blue-300 dark:ring-blue-700',
+                        isSun && !isToday(day) && !holiday && 'text-red-500',
+                        isRajakanHoliday && !isToday(day) && 'bg-red-500 text-white',
+                        isCompanyHoliday && !isToday(day) && 'bg-violet-500 text-white',
+                        !holiday && !isToday(day) && !isSun && 'text-gray-700 dark:text-gray-300',
+                      )}>
+                        {format(day, 'd')}
+                      </div>
+                      {holiday && (
+                        <div className={cn(
+                          'text-[9px] text-center leading-tight truncate px-0.5 font-medium',
+                          isRajakanHoliday && 'text-red-600 dark:text-red-400',
+                          isCompanyHoliday && 'text-violet-600 dark:text-violet-400',
+                        )}>
+                          {holiday.Title}
+                        </div>
+                      )}
+                      {dayLeaves.map(l => (
+                        <div key={l.id} className="text-[9px] bg-amber-400 dark:bg-amber-400 text-gray-900 dark:text-gray-900 rounded px-0.5 truncate mt-0.5 font-bold">
+                          {l.RequestedBy}
+                        </div>
+                      ))}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Day Modal */}
+      {leaveModal}
     </>
   )
 }

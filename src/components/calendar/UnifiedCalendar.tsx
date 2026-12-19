@@ -269,14 +269,9 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
           </div>
         </div>, document.body)}
 
-      {/* เครื่องมือเดิม (Task+นัด / ขอลา) เปิดเป็นหน้าต่าง */}
-      {tool && createPortal(
-        <div className="fixed inset-0 z-[10000] bg-black/40 flex items-center justify-center p-4" onClick={() => { setTool(null); loadMeets() }}>
-          <div onClick={e => e.stopPropagation()} className="ucal-pop w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl p-4">
-            <div className="flex items-center justify-between mb-2"><p className="font-semibold text-sm">{tool === 'task' ? '✅ Task + นัด' : '🏖 ขอลา / วันหยุด'}</p><button type="button" onClick={() => { setTool(null); loadMeets() }}><X size={16} /></button></div>
-            {tool === 'task' ? <OutlookCalendar /> : <CompanyCalendar />}
-          </div>
-        </div>, document.body)}
+      {/* ฟอร์มเดิม (Task+นัด / ขอลา) — เปิดเฉพาะฟอร์ม ไม่มีปฏิทินเก่าซ้อน */}
+      {tool === 'task' && <OutlookCalendar formOnly={{ date: new Date(sel), onClose: () => { setTool(null); loadMeets() } }} />}
+      {tool === 'leave' && <CompanyCalendar formOnly={{ date: new Date(sel), onClose: () => setTool(null) }} />}
     </div>
   )
 }
