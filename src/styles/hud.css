@@ -116,7 +116,7 @@ body.hud-on .ucal-plus{background:rgba(6,22,38,.9);color:#67e8f9;border:1px soli
 .hud-form .hf-c.tl{top:6px;left:6px;border-width:2px 0 0 2px}.hud-form .hf-c.tr{top:6px;right:24px;border-width:2px 2px 0 0}
 .hud-form .hf-c.bl{bottom:6px;left:24px;border-width:0 0 2px 2px}.hud-form .hf-c.br{bottom:6px;right:6px;border-width:0 2px 2px 0}
 .hud-form .hf-head{position:relative;background:linear-gradient(90deg,rgba(34,211,238,.14),transparent 70%);border-color:rgba(34,211,238,.35)!important;overflow:hidden}
-.hud-form .hf-head::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(34,211,238,.25),transparent);width:40%;animation:hf-sweep 3s linear infinite}
+.hud-form .hf-head::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(34,211,238,.25),transparent);width:40%;animation:hf-sweep 3s linear infinite}
 @keyframes hf-sweep{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
 .hud-form .hf-head h2{font-family:ui-monospace,monospace;letter-spacing:.12em;color:#a5f3fc!important;text-shadow:0 0 8px rgba(34,211,238,.6)}
 .hud-form .hf-head h2::before{content:"▍";color:#22d3ee;margin-right:.35rem}
