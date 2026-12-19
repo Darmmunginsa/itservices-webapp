@@ -157,3 +157,7 @@ body.hud-on .ucal-plus{background:rgba(6,22,38,.9);color:#67e8f9;border:1px soli
 .hpk-cal{color:#e0f2fe}
 .hud-form [class*="hover:bg-gray-50"]:hover,.hud-modal [class*="hover:bg-gray-50"]:hover{background:rgba(34,211,238,.14)!important;color:#a5f3fc!important}
 .hud-form select option{background:#06121f;color:#e0f2fe}
+/* รายการ dropdown ในฟอร์ม HUD — ตัวเล็กลง ไม่ล้นกรอบ ตัดบรรทัดได้ */
+.hud-form .max-h-52>div,.hud-form .max-h-52>p{font-size:11px!important;line-height:1.35;padding-top:5px!important;padding-bottom:5px!important;white-space:normal!important;overflow-wrap:anywhere}
+.hud-form .max-h-52{max-height:16rem}
+.hud-form select,.hud-form select option{font-size:12px}
