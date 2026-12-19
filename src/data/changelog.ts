@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.0-beta.3', channel: 'beta', date: '2026-12-19', title: 'แก้ไฟล์แนบที่ชื่อมีเครื่องหมาย \' เปิดไม่ได้',
+    items: ['ไฟล์แนบที่ชื่อมีเครื่องหมาย \' (เช่น John\'s.png) โหลด/แสดงตัวอย่าง/ลบ/แปลง PDF ไม่ได้ (SharePoint ตอบ 400) — แก้ให้ใช้งานได้ปกติ'],
+  },
+  {
     version: '1.1.0-beta.2', channel: 'beta', date: '2026-12-19', title: 'งานของฉัน: ซ่อนกล่องรอรับงานเมื่อว่าง',
     items: ['งานของฉัน: กล่อง "รอรับงาน" ซ่อนเมื่อไม่มีงานรอรับ รายการ Tickets/Tasks/Incidents ได้พื้นที่เต็มความกว้าง และกล่องจะกลับมาเองเมื่อมีงานเข้า'],
   },

@@ -219,7 +219,7 @@ export async function spUploadAttachment(listName: string, itemId: number, file:
   if (!_getToken) throw new Error('Token getter not initialized')
   // fileName: ชื่อที่ตั้งไว้ก่อนแล้ว (เช่นอ้างถึงในข้อความแชท) — ต้องผ่าน safeAttachmentName มาแล้ว
   const safeName = fileName ?? safeAttachmentName(file.name, file.type)
-  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles/add(FileName='${encodeURIComponent(safeName)}')`
+  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles/add(FileName='${spName(safeName)}')`
   const buffer = await file.arrayBuffer()
   // retry: item ที่เพิ่งสร้างอาจยัง sync ไม่เสร็จ (404/CORS ชั่วคราว) / throttle 429/5xx → ลองซ้ำ
   let lastStatus = 0, lastBody = ''
@@ -270,7 +270,7 @@ export async function spListInfo(listName: string): Promise<ListInfo> {
 
 export async function spDeleteAttachment(listName: string, itemId: number, fileName: string): Promise<void> {
   const headers = await getHeaders()
-  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${encodeURIComponent(fileName)}')`
+  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${spName(fileName)}')`
   const res = await spFetch(url, { method: 'POST', headers: { ...headers, 'IF-MATCH': '*', 'X-HTTP-Method': 'DELETE' } })
   if (!res.ok) {
     let body = ''; try { body = await res.text() } catch { /* ignore */ }
@@ -279,7 +279,7 @@ export async function spDeleteAttachment(listName: string, itemId: number, fileN
   }
   // ลบ PDF คู่ไปด้วย (ไม่มีก็ไม่เป็นไร)
   if (canConvertToPdf(fileName)) {
-    const sib = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${encodeURIComponent(pdfSiblingName(fileName))}')`
+    const sib = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${spName(pdfSiblingName(fileName))}')`
     fetch(sib, { method: 'POST', headers: { ...headers, 'IF-MATCH': '*', 'X-HTTP-Method': 'DELETE' } }).catch(() => {})
   }
   logActivity({ action: 'detach', listName, itemId, itemTitle: fileName, note: 'ลบไฟล์แนบ' })
@@ -293,6 +293,9 @@ const _pdfJobs = new Map<string, Promise<Blob>>()
  * (ไฟล์เก่าก่อนมีฟีเจอร์นี้ / ไฟล์ที่เข้ามาทาง Add-in / Power Automate จึงได้ PDF ตอนเปิดดูครั้งแรก)
  * @param original ต้นฉบับถ้ามีอยู่ในมือแล้ว — ไม่ต้องดึงซ้ำ
  */
+/** ชื่อไฟล์ในวงเล็บ OData ('...') — ต้องเปลี่ยน ' เป็น '' ก่อน ไม่งั้นชื่อที่มี ' (เช่น John's.png) ได้ 400 Bad Request */
+function spName(name: string): string { return encodeURIComponent(name.replace(/'/g, "''")) }
+
 export function spEnsurePdf(listName: string, itemId: number, fileName: string, original?: Blob): Promise<Blob> {
   const key = `${listName}|${itemId}|${fileName}`
   const running = _pdfJobs.get(key)
@@ -302,17 +305,17 @@ export function spEnsurePdf(listName: string, itemId: number, fileName: string, 
     const token = await _getToken()
     const base = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles`
     const sibName = pdfSiblingName(fileName)
-    const have = await fetch(`${base}('${encodeURIComponent(sibName)}')/$value`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
+    const have = await fetch(`${base}('${spName(sibName)}')/$value`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
     if (have?.ok) return new Blob([await have.blob()], { type: 'application/pdf' })
     let src = original
     if (!src) {
-      const res = await spFetch(`${base}('${encodeURIComponent(fileName)}')/$value`, { headers: { Authorization: `Bearer ${token}` } })
+      const res = await spFetch(`${base}('${spName(fileName)}')/$value`, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error(`SharePoint attachment fetch failed: ${res.status}`)
       src = await res.blob()
     }
     const pdf = await convertToPdf(token, src, fileName)
     // เก็บ PDF คู่ไว้ — คนที่มีแค่สิทธิ์อ่านจะเก็บไม่ได้ ก็ยังได้ดู (แปลงใหม่ทุกครั้งที่เปิด)
-    fetch(`${base}/add(FileName='${encodeURIComponent(sibName)}')`, {
+    fetch(`${base}/add(FileName='${spName(sibName)}')`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json;odata=nometadata' }, body: pdf,
     }).catch(() => {})
     return pdf
@@ -331,7 +334,7 @@ export function spAttachmentUrl(serverRelativeUrl: string): string {
 export async function spAttachmentBlobUrl(listName: string, itemId: number, fileName: string): Promise<string> {
   if (!_getToken) throw new Error('Token getter not initialized')
   const token = await _getToken()
-  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${encodeURIComponent(fileName)}')/$value`
+  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${spName(fileName)}')/$value`
   const res = await spFetch(url, { headers: { Authorization: `Bearer ${token}` } })
   if (!res.ok) throw new Error(`SharePoint attachment fetch failed: ${res.status}`)
   const blob = await res.blob()
@@ -348,7 +351,7 @@ export interface AttachmentBlob { url: string; type: string; size: number; isIma
 export async function spAttachmentBlob(listName: string, itemId: number, fileName: string): Promise<AttachmentBlob> {
   if (!_getToken) throw new Error('Token getter not initialized')
   const token = await _getToken()
-  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${encodeURIComponent(fileName)}')/$value`
+  const url = `${SHAREPOINT_API}('${listName}')/items(${itemId})/AttachmentFiles('${spName(fileName)}')/$value`
   const res = await spFetch(url, { headers: { Authorization: `Bearer ${token}` } })
   if (!res.ok) throw new Error(`SharePoint attachment fetch failed: ${res.status}`)
   const blob = await res.blob()
