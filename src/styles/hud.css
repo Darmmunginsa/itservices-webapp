@@ -106,3 +106,28 @@ body.hud-on .ucal-pop input{border-color:rgba(56,189,248,.35);color-scheme:dark}
 .ucal-add-k{color:rgb(var(--c));border:1px solid rgba(var(--c),.4);background:rgba(0,0,0,.3)}
 body.hud-on .ucal-plus{background:rgba(6,22,38,.9);color:#67e8f9;border:1px solid rgba(34,211,238,.6);box-shadow:0 0 10px rgba(34,211,238,.45)}
 @media (hover:none){.ucal-plus{opacity:.8!important}}
+
+/* ── ฟอร์มแบบ HUD (Modal hud) ── */
+.hud-form>div:last-child{border-radius:6px!important;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
+  background:linear-gradient(165deg,rgba(6,24,42,.98),rgba(2,9,18,.98))!important;border:1px solid rgba(34,211,238,.5)!important;
+  box-shadow:0 0 0 1px rgba(34,211,238,.1),0 0 40px rgba(34,211,238,.25),inset 0 0 60px rgba(34,211,238,.05)!important;animation:hf-in .25s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes hf-in{from{opacity:0;transform:scale(.94);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.hud-form .hf-c{position:absolute;width:14px;height:14px;border:0 solid #22d3ee;z-index:2;pointer-events:none;filter:drop-shadow(0 0 4px #22d3ee)}
+.hud-form .hf-c.tl{top:6px;left:6px;border-width:2px 0 0 2px}.hud-form .hf-c.tr{top:6px;right:24px;border-width:2px 2px 0 0}
+.hud-form .hf-c.bl{bottom:6px;left:24px;border-width:0 0 2px 2px}.hud-form .hf-c.br{bottom:6px;right:6px;border-width:0 2px 2px 0}
+.hud-form .hf-head{position:relative;background:linear-gradient(90deg,rgba(34,211,238,.14),transparent 70%);border-color:rgba(34,211,238,.35)!important;overflow:hidden}
+.hud-form .hf-head::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(34,211,238,.25),transparent);width:40%;animation:hf-sweep 3s linear infinite}
+@keyframes hf-sweep{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
+.hud-form .hf-head h2{font-family:ui-monospace,monospace;letter-spacing:.12em;color:#a5f3fc!important;text-shadow:0 0 8px rgba(34,211,238,.6)}
+.hud-form .hf-head h2::before{content:"▍";color:#22d3ee;margin-right:.35rem}
+.hud-form label{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.06em;color:#67e8f9!important}
+.hud-form input,.hud-form textarea,.hud-form select{border-radius:4px!important;border-color:rgba(34,211,238,.3)!important;background-color:rgba(1,6,14,.75)!important;color:#e0f2fe!important;color-scheme:dark;transition:box-shadow .15s,border-color .15s}
+.hud-form input:focus,.hud-form textarea:focus,.hud-form select:focus{outline:none!important;border-color:#22d3ee!important;box-shadow:0 0 0 1px #22d3ee,0 0 14px rgba(34,211,238,.35)!important}
+.hud-form input[type=checkbox],.hud-form input[type=radio]{accent-color:#22d3ee}
+.hud-form button[type=submit],.hud-form [class*="bg-primary-6"]{background:linear-gradient(90deg,#0891b2,#22d3ee)!important;color:#021018!important;font-weight:700;border:none!important;border-radius:4px!important;
+  box-shadow:0 0 16px rgba(34,211,238,.45);letter-spacing:.04em}
+.hud-form button[type=submit]:hover,.hud-form [class*="bg-primary-6"]:hover{box-shadow:0 0 24px rgba(34,211,238,.75)}
+.hud-form button[class*="border"]:not([type=submit]){border-radius:4px!important}
+.hud-form button[class*="border"]:not([type=submit]):hover{border-color:#22d3ee!important;box-shadow:0 0 10px rgba(34,211,238,.3)}
+.hud-form [class*="text-gray-9"],.hud-form [class*="text-gray-8"],.hud-form [class*="text-gray-7"]{color:#e0f2fe!important}
+.hud-form [class*="text-gray-5"],.hud-form [class*="text-gray-4"]{color:rgba(165,243,252,.6)!important}

@@ -356,7 +356,7 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
 
   function closeTask() { setShowTaskModal(false); formOnly?.onClose() }
   const taskModal = (
-      <Modal open={showTaskModal} onClose={() => closeTask()} title={tr('cal.newTask')} size="sm">
+      <Modal hud={!!formOnly} open={showTaskModal} onClose={() => closeTask()} title={tr('cal.newTask')} size="sm">
         <form onSubmit={submitTask} className="space-y-4">
 
           {/* Personal / Project toggle */}

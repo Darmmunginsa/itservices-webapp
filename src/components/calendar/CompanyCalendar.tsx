@@ -326,7 +326,7 @@ export function CompanyCalendar({ formOnly }: { formOnly?: { date: Date; onClose
   ]
 
   const leaveModal = (
-      <Modal
+      <Modal hud={!!formOnly}
         open={showModal}
         onClose={closeModal}
         title={leaveMulti ? `${tr('cc.requestLeave')} · ${pickedDays.size} ${tr('cc.daysUnit')}` : (selectedDay ? format(selectedDay, 'EEEE d MMMM yyyy', { locale: th }) : '')}

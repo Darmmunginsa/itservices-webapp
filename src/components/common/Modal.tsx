@@ -8,9 +8,11 @@ interface ModalProps {
   title?: string
   children: React.ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl'
+  /** บังคับธีม HUD (กรอบมุมหัก เรืองแสง) แม้ไม่ได้อยู่ใน HUD */
+  hud?: boolean
 }
 
-export function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
+export function Modal({ open, onClose, title, children, size = 'md', hud }: ModalProps) {
   if (!open) return null
 
   const sizes = {
@@ -24,14 +26,15 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
   // translate-y animation) don't create a new containing block for this fixed element.
   return createPortal(
     // เปิดจาก Project HUD (body มีคลาส hud-on) → ป๊อปอัปใช้ธีมมืดแบบ HUD
-    <div className={cn('fixed inset-0 z-[200] flex items-center justify-center p-4', document.body.classList.contains('hud-on') && 'dark hud-work hud-modal')}>
+    <div className={cn('fixed inset-0 z-[200] flex items-center justify-center p-4', (hud || document.body.classList.contains('hud-on')) && 'dark hud-work hud-modal', hud && 'hud-form')}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className={cn(
         'relative bg-white dark:bg-gray-900 rounded-2xl shadow-xl w-full border border-gray-200 dark:border-gray-700 flex flex-col max-h-[calc(100vh-2rem)]',
         sizes[size]
       )}>
+        {hud && <><span className="hf-c tl" /><span className="hf-c tr" /><span className="hf-c bl" /><span className="hf-c br" /></>}
         {title && (
-          <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+          <div className="hf-head flex-shrink-0 flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
             <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500">
               <X size={18} />
