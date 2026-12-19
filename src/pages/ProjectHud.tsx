@@ -156,7 +156,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   // ส่งขนาดตัวอักษรให้ส่วนที่อยู่นอก HUD (toast แจ้งเตือน) ใช้ค่าเดียวกัน — ออกจาก HUD แล้วคืนค่าเดิม
   useEffect(() => {
     document.documentElement.style.setProperty('--hud-zoom', String(zoom))
-    return () => { document.documentElement.style.removeProperty('--hud-zoom') }
+    window.dispatchEvent(new Event('hd-hud-zoom'))
+    return () => { document.documentElement.style.removeProperty('--hud-zoom'); window.dispatchEvent(new Event('hd-hud-zoom')) }
   }, [zoom])
   const [q, setQ] = useState(() => sessionStorage.getItem('hudQ') ?? '')
   useEffect(() => { sessionStorage.setItem('hudQ', q) }, [q])

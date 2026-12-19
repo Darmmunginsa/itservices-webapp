@@ -77,6 +77,15 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
   const hud = useHudOn()
   // หน้าในกรอบพาออกไปที่อื่น (เช่น ปิดงานแล้ว) → ปิดหน้าต่างนี้
   const frame = useRef<HTMLIFrameElement>(null)
+  // ขนาดตัวอักษรตาม A−/A+ ของ HUD — iframe เป็น origin เดียวกัน จึงตั้ง zoom ให้หน้าข้างในได้ตรง ๆ
+  const applyZoom = () => {
+    const z = getComputedStyle(document.documentElement).getPropertyValue('--hud-zoom').trim() || '1'
+    try { const d = frame.current?.contentDocument; if (d) d.documentElement.style.zoom = z } catch { /* ข้าม */ }
+  }
+  useEffect(() => {
+    window.addEventListener('hd-hud-zoom', applyZoom)
+    return () => window.removeEventListener('hd-hud-zoom', applyZoom)
+  })
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.origin === window.location.origin && e.data?.type === 'hd-float-leave' && e.source === frame.current?.contentWindow) close(w.key)
@@ -104,7 +113,7 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
         <button type="button" title={w.kind === 'clip' ? 'ปิด (เลิก Pin)' : 'ปิด'} onClick={() => { close(w.key); if (w.kind === 'clip') unpinClip(w.id) }} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
       </div>
       {!w.min && <>
-        <iframe ref={frame} src={src} title={w.title} className={`flex-1 w-full border-0 ${hud ? 'bg-slate-950' : 'bg-white dark:bg-gray-950'}`} />
+        <iframe ref={frame} src={src} title={w.title} onLoad={applyZoom} className={`flex-1 w-full border-0 ${hud ? 'bg-slate-950' : 'bg-white dark:bg-gray-950'}`} />
         <div onPointerDown={e => drag(e, 'size')} title="ลากเพื่อย่อ/ขยาย"
           className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize"
           style={{ background: 'linear-gradient(135deg, transparent 50%, rgba(148,163,184,.7) 50%)' }} />
