@@ -5,6 +5,9 @@ import { useAppStore } from '../../store/useAppStore'
 import type { Asset } from '../../types/asset'
 import type { Portal } from '../../types/portal'
 import { formatDate } from '../../utils/dateUtils'
+import { AttachmentSection } from '../common/AttachmentSection'
+import { useCanEdit } from '../../hooks/useCanEdit'
+import { LOT_LIST } from '../../utils/assetLots'
 
 // ── Inventory ของ VM / Server (แนว PDQ Inventory) ──
 // ซ้าย = ตารางเครื่อง · ขวา = รายละเอียด + ประวัติการ Patch/Upgrade ที่บันทึกต่อเนื่องได้
@@ -63,6 +66,7 @@ function ImpervaBadge({ v }: { v?: string }) {
 
 export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set<number>; onClose: () => void }) {
   const { user, addToast } = useAppStore()
+  const canEditFiles = useCanEdit('assets', ['Admin', 'Boss'])   // สิทธิ์เดียวกับหน้า IT Assets
   const [all, setAll] = useState<InvAsset[]>([])
   // VM / Server หรือ Certificate — ใช้ตาราง ตัวกรอง และฟอร์มบันทึกชุดเดียวกัน
   const [kind, setKind] = useState<Kind>('vm')
@@ -96,7 +100,7 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
     const [a, l] = await Promise.all([
       // กรองประเภทในเบราว์เซอร์ — กรองฝั่ง SharePoint ด้วยคอลัมน์ไม่มี index จะโดนเพดาน 5,000 แถว
       (async () => {
-        const base = 'Id,Title,AssetCode,Category,Status,OS,IPAddress,Spec,AssignedTo,Note,Vendor,PortalID,PortalURL,ExpiryDate,AppName,Modified'
+        const base = 'Id,Title,AssetCode,Category,Status,OS,IPAddress,Spec,AssignedTo,Note,Vendor,PortalID,PortalURL,ExpiryDate,AppName,LotID,Modified'
         const keep = (r: InvAsset[]) => r.filter(x => ['VM', 'Server', 'Certificate'].includes(x.Category)).sort((x, y) => x.Title.localeCompare(y.Title))
         // คอลัมน์ Imperva อาจยังไม่ได้สร้าง → ถอยไปอ่านแบบไม่มีคอลัมน์นี้
         try { const r = await spGet<InvAsset>('IT_Assets', undefined, `${base},Imperva`, 'Id desc', 5000); setImpervaMissing(false); return keep(r) }
@@ -396,6 +400,15 @@ export function VmInventory({ projectAssetIds, onClose }: { projectAssetIds: Set
                   </div>
                 )
               })()}
+            </div>
+
+            {/* ไฟล์แนบของอุปกรณ์ (และของตะกร้าที่ซื้อมาด้วยกัน ถ้ามี) — ชุดเดียวกับหน้า IT Assets */}
+            <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3 space-y-3">
+              <AttachmentSection key={`a-${sel.id}`} listName="IT_Assets" itemId={sel.id} readOnly={!canEditFiles} />
+              {sel.LotID ? <div>
+                <p className="text-[11px] text-gray-400 mb-1">เอกสารของตะกร้าที่ซื้อมาด้วยกัน</p>
+                <AttachmentSection key={`l-${sel.LotID}`} listName={LOT_LIST} itemId={sel.LotID} readOnly />
+              </div> : null}
             </div>
 
             <form onSubmit={save} className="rounded-lg border border-cyan-500/30 p-3 space-y-2">
