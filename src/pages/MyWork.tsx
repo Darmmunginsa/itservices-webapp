@@ -13,6 +13,7 @@ import { spGet, spCreate, spUpdate } from '../services/sharepoint'
 import { useAppStore } from '../store/useAppStore'
 import { AckInbox } from '../components/common/AckInbox'
 import { DoneRail } from '../components/common/DoneRail'
+import { useFloatStore } from '../store/useFloatStore'
 import { TaskReminder } from '../components/project/TaskReminder'
 import { buildAckInbox, type AckRow } from '../utils/ackInbox'
 import type { Ticket, TicketMember } from '../types/ticket'
@@ -31,6 +32,7 @@ export default function MyWork() {
   const navigate = useHudNavigate()
   // อยู่ใน Project HUD → จัดแบบกะทัดรัด: ไม่มีแถบหัว · รอรับงานเป็นแถบบาง · รายการงานกว้างเต็มพื้นที่
   const inHud = useContext(HudOpenContext) != null
+  const floatWins = useFloatStore(s => s.wins)
   const [view, setView] = useViewMode('mywork')
   const [tab, setTab] = useState<TabType>('tickets')
   const [tickets, setTickets] = useState<Ticket[]>([])
@@ -134,7 +136,9 @@ export default function MyWork() {
   // ไม่งั้นแยกไม่ออกว่าอันไหนเรารู้แล้วกำลังทำ กับอันไหนมีคนโยนมาแต่ยังไม่เห็น
   const ackRows = buildAckInbox(tickets, tasks, incidents, [user?.email, user?.agentProfile?.EmailText])
   const pending = new Set(ackRows.map(r => r.key))
-  const mine = (kind: 'Ticket' | 'Task' | 'Incident', id: number) => !pending.has(`${kind}-${id}`)
+  // งานที่เปิดเป็นหน้าต่างลอยอยู่แล้ว → ซ่อนจากแถว ไม่ให้ซ้ำ (ปิดหน้าต่างแล้วกลับมาเอง)
+  const floating = new Set(floatWins.map(w => w.key))
+  const mine = (kind: 'Ticket' | 'Task' | 'Incident', id: number) => !pending.has(`${kind}-${id}`) && !floating.has(`${kind.toLowerCase()}-${id}`)
 
   const filteredTickets = tickets
     .filter(t =>

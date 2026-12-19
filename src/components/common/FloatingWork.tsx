@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2, Pin } from 'lucide-react'
 import { useFloatStore, type FloatWin, type FloatKind } from '../../store/useFloatStore'
@@ -95,6 +96,7 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
   }, [close, w.key])
   const src = `${popoutUrl(path)}&float=1${hud ? '&theme=hud' : ''}`
 
+  const [peek, setPeek] = useState<{ top: number; right: number; h: number } | null>(null)
   return (
     <div ref={box} onPointerDown={() => front(w.key)}
       className={`fixed flex flex-col rounded-xl border shadow-2xl overflow-hidden ${hud
@@ -107,7 +109,14 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
           : top ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
         <Icon size={13} className="shrink-0" />
         <span className="opacity-80 shrink-0">{LABEL[w.kind]}</span>
-        <span className="truncate font-medium flex-1" title={w.title}>{w.title}</span>
+        <span className="truncate font-medium flex-1" title={w.min ? undefined : w.title}
+          onMouseEnter={e => { if (!w.min) return; const r = box.current?.getBoundingClientRect(); if (r && e.currentTarget.scrollWidth > e.currentTarget.clientWidth) setPeek({ top: r.top, right: window.innerWidth - r.left + 6, h: r.height }) }}
+          onMouseLeave={() => setPeek(null)}>{w.title}</span>
+        {peek && w.min && createPortal(
+          <div className={`hd-float-peek fixed z-[10000] pointer-events-none flex items-center gap-1.5 rounded-xl border px-3 text-xs whitespace-nowrap shadow-xl ${hud ? 'bg-slate-950 text-cyan-100 border-cyan-400/60 font-mono shadow-[0_0_18px_rgba(34,211,238,.3)]' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700'}`}
+            style={{ top: peek.top, right: peek.right, height: peek.h, maxWidth: 'min(42rem, 70vw)' }}>
+            <Icon size={13} className="shrink-0" /><span className="truncate">{w.title}</span>
+          </div>, document.body)}
         <button type="button" title={w.min ? 'กางออก' : 'ย่อเก็บ'} onClick={() => patch(w.key, { min: !w.min })} className="p-0.5 rounded hover:bg-black/15">{w.min ? <Maximize2 size={13} /> : <Minus size={13} />}</button>
         <button type="button" title="เปิดเต็มหน้า" onClick={() => { navigate(path); close(w.key) }} className="p-0.5 rounded hover:bg-black/15"><ExternalLink size={13} /></button>
         <button type="button" title={w.kind === 'clip' ? 'ปิด (เลิก Pin)' : 'ปิด'} onClick={() => { close(w.key); if (w.kind === 'clip') unpinClip(w.id) }} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>

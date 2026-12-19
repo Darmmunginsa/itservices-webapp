@@ -77,3 +77,5 @@ body.hud-on .hd-done-peek{background:#06121f;color:#cfe8ff;box-shadow:0 0 0 1px 
 body.hud-on .hd-reminder-pop{background:#06121f;color:#cfe8ff;border-color:rgba(56,189,248,.45)}
 body.hud-on .hd-reminder-pop input,body.hud-on .hd-reminder-pop select{border-color:rgba(56,189,248,.35);color-scheme:dark}
 body.hud-on .hd-reminder-pop .hd-rp-cal,body.hud-on .hd-reminder-pop .hd-rp-chip,body.hud-on .hd-reminder-pop .hd-rp-in{border-color:rgba(56,189,248,.25)}
+.hd-float-peek{animation:hd-float-peek .2s ease-out}
+@keyframes hd-float-peek{from{clip-path:inset(0 0 0 100%);opacity:.3;transform:translateX(8px)}to{clip-path:inset(0 0 0 0);opacity:1;transform:none}}
