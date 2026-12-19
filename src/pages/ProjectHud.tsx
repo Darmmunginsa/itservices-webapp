@@ -134,6 +134,10 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   }
   // ป๊อปอัป (Modal) ลอยนอกพื้นที่ทำงาน — ติดธงที่ body ให้มันใช้ธีม HUD ระหว่างอยู่หน้านี้
   useEffect(() => { document.body.classList.add('hud-on'); return () => document.body.classList.remove('hud-on') }, [])
+  // ขนาดตัวอักษรของพื้นที่ทำงาน (ย่อ/ขยายทั้งเนื้อหา) — จำไว้ในเครื่อง
+  const ZOOMS = [0.7, 0.8, 0.9, 1, 1.1, 1.25]
+  const [zoom, setZoom] = useState(() => { const z = Number(localStorage.getItem('hudZoom')); return ZOOMS.includes(z) ? z : 1 })
+  const stepZoom = (d: number) => setZoom(z => { const n = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(z) + d))]; localStorage.setItem('hudZoom', String(n)); return n })
   const [q, setQ] = useState(() => sessionStorage.getItem('hudQ') ?? '')
   useEffect(() => { sessionStorage.setItem('hudQ', q) }, [q])
   // สูงพอดีจอจริง: วัดจากขอบบนของ HUD (แถบประกาศด้านบนมีบ้างไม่มีบ้าง) ถึงล่างสุดของหน้าต่าง
@@ -308,6 +312,11 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
         </div>
         {toolbar}
         {/* กระดิ่งอยู่บนแถบหัวของ HUD — หน้าย่อยในแผงซ้อนไม่แสดงซ้ำ */}
+        <div className="flex items-center rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 font-mono text-xs" title="ขนาดตัวอักษรในพื้นที่ทำงาน">
+          <button type="button" onClick={() => stepZoom(-1)} disabled={zoom === ZOOMS[0]} className="px-2 py-1.5 hover:text-white disabled:opacity-30">A−</button>
+          <button type="button" onClick={() => { setZoom(1); localStorage.setItem('hudZoom', '1') }} className="px-1 py-1.5 tabular-nums hover:text-white" title="กลับเป็น 100%">{Math.round(zoom * 100)}%</button>
+          <button type="button" onClick={() => stepZoom(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} className="px-2 py-1.5 text-sm hover:text-white disabled:opacity-30">A+</button>
+        </div>
         <div className="flex items-center gap-1 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 pr-1"><NotificationBell /><ProfileMenu /></div>
         <button type="button" onClick={toggleFull} title={full ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ'}
           className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]">
@@ -330,23 +339,23 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
                 <span className="truncate flex-1">{peekOpen}</span>
                 <button type="button" onClick={() => setPeek(null)} title="ปิด (กลับไปที่โครงการ)" className="p-1 hover:text-white"><X size={16} /></button>
               </div>
-              <div className="flex-1 min-h-0 overflow-y-auto">
+              <div className="flex-1 min-h-0 overflow-y-auto"><div style={{ zoom }}>
                 <Routes location={peekLoc}>
                   <Route path="tickets/:id" element={<TicketDetail />} />
                   <Route path="incidents/:id" element={<IncidentDetail />} />
                   <Route path="submit" element={<Submit />} />
                   <Route path="references" element={<References />} />
                 </Routes>
-              </div>
+              </div></div>
             </div>
           )}
-          <div className="h-full overflow-y-auto p-4">
+          <div className="h-full overflow-y-auto p-4"><div style={{ zoom }}>
           {tool === 'mywork'
             ? <HudOpenContext.Provider value={openPath}><MyWork /></HudOpenContext.Provider>
             : sel
             ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool} onCounts={onCounts} />
             : <p className="text-center text-gray-400 py-20">{synced ? 'เลือกโครงการจากแถบด้านล่าง' : 'กำลังโหลด…'}</p>}
-          </div>
+          </div></div>
         </main>
         <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { setPeek(null); pick({ tool: k }) }} side="r" />
       </div>
