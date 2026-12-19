@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.0-beta.2', channel: 'beta', date: '2026-12-19', title: 'งานของฉัน: ซ่อนกล่องรอรับงานเมื่อว่าง',
+    items: ['งานของฉัน: กล่อง "รอรับงาน" ซ่อนเมื่อไม่มีงานรอรับ รายการ Tickets/Tasks/Incidents ได้พื้นที่เต็มความกว้าง และกล่องจะกลับมาเองเมื่อมีงานเข้า'],
+  },
+  {
     version: '1.1.0-beta.1', channel: 'beta', date: '2026-12-19', title: 'HUD, ปฏิทินรวม และธีมใหม่',
     items: [
       'ระบบเวอร์ชัน: แสดง Beta / Release ที่มุมซ้ายล่าง พร้อมหน้า "มีอะไรใหม่"',

@@ -367,8 +367,9 @@ export default function MyWork() {
       {!inHud && <Header title={tr('mywork.header')} />}
       {/* กล่องรอรับงานอยู่ซ้ายครึ่งจอ — เห็นทันทีที่เข้าหน้านี้ว่ามีอะไรรอเราอยู่
           จอแคบกว่า lg เรียงลงล่าง โดยให้กล่องอยู่บน เพราะเป็นของที่ต้องตอบก่อน */}
-      <div className={inHud ? 'space-y-3' : 'p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start'}>
-        <AckInbox rows={ackRows} loading={loading} onAcked={markAcked} compact={inHud} />
+      {/* ไม่มีงานรอรับ → ซ่อนกล่องทั้งกล่อง ให้รายการงานได้พื้นที่เต็ม · มีงานเข้ามาค่อยแสดง */}
+      <div className={inHud ? 'space-y-3' : `p-4 md:p-6 grid grid-cols-1 ${ackRows.length ? 'lg:grid-cols-2' : ''} gap-4 items-start`}>
+        {ackRows.length > 0 && <AckInbox rows={ackRows} loading={loading} onAcked={markAcked} compact={inHud} />}
         <div className="min-w-0">
 
         {/* Tabs */}
