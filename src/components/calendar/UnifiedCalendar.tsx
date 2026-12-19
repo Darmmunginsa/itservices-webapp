@@ -5,7 +5,7 @@ import {
   addMonths, subMonths, isSameMonth, isToday, differenceInCalendarDays,
 } from 'date-fns'
 import { th } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, Plus, X, Video, MapPin, CalendarDays, Plane, Server, PartyPopper, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, X, Video, MapPin, CalendarDays, Plane, Server, PartyPopper, Loader2, ListChecks } from 'lucide-react'
 import { getCalendarRange, createCalendarEvent, type OutlookEvent } from '../../services/graph'
 import { spGet } from '../../services/sharepoint'
 import type { Holiday, LeaveRequest } from '../../types/common'
@@ -43,7 +43,7 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
   const [leaves, setLeaves] = useState<LeaveRequest[]>([])
   const [assets, setAssets] = useState<Asset[]>([])
   const [loading, setLoading] = useState(false)
-  const [menu, setMenu] = useState(false)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [tool, setTool] = useState<'task' | 'leave' | null>(null)
   const [quick, setQuick] = useState<{ title: string; start: string; end: string } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -102,7 +102,7 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
   }, [byDay, cursor])
 
   function openQuick() {
-    setMenu(false)
+    setMenu(null)
     const d = sel || ymd(new Date())
     setQuick({ title: '', start: `${d}T09:00`, end: `${d}T10:00` })
   }
@@ -114,6 +114,19 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
       addToast('success', 'เพิ่มนัดใน Outlook แล้ว'); setQuick(null); loadMeets()
     } catch (e) { addToast('error', `เพิ่มนัดไม่สำเร็จ: ${(e as Error).message}`) } finally { setSaving(false) }
   }
+
+  useEffect(() => {
+    if (!menu) return
+    const k = (e: KeyboardEvent) => {
+      const c = e.key.toLowerCase()
+      if (c === 'escape') setMenu(null)
+      else if (c === 'n') openQuick()
+      else if (c === 't') { setMenu(null); setTool('task') }
+      else if (c === 'l') { setMenu(null); setTool('leave') }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  })
 
   const maxChips = compact ? 2 : 3
 
@@ -130,17 +143,6 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
           <button type="button" onClick={() => { setCursor(new Date()); setSel(ymd(new Date())) }}
             className="ucal-chip rounded-full border border-amber-400 text-amber-600 dark:text-amber-300 px-2.5 py-0.5 text-xs hover:bg-amber-500/10">วันนี้</button>
           {loading && <Loader2 size={14} className="animate-spin text-gray-400" />}
-          <div className="relative ml-auto">
-            <button type="button" onClick={() => setMenu(m => !m)}
-              className="flex items-center gap-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 text-xs font-semibold"><Plus size={14} /> เพิ่ม</button>
-            {menu && (
-              <div className="ucal-pop absolute right-0 top-full mt-1 z-20 w-44 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl p-1 text-xs">
-                <button type="button" onClick={openQuick} className="w-full text-left px-3 py-2 rounded-lg hover:bg-sky-500/10">📅 นัดหมาย (Outlook)</button>
-                <button type="button" onClick={() => { setMenu(false); setTool('task') }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-sky-500/10">✅ Task + นัด</button>
-                <button type="button" onClick={() => { setMenu(false); setTool('leave') }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-amber-500/10">🏖 ขอลา / วันหยุด</button>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* ชิปกรองแหล่งข้อมูล */}
@@ -165,10 +167,13 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
               const k = ymd(d), evs = byDay.get(k) ?? [], inM = isSameMonth(d, cursor), isSel = k === sel
               const hol = evs.some(e => e.src === 'holiday')
               return (
-                <button key={k} type="button" onClick={() => setSel(k)}
-                  className={`ucal-cell relative text-left border-t border-l border-gray-100 dark:border-gray-800 p-1 ${compact ? 'min-h-[3.6rem]' : 'min-h-[5.5rem]'} transition-colors
+                <div key={k} role="button" tabIndex={0} onClick={() => setSel(k)} onKeyDown={e => e.key === 'Enter' && setSel(k)}
+                  className={`ucal-cell group relative cursor-pointer text-left border-t border-l border-gray-100 dark:border-gray-800 p-1 ${compact ? 'min-h-[3.6rem]' : 'min-h-[5.5rem]'} transition-colors
                     ${!inM ? 'opacity-35' : ''} ${hol ? 'bg-rose-500/[.06]' : ''} ${isSel ? 'ucal-sel bg-amber-500/10 ring-2 ring-inset ring-amber-400' : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'}`}>
                   <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${isToday(d) ? 'bg-amber-500 text-white font-bold' : hol || d.getDay() === 0 || d.getDay() === 6 ? 'text-rose-500' : 'text-gray-700 dark:text-gray-200'}`}>{d.getDate()}</span>
+                  <button type="button" title="เพิ่มรายการวันนี้"
+                    onClick={e => { e.stopPropagation(); setSel(k); const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.bottom + 6 }) }}
+                    className="ucal-plus absolute top-1 right-1 w-5 h-5 grid place-items-center rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 transition bg-amber-500 text-white hover:scale-110"><Plus size={12} /></button>
                   <div className="mt-0.5 space-y-0.5">
                     {evs.slice(0, maxChips).map((e, i) => (
                       <div key={i} className={`truncate rounded px-1 text-[10px] leading-4 ${SRC[e.src].chip} ${e.tone === 'hot' ? 'ring-1 ring-red-400' : ''}`}>
@@ -182,7 +187,7 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
                       </div>
                     )}
                   </div>
-                </button>
+                </div>
               )
             })}
           </div>
@@ -217,6 +222,36 @@ export function UnifiedCalendar({ compact = false }: { compact?: boolean }) {
               })}
             </ul>}
       </aside>
+
+      {menu && createPortal(
+              <>
+                <div className="fixed inset-0 z-[9999]" onClick={() => setMenu(null)} />
+                <div className="ucal-add fixed z-[10000] w-[19rem] p-3" style={{ left: Math.max(8, Math.min(menu.x, window.innerWidth - 312)), top: Math.min(menu.y, window.innerHeight - 250) }}>
+                  <span className="ucal-add-c tl" /><span className="ucal-add-c tr" /><span className="ucal-add-c bl" /><span className="ucal-add-c br" />
+                  <div className="ucal-add-scan" />
+                  <p className="relative mb-2 flex items-center justify-between font-mono text-[10px] tracking-[.25em] text-cyan-400/80">
+                    <span>// NEW ENTRY</span><span className="text-cyan-400/50">{format(new Date(sel), 'dd.MM.yy')}</span>
+                  </p>
+                  <div className="relative space-y-1.5">
+                    {([
+                      { k: 'N', icon: CalendarDays, t: 'นัดหมาย', d: 'ส่งเข้า Outlook · เตือน 15 นาที', c: '56,189,248', go: openQuick },
+                      { k: 'T', icon: ListChecks, t: 'Task + นัด', d: 'สร้างงานในโครงการพร้อมนัด', c: '52,211,153', go: () => { setMenu(null); setTool('task') } },
+                      { k: 'L', icon: Plane, t: 'ขอลา / วันหยุด', d: 'ส่งอนุมัติผ่านอีเมล', c: '251,191,36', go: () => { setMenu(null); setTool('leave') } },
+                    ] as const).map((o, i) => (
+                      <button key={o.k} type="button" onClick={o.go} style={{ '--c': o.c, animationDelay: `${i * 60}ms` } as React.CSSProperties}
+                        className="ucal-add-item group w-full flex items-center gap-3 rounded-lg px-2.5 py-2 text-left">
+                        <span className="ucal-add-ic grid place-items-center w-9 h-9 rounded-md shrink-0"><o.icon size={17} /></span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[13px] font-semibold">{o.t}</span>
+                          <span className="block text-[10px] opacity-60 truncate">{o.d}</span>
+                        </span>
+                        <kbd className="ucal-add-k font-mono text-[10px] rounded px-1.5 py-0.5">{o.k}</kbd>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            , document.body)}
 
       {/* นัดด่วน */}
       {quick && createPortal(
