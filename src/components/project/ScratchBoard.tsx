@@ -8,6 +8,7 @@ import { RichHtml } from '../common/RichHtml'
 import { SmartText } from '../common/SmartText'
 import { joinRich, splitRich, plainSnippet } from '../../utils/richComment'
 import { timeAgo } from '../../utils/dateUtils'
+import { useFloatStore } from '../../store/useFloatStore'
 
 // กระดานจดชั่วคราว — แปะข้อมูลที่หามาระหว่างแก้ปัญหา (ตาราง/ข้อความจากเมล เว็บ Excel)
 // เก็บรูปแบบต้นฉบับแบบเดียวกับคอมเมนต์ · เห็นเฉพาะเจ้าของ · ใช้เสร็จลบทิ้ง หรือย้ายเข้า Note / Comment ของโครงการ
@@ -26,6 +27,7 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
   const [saving, setSaving] = useState(false)
   const [busy, setBusy] = useState<number | null>(null)
   const rich = useRichPaste(msg => addToast('info', msg))
+  const { open: openFloat, close: closeFloat } = useFloatStore()
 
   const load = useCallback(async () => {
     try {
@@ -53,10 +55,13 @@ export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMove
   }
   async function togglePin(c: Clip) {
     setClips(p => p.map(x => x.id === c.id ? { ...x, Pinned: !c.Pinned } : x))
-    try { await spUpdate('HD_Clips', c.id, { Pinned: !c.Pinned }); window.dispatchEvent(new Event('hd-clips-changed')) } catch { addToast('error', 'Pin ไม่ได้'); load() }
+    // Pin = เปิดเป็นหน้าต่างลอยแบบ Ticket (อยู่ทุกหน้า ลาก/ย่อขยาย/ย่อเก็บได้) · เลิก Pin = ปิดหน้าต่าง
+    if (c.Pinned) closeFloat(`clip-${c.id}`); else openFloat({ kind: 'clip', id: c.id, title: c.Title })
+    try { await spUpdate('HD_Clips', c.id, { Pinned: !c.Pinned }) } catch { addToast('error', 'Pin ไม่ได้'); load() }
   }
   async function remove(c: Clip, silent = false) {
     if (!silent && !confirm(`ลบ "${c.Title}" ?`)) return
+    closeFloat(`clip-${c.id}`)
     try { await spDelete('HD_Clips', c.id); setClips(p => p.filter(x => x.id !== c.id)); window.dispatchEvent(new Event('hd-clips-changed')) } catch { addToast('error', 'ลบไม่ได้') }
   }
   async function moveTo(c: Clip, dest: 'note' | 'comment') {

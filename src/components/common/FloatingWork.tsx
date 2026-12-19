@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2 } from 'lucide-react'
+import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2, Pin } from 'lucide-react'
 import { useFloatStore, type FloatWin, type FloatKind } from '../../store/useFloatStore'
 import { useInFloat } from '../../utils/floatContext'
 import { useAppStore } from '../../store/useAppStore'
 import { popoutUrl } from '../../utils/popout'
+import { spUpdate } from '../../services/sharepoint'
 
-const ICON: Record<FloatKind, typeof Ticket> = { ticket: Ticket, incident: AlertTriangle, task: ListChecks }
-const LABEL: Record<FloatKind, string> = { ticket: 'Ticket', incident: 'Incident', task: 'Task' }
+/** ปิดหน้าต่างของแผ่นกระดานจด = เลิก Pin */
+function unpinClip(id: number) {
+  spUpdate('HD_Clips', id, { Pinned: false }).then(() => window.dispatchEvent(new Event('hd-clips-changed'))).catch(() => {})
+}
+
+const ICON: Record<FloatKind, typeof Ticket> = { ticket: Ticket, incident: AlertTriangle, task: ListChecks, clip: Pin }
+const LABEL: Record<FloatKind, string> = { ticket: 'Ticket', incident: 'Incident', task: 'Task', clip: 'แปะไว้' }
 
 /** ปุ่มเปิดเป็นหน้าต่างลอย — ใส่ได้ทุกที่ที่มี Ticket / Incident / Task */
 export function PopOutButton({ kind, id, title, projectId, size = 14, className = '' }: { kind: FloatKind; id: number; title: string; projectId?: number; size?: number; className?: string }) {
@@ -38,7 +44,7 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
   const navigate = useNavigate()
   const box = useRef<HTMLDivElement>(null)
   const Icon = ICON[w.kind]
-  const path = w.kind === 'ticket' ? `/tickets/${w.id}` : w.kind === 'incident' ? `/incidents/${w.id}` : `/projects/${w.projectId}`
+  const path = w.kind === 'ticket' ? `/tickets/${w.id}` : w.kind === 'incident' ? `/incidents/${w.id}` : w.kind === 'clip' ? `/clips/${w.id}` : `/projects/${w.projectId}`
 
   // ลากย้าย (แถบหัว) / ลากย่อขยาย (มุมขวาล่าง) — ระหว่างลาก ปิดการรับเมาส์ของ iframe ไม่งั้นเมาส์หลุดเข้าไปในหน้าต่าง
   function drag(e: React.PointerEvent, mode: 'move' | 'size') {
@@ -95,7 +101,7 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
         <span className="truncate font-medium flex-1" title={w.title}>{w.title}</span>
         <button type="button" title={w.min ? 'กางออก' : 'ย่อเก็บ'} onClick={() => patch(w.key, { min: !w.min })} className="p-0.5 rounded hover:bg-black/15">{w.min ? <Maximize2 size={13} /> : <Minus size={13} />}</button>
         <button type="button" title="เปิดเต็มหน้า" onClick={() => { navigate(path); close(w.key) }} className="p-0.5 rounded hover:bg-black/15"><ExternalLink size={13} /></button>
-        <button type="button" title="ปิด" onClick={() => close(w.key)} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
+        <button type="button" title={w.kind === 'clip' ? 'ปิด (เลิก Pin)' : 'ปิด'} onClick={() => { close(w.key); if (w.kind === 'clip') unpinClip(w.id) }} className="p-0.5 rounded hover:bg-black/15"><X size={14} /></button>
       </div>
       {!w.min && <>
         <iframe ref={frame} src={src} title={w.title} className={`flex-1 w-full border-0 ${hud ? 'bg-slate-950' : 'bg-white dark:bg-gray-950'}`} />

@@ -61,7 +61,7 @@ const IN_FLOAT = window.self !== window.top && window.location.hash.includes('fl
 import './styles/hud.css'
 import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
-import { PinnedClips } from './components/project/PinnedClips'
+import ClipView from './pages/ClipView'
 
 // map รหัสหน้า → component (คู่กับ PAGES ใน config/pages.ts)
 const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
@@ -293,6 +293,7 @@ function AppContent() {
             {/* หน้ารายละเอียด — ไม่ผูกกับสิทธิ์หน้า (มีการคุมสิทธิ์ในตัวเอง) */}
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/tickets/:id" element={<TicketDetail />} />
+            <Route path="/clips/:id" element={<ClipView />} />
             {/* Incident มีพื้นที่ทำงานของตัวเองเหมือน Ticket — ลักษณะงานเหมือนกัน */}
             <Route path="/incidents/:id" element={<IncidentDetail />} />
             {/* หน้าที่คุมด้วยสิทธิ์รายคน — สร้างจาก PAGES registry */}
@@ -331,7 +332,6 @@ function AppContent() {
         </main>
         <BottomNav />
         <FloatingWork />
-        {!IN_FLOAT && <PinnedClips />}
         <div className="no-print">
           <ToastContainer />
       <Celebration />

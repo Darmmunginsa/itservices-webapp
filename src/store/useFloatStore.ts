@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { spUpdate } from '../services/sharepoint'
 
 // หน้าต่างงานลอย (Ticket / Incident / Task) — เปิดค้างไว้ทำคู่กับหน้าอื่น จำไว้ข้ามการรีเฟรช
-export type FloatKind = 'ticket' | 'incident' | 'task'
+export type FloatKind = 'ticket' | 'incident' | 'task' | 'clip'
 export interface FloatWin {
   key: string            // `${kind}-${id}`
   kind: FloatKind
