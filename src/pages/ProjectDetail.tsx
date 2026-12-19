@@ -46,6 +46,9 @@ import { projectIcon, ICON_CHOICES, IMG_PREFIX, isImageIcon, iconFileName, makeI
 import { ProjectIcon, clearProjectIconCache } from '../components/common/ProjectIcon'
 import { getDueDateColor, getDueDateRowClass, getDueDateEmoji, formatDate, daysUntil } from '../utils/dateUtils'
 import { useT } from '../i18n/useT'
+import { splitRich, plainSnippet } from '../utils/richComment'
+import { RichHtml } from '../components/common/RichHtml'
+import { ScratchBoard } from '../components/project/ScratchBoard'
 
 // จอ Monitor ประจำโปรเจกต์หนัก (react-grid-layout + iframe) → lazy ไม่ให้ถ่วง bundle หลัก
 const ProjectMonitor = lazy(() => import('../components/monitor/ProjectMonitor'))
@@ -98,7 +101,7 @@ const norm = (e?: string): string => (e ?? '').trim().toLowerCase()
 const ackFieldsFor = (assigneeEmail: string, actorEmail?: string): Record<string, unknown> =>
   assignFields(assigneeEmail, '', actorEmail, 'AssignedTo').ack
 
-export type HudTab = 'overview' | 'comments' | 'tasks' | 'tickets' | 'notes' | 'incidents' | 'links' | 'refs' | 'monitor' | 'assets' | 'files' | 'customers' | 'roles'
+export type HudTab = 'overview' | 'comments' | 'tasks' | 'tickets' | 'notes' | 'incidents' | 'links' | 'refs' | 'monitor' | 'assets' | 'files' | 'customers' | 'roles' | 'clips'
 // late = งานค้างที่เลยกำหนด / Incident ระดับสูง — ใช้ทำป้ายเตือนสีแดงบนแถบเครื่องมือของ HUD
 export type HudCounts = Partial<Record<HudTab | 'tasksLate' | 'ticketsLate' | 'incidentsLate', number>>
 
@@ -124,7 +127,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
   const [membersLoaded, setMembersLoaded] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviting, setInviting] = useState(false)
-  const [tab, setTab] = useState<'tasks' | 'tickets' | 'notes' | 'incidents' | 'links' | 'refs' | 'monitor' | 'assets' | 'files' | 'customers' | 'roles'>('tasks')
+  const [tab, setTab] = useState<'tasks' | 'tickets' | 'notes' | 'incidents' | 'links' | 'refs' | 'monitor' | 'assets' | 'files' | 'customers' | 'roles' | 'clips'>('tasks')
   // Ticket ที่ผูกกับโครงการนี้ — คำขอให้ทำบางอย่าง (ไม่ใช่ปัญหา จึงไม่มี SLA)
   const [tickets, setTickets] = useState<Ticket[]>([])
   const tabNow = hud && hudTab !== 'overview' && hudTab !== 'comments' ? hudTab : tab
@@ -978,7 +981,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     return (
       <div className="space-y-3">
         <p className="text-xs text-gray-400">{note.NoteBy} • {formatDate(note.Created)}</p>
-        {note.NoteText && <SmartText text={note.NoteText} className="text-sm text-gray-700 dark:text-gray-300" />}
+        {note.NoteText && (() => { const r = splitRich(note.NoteText); return <>{r.plain && <SmartText text={r.plain} className="text-sm text-gray-700 dark:text-gray-300" />}{r.html && <RichHtml html={r.html} />}</> })()}
         <div className="flex items-center gap-2 text-gray-400 border-t border-gray-100 dark:border-gray-800 pt-2.5">
           {canEdit && (<>
             <button onClick={() => { setExpandedKey(null); openEditNote(note) }} className="hover:text-primary-600 transition-colors"><Edit2 size={14} /></button>
@@ -1404,10 +1407,10 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
 
         {/* Tabs */}
         {!hud && <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 w-fit flex-wrap">
-          {(['tasks', 'tickets', 'notes', 'incidents', 'links', 'refs', 'monitor', 'assets', 'files', 'customers', 'roles'] as const).map(t => (
+          {(['tasks', 'tickets', 'notes', 'clips', 'incidents', 'links', 'refs', 'monitor', 'assets', 'files', 'customers', 'roles'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${tab === t ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
-              {t === 'tasks' ? `Tasks (${tasks.length})` : t === 'tickets' ? `🎫 Tickets (${tickets.length})` : t === 'notes' ? `Notes (${notes.length})` : t === 'incidents' ? `Incidents (${incidents.length})` : t === 'links' ? `Links (${links.filter(l => l.LinkType !== 'Dashboard').length})` : t === 'refs' ? `📚 อ้างอิง (${refCount})` : t === 'monitor' ? `📡 Monitor (${links.filter(l => l.LinkType === 'Dashboard').length})` : t === 'assets' ? `${tr('pd.devices')} (${linkedAssets.length})` : t === 'customers' ? '👥 ลูกค้า' : t === 'roles' ? `🎭 บทบาท (${members.length})` : tr('ticket.attachments')}
+              {t === 'tasks' ? `Tasks (${tasks.length})` : t === 'tickets' ? `🎫 Tickets (${tickets.length})` : t === 'notes' ? `Notes (${notes.length})` : t === 'incidents' ? `Incidents (${incidents.length})` : t === 'links' ? `Links (${links.filter(l => l.LinkType !== 'Dashboard').length})` : t === 'refs' ? `📚 อ้างอิง (${refCount})` : t === 'monitor' ? `📡 Monitor (${links.filter(l => l.LinkType === 'Dashboard').length})` : t === 'assets' ? `${tr('pd.devices')} (${linkedAssets.length})` : t === 'customers' ? '👥 ลูกค้า' : t === 'roles' ? `🎭 บทบาท (${members.length})` : t === 'clips' ? '📌 กระดานจด' : tr('ticket.attachments')}
             </button>
           ))}
         </div>}
@@ -1446,7 +1449,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                         <div className="flex items-start gap-2 p-3 cursor-pointer" onClick={() => toggleExpand(ak)}>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{note.Title || tr('pd.untitled')}</p>
-                            {note.NoteText && <p className="text-xs text-gray-400 truncate mt-0.5">{(note.NoteText).split('\n')[0]}</p>}
+                            {note.NoteText && <p className="text-xs text-gray-400 truncate mt-0.5">{plainSnippet(note.NoteText, 120)}</p>}
                             <p className="text-xs text-gray-400 mt-1">{note.NoteBy} • {formatDate(note.Created)}</p>
                           </div>
                           <Maximize2 size={13} className="text-gray-300 dark:text-gray-600 flex-shrink-0 mt-0.5" />
@@ -1460,6 +1463,8 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         )}
 
         {/* ── Incidents ── */}
+        {tabNow === 'clips' && project && <ScratchBoard projectId={project.id} onMoved={load} />}
+
         {tabNow === 'incidents' && (
           <div className="space-y-3">
             <Button size="sm" variant="outline" onClick={openAddIncident}><Plus size={14} /> {tr('pd.reportIncident')}</Button>

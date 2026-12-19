@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
-  LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, AlertTriangle, Link2, BookOpen,
+  LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, Pin, AlertTriangle, Link2, BookOpen,
   Radio, Monitor, Paperclip, Users, Theater, ChevronLeft, ChevronRight, X, Minimize2, Expand, Search, type LucideIcon,
 } from 'lucide-react'
 import { spGet } from '../services/sharepoint'
@@ -46,6 +46,7 @@ const LEFT: { key: Tool; label: string; icon: LucideIcon }[] = [
   { key: 'tickets', label: 'Tickets', icon: Ticket },
   { key: 'incidents', label: 'Incidents', icon: AlertTriangle },
   { key: 'notes', label: 'Notes', icon: StickyNote },
+  { key: 'clips', label: 'กระดานจด', icon: Pin },
   { key: 'links', label: 'Links', icon: Link2 },
 ]
 const RIGHT: { key: Tool; label: string; icon: LucideIcon }[] = [

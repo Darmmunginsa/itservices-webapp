@@ -1,0 +1,118 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Pin, Trash2, StickyNote, MessageSquare, ClipboardPaste, Loader2 } from 'lucide-react'
+import { spGet, spCreate, spUpdate, spDelete } from '../../services/sharepoint'
+import { useAppStore } from '../../store/useAppStore'
+import { useRichPaste } from '../../hooks/useRichPaste'
+import { RichPasteChip } from '../common/RichPaste'
+import { RichHtml } from '../common/RichHtml'
+import { SmartText } from '../common/SmartText'
+import { joinRich, splitRich, plainSnippet } from '../../utils/richComment'
+import { timeAgo } from '../../utils/dateUtils'
+
+// กระดานจดชั่วคราว — แปะข้อมูลที่หามาระหว่างแก้ปัญหา (ตาราง/ข้อความจากเมล เว็บ Excel)
+// เก็บรูปแบบต้นฉบับแบบเดียวกับคอมเมนต์ · เห็นเฉพาะเจ้าของ · ใช้เสร็จลบทิ้ง หรือย้ายเข้า Note / Comment ของโครงการ
+// เก็บในลิสต์ HD_Clips: Title, ClipText (Multiple lines, plain), ProjectID (Number), OwnerEmail (Text), Pinned (Yes/No)
+
+interface Clip { id: number; Title: string; ClipText?: string; ProjectID?: number; OwnerEmail?: string; Pinned?: boolean; Created: string }
+
+export function ScratchBoard({ projectId, onMoved }: { projectId: number; onMoved?: () => void }) {
+  const { user, addToast } = useAppStore()
+  const me = (user?.email ?? '').toLowerCase()
+  const [clips, setClips] = useState<Clip[]>([])
+  const [loading, setLoading] = useState(true)
+  const [missing, setMissing] = useState(false)
+  const [title, setTitle] = useState('')
+  const [text, setText] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState<number | null>(null)
+  const rich = useRichPaste(msg => addToast('info', msg))
+
+  const load = useCallback(async () => {
+    try {
+      const rows = await spGet<Clip>('HD_Clips', `ProjectID eq ${projectId}`, 'Id,Title,ClipText,ProjectID,OwnerEmail,Pinned,Created', 'Created desc', 500)
+      setClips(rows.filter(r => (r.OwnerEmail ?? '').toLowerCase() === me))
+      setMissing(false)
+    } catch { setMissing(true) } finally { setLoading(false) }
+  }, [projectId, me])
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { load() }, [load])
+
+  async function add() {
+    const body = joinRich(text, rich.html)
+    if (!body.trim()) return
+    setSaving(true)
+    try {
+      await spCreate('HD_Clips', { Title: title.trim() || plainSnippet(body, 80) || 'ข้อมูลที่แปะไว้', ClipText: body, ProjectID: projectId, OwnerEmail: user?.email, Pinned: false })
+      setTitle(''); setText(''); rich.clear(); load()
+    } catch { addToast('error', 'บันทึกไม่ได้ — ต้องสร้างลิสต์ HD_Clips ก่อน') } finally { setSaving(false) }
+  }
+  async function togglePin(c: Clip) {
+    setClips(p => p.map(x => x.id === c.id ? { ...x, Pinned: !c.Pinned } : x))
+    try { await spUpdate('HD_Clips', c.id, { Pinned: !c.Pinned }) } catch { addToast('error', 'Pin ไม่ได้'); load() }
+  }
+  async function remove(c: Clip, silent = false) {
+    if (!silent && !confirm(`ลบ "${c.Title}" ?`)) return
+    try { await spDelete('HD_Clips', c.id); setClips(p => p.filter(x => x.id !== c.id)) } catch { addToast('error', 'ลบไม่ได้') }
+  }
+  async function moveTo(c: Clip, dest: 'note' | 'comment') {
+    if (!user) return
+    setBusy(c.id)
+    try {
+      if (dest === 'note') await spCreate('PM_Notes', { Title: c.Title, NoteText: c.ClipText ?? '', ProjectID: projectId, NoteBy: user.displayName })
+      else await spCreate('PM_Comments', { ProjectID: projectId, Title: plainSnippet(c.ClipText ?? c.Title, 100) || c.Title, CommentText: c.ClipText ?? c.Title, CommentType: 'Internal', CommentDate: new Date().toISOString(), ParentID: 0 })
+      await remove(c, true)
+      addToast('success', dest === 'note' ? 'ย้ายเข้า Notes แล้ว' : 'ย้ายเข้า Comment แล้ว')
+      onMoved?.()
+    } catch { addToast('error', 'ย้ายไม่สำเร็จ') } finally { setBusy(null) }
+  }
+
+  const sorted = [...clips].sort((a, b) => Number(!!b.Pinned) - Number(!!a.Pinned))
+
+  return (
+    <div className="space-y-3">
+      {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">ยังไม่มีลิสต์ <b>HD_Clips</b> ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned)</p>}
+      {/* ช่องแปะ — วางตารางจากเมล/Excel/เว็บ รูปแบบต้นฉบับจะถูกเก็บไว้ */}
+      <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-3 space-y-2">
+        <div className="flex items-center gap-2 text-xs text-gray-500"><ClipboardPaste size={14} /> แปะข้อมูลชั่วคราว (เห็นเฉพาะคุณ) — วางตารางได้ รูปแบบไม่เพี้ยน</div>
+        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="หัวข้อ (ไม่ใส่ก็ได้)"
+          className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 bg-white dark:bg-gray-900" />
+        <textarea value={text} onChange={e => setText(e.target.value)} rows={3} placeholder="วางหรือพิมพ์ที่นี่… (Ctrl+V)"
+          onPaste={e => { if (rich.capture(e.clipboardData.getData('text/html'))) e.preventDefault() }}
+          onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add() } }}
+          className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 resize-y" />
+        {rich.html && <RichPasteChip html={rich.html} onFlatten={() => rich.flatten(t => setText(p => (p.trim() ? `${p}\n${t}` : t)))} onDiscard={rich.clear} />}
+        <div className="flex justify-end">
+          <button onClick={add} disabled={saving || (!text.trim() && !rich.html)}
+            className="px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-medium disabled:opacity-40 inline-flex items-center gap-1">
+            {saving ? <Loader2 size={12} className="animate-spin" /> : <Pin size={12} />} แปะไว้ <span className="opacity-60">Ctrl+Enter</span>
+          </button>
+        </div>
+      </div>
+
+      {loading ? <p className="text-sm text-gray-400 text-center py-6">กำลังโหลด…</p>
+        : sorted.length === 0 ? <p className="text-sm text-gray-400 text-center py-6">ยังไม่มีอะไรแปะไว้</p>
+        : <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
+            {sorted.map(c => {
+              const r = splitRich(c.ClipText)
+              return (
+                <div key={c.id} className={`rounded-xl border bg-white dark:bg-gray-900 overflow-hidden ${c.Pinned ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,.35)]' : 'border-gray-200 dark:border-gray-800'}`}>
+                  <div className="flex items-center gap-1.5 px-3 py-2 border-b border-gray-100 dark:border-gray-800">
+                    {c.Pinned && <Pin size={12} className="text-amber-500 fill-amber-500 shrink-0" />}
+                    <p className="flex-1 min-w-0 text-sm font-semibold truncate">{c.Title}</p>
+                    <span className="text-[10px] text-gray-400 shrink-0">{timeAgo(c.Created)}</span>
+                    <button onClick={() => togglePin(c)} title={c.Pinned ? 'เลิก Pin' : 'Pin ไว้บนสุด'} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${c.Pinned ? 'text-amber-500' : 'text-gray-400'}`}><Pin size={13} /></button>
+                    <button onClick={() => moveTo(c, 'note')} disabled={busy === c.id} title="ย้ายเข้า Notes ของโครงการ" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><StickyNote size={13} /></button>
+                    <button onClick={() => moveTo(c, 'comment')} disabled={busy === c.id} title="ย้ายเข้า Comment ของโครงการ (ภายใน)" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><MessageSquare size={13} /></button>
+                    <button onClick={() => remove(c)} title="ลบ" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500"><Trash2 size={13} /></button>
+                  </div>
+                  <div className="p-3 space-y-2 max-h-96 overflow-auto">
+                    {r.plain && <SmartText text={r.plain} className="text-sm text-gray-700 dark:text-gray-300" />}
+                    {r.html && <RichHtml html={r.html} />}
+                  </div>
+                </div>
+              )
+            })}
+          </div>}
+    </div>
+  )
+}
