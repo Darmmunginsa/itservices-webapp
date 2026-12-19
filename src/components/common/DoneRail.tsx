@@ -33,7 +33,7 @@ export function DoneRail({ items }: { items: { key: number; to?: string; onOpen?
             ))}
           </ul>}
       {peek && shown && createPortal(
-        <div className="hd-done-peek fixed z-[60] pointer-events-none flex items-center gap-1.5 rounded-md px-2 text-[11px] whitespace-nowrap bg-white text-gray-700 shadow-lg ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-700"
+        <div key={peek.k} className="hd-done-peek fixed z-[10000] pointer-events-none flex items-center gap-1.5 rounded-md px-2 text-[11px] whitespace-nowrap bg-white text-gray-700 shadow-lg ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:ring-gray-700"
           style={{ top: peek.top, right: peek.right, height: peek.h, maxWidth: 'min(42rem, 90vw)' }}>
           <span className="text-green-500">✓</span>
           {shown.code && <span className="shrink-0 text-gray-400">{shown.code}</span>}
