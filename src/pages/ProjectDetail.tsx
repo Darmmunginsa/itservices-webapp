@@ -51,7 +51,6 @@ import { getDueDateColor, getDueDateRowClass, getDueDateEmoji, formatDate, daysU
 import { useT } from '../i18n/useT'
 import { splitRich, plainSnippet } from '../utils/richComment'
 import { RichHtml } from '../components/common/RichHtml'
-import { ScratchBoard } from '../components/project/ScratchBoard'
 
 // จอ Monitor ประจำโปรเจกต์หนัก (react-grid-layout + iframe) → lazy ไม่ให้ถ่วง bundle หลัก
 const ProjectMonitor = lazy(() => import('../components/monitor/ProjectMonitor'))
@@ -1411,10 +1410,10 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
 
         {/* Tabs */}
         {!hud && <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 w-fit flex-wrap">
-          {(['tasks', 'tickets', 'notes', 'clips', 'incidents', 'links', 'refs', 'monitor', 'assets', 'files', 'customers', 'roles'] as const).map(t => (
+          {(['tasks', 'tickets', 'notes', 'incidents', 'links', 'refs', 'monitor', 'assets', 'files', 'customers', 'roles'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${tab === t ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
-              {t === 'tasks' ? `Tasks (${tasks.length})` : t === 'tickets' ? `🎫 Tickets (${tickets.length})` : t === 'notes' ? `Notes (${notes.length})` : t === 'incidents' ? `Incidents (${incidents.length})` : t === 'links' ? `Links (${links.filter(l => l.LinkType !== 'Dashboard').length})` : t === 'refs' ? L(`📚 อ้างอิง (${refCount})`, `📚 References (${refCount})`) : t === 'monitor' ? `📡 Monitor (${links.filter(l => l.LinkType === 'Dashboard').length})` : t === 'assets' ? `${tr('pd.devices')} (${linkedAssets.length})` : t === 'customers' ? L('👥 ลูกค้า', '👥 Customers') : t === 'roles' ? L(`🎭 บทบาท (${members.length})`, `🎭 Roles (${members.length})`) : t === 'clips' ? L('📌 กระดานจด', '📌 Clipboard') : tr('ticket.attachments')}
+              {t === 'tasks' ? `Tasks (${tasks.length})` : t === 'tickets' ? `🎫 Tickets (${tickets.length})` : t === 'notes' ? `Notes (${notes.length})` : t === 'incidents' ? `Incidents (${incidents.length})` : t === 'links' ? `Links (${links.filter(l => l.LinkType !== 'Dashboard').length})` : t === 'refs' ? L(`📚 อ้างอิง (${refCount})`, `📚 References (${refCount})`) : t === 'monitor' ? `📡 Monitor (${links.filter(l => l.LinkType === 'Dashboard').length})` : t === 'assets' ? `${tr('pd.devices')} (${linkedAssets.length})` : t === 'customers' ? L('👥 ลูกค้า', '👥 Customers') : t === 'roles' ? L(`🎭 บทบาท (${members.length})`, `🎭 Roles (${members.length})`) : tr('ticket.attachments')}
             </button>
           ))}
         </div>}
@@ -1467,7 +1466,6 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         )}
 
         {/* ── Incidents ── */}
-        {tabNow === 'clips' && project && <ScratchBoard projectId={project.id} onMoved={load} />}
 
         {tabNow === 'incidents' && (
           <div className="space-y-3">

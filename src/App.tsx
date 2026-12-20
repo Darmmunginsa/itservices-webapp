@@ -48,6 +48,7 @@ import Contracts from './pages/Contracts'
 import Diagnostic from './pages/Diagnostic'
 import Admin from './pages/Admin'
 import NoteAccessAdmin from './pages/NoteAccessAdmin'
+import Clips from './pages/Clips'
 import Tools from './pages/Tools'
 import ActivityLog from './pages/ActivityLog'
 import OrgChart from './pages/OrgChart'
@@ -91,6 +92,7 @@ const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
   phish: <PhishReports />,
   debug: <Diagnostic />,
   'note-access': <NoteAccessAdmin />,
+  clips: <Clips />,
 }
 
 // Set active account after redirect — runs once at startup

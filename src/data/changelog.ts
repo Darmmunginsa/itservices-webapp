@@ -14,6 +14,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.2-beta.7', channel: 'beta', date: '2026-12-20', title: 'กระดานจดส่วนตัว + ผูก Portal / Tools & Notes / Application',
+    items: [
+      'กระดานจดเป็นของส่วนตัว ไม่ผูกกับโครงการ — เห็นแผ่นของตัวเองทั้งหมดในที่เดียว (แผ่นเก่าจากทุกโครงการยังอยู่ครบ)',
+      'เปิดได้จากเมนู "กระดานจด" ในหมวดทรัพยากร และปุ่มกระดานจดใน HUD (ไม่ต้องเลือกโครงการ) · เอาแท็บกระดานจดออกจากหน้าโครงการ',
+      'ปุ่ม 🔗 บนแต่ละแผ่น: ผูก Portal, Tools & Notes หรือ Application ไว้เป็นชิป กดชิปเพื่อเปิดดูรายละเอียด (ไม่แก้ต้นทาง) · ต้องเพิ่มคอลัมน์ LinksJSON ในลิสต์ HD_Clips',
+      'ปุ่มย้ายเข้า Notes / Comment ยังใช้ได้กับแผ่นเก่าที่มาจากโครงการ',
+    ],
+  },
+  {
     version: '1.1.2-beta.6', channel: 'beta', date: '2026-12-20', title: 'โหมด EN/TH รอบ 6: ส่วนที่เหลือทั้งหมด',
     items: [
       'แปลหน้า References, คลังความรู้ (Knowledge), รายงาน Phishing และหน้า Login',

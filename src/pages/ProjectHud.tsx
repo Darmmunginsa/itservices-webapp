@@ -3,6 +3,7 @@ import { uiLocale } from '../utils/dateUtils'
 import { L } from '../i18n/labels'
 import { HudSound } from '../components/common/HudSound'
 import { UnifiedCalendar } from '../components/calendar/UnifiedCalendar'
+import { ScratchBoard } from '../components/project/ScratchBoard'
 import { CalendarDays } from 'lucide-react'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
@@ -25,7 +26,7 @@ import { ProfileMenu } from '../components/layout/ProfileMenu'
 import '../styles/hud.css'
 
 // 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
-type Tool = HudTab | 'mywork' | 'calendar'
+type Tool = HudTab | 'mywork' | 'calendar'   // clips = กระดานจดส่วนตัว ไม่ต้องเลือกโครงการ
 import References from './References'
 
 // ลิงก์ภายในที่เปิดซ้อนในพื้นที่ทำงานได้ — ที่เหลือ (เช่นกลับหน้าโครงการ) แค่ปิดแผงซ้อน ไม่ออกจาก HUD
@@ -89,7 +90,7 @@ function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; act
       {items.map(({ key, label: th, en, icon: Icon }) => {
         const label = L(th, en)
         const on = active === key
-        const n = key === 'mywork' || key === 'calendar' ? 0 : counts[key]
+        const n = key === 'mywork' || key === 'calendar' || key === 'clips' ? 0 : counts[key]
         return (
           <button key={key} type="button" onClick={() => onPick(key)} title={label}
             className={`hud-tool group relative flex lg:flex-col items-center gap-2 lg:gap-1 shrink-0 rounded-md border px-3 py-2 lg:w-[84px] lg:py-3 transition
@@ -382,6 +383,8 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             ? <HudOpenContext.Provider value={openPath}><MyWork /></HudOpenContext.Provider>
             : tool === 'calendar'
             ? <UnifiedCalendar />
+            : tool === 'clips'
+            ? <ScratchBoard />
             : sel
             ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool} onCounts={onCounts} />
             : <p className="text-center text-gray-400 py-20">{synced ? L('เลือกโครงการจากแถบด้านล่าง', 'Pick a project from the bar below') : L('กำลังโหลด…', 'Loading…')}</p>}
