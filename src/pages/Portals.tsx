@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { L } from '../i18n/labels'
+import { useBoardLinks } from '../services/clipBoardLinks'
+import { BoardLinkButton } from '../components/project/ClipLinks'
 import { uiLocale } from '../utils/dateUtils'
 import { NoteGate } from '../components/common/NoteGate'
 import { Link } from 'react-router-dom'
@@ -31,6 +34,14 @@ function toForm(p: Portal): Form {
 
 export default function Portals() {
   const { addToast } = useAppStore()
+  const boardEmail = useAppStore(s => s.user?.email)
+  const board = useBoardLinks()
+  const boardToggle = (k: 'portal' | 'note' | 'app', id: number, t: string) => {
+    if (!boardEmail) return
+    board.toggle(k, id, t, boardEmail)
+      .then(on => addToast('success', on ? L('ผูกเข้ากระดานจดแล้ว', 'Linked to Clipboard') : L('เอาออกจากกระดานจดแล้ว', 'Removed from Clipboard')))
+      .catch(() => addToast('error', L('ผูกไม่ได้ — ต้องมีคอลัมน์ LinksJSON ในลิสต์ HD_Clips', 'Cannot link — HD_Clips needs a LinksJSON column')))
+  }
   const roleAdmin = useAppStore(s => s.user?.role === 'Admin')   // หมายเหตุของ Portal เห็นเฉพาะ Admin
   const tr = useT()
   const isAdmin = useCanEdit('portals', ['Agent', 'Supervisor', 'Boss', 'Admin'])
@@ -173,12 +184,13 @@ export default function Portals() {
                           <div className="min-w-0">
                             <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">{p.Title}</h3>
                           </div>
-                          {isAdmin && (
-                            <div className="flex gap-1 flex-shrink-0">
+                          <div className="flex gap-1 flex-shrink-0">
+                            <BoardLinkButton k="portal" id={p.id} title={p.Title} linked={board.linked('portal', p.id)} onToggle={boardToggle} />
+                          {isAdmin && (<>
                               <button onClick={e => { e.stopPropagation(); openEdit(p) }} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><Pencil size={13} /></button>
                               <button onClick={e => { e.stopPropagation(); remove(p) }} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500"><Trash2 size={13} /></button>
-                            </div>
-                          )}
+                          </>)}
+                          </div>
                         </div>
                         <div className="space-y-1 text-xs text-gray-600 dark:text-gray-300">
                           {p.URL && <p className="flex items-center gap-1.5"><ExternalLink size={12} className="text-gray-400" /> <a href={p.URL} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-primary-600 hover:underline truncate">{p.URL}</a></p>}

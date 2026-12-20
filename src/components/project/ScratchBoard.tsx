@@ -13,6 +13,7 @@ import { ClipEditor } from './ClipEditor'
 import { L } from '../../i18n/labels'
 import { ClipLinkChips, ClipLinkPicker } from './ClipLinks'
 import { parseLinks, type ClipLink } from '../../utils/clipLinks'
+import { isLinkOnly } from '../../services/clipBoardLinks'
 
 // กระดานจดชั่วคราว — แปะข้อมูลที่หามาระหว่างแก้ปัญหา (ตาราง/ข้อความจากเมล เว็บ Excel)
 // เก็บรูปแบบต้นฉบับแบบเดียวกับคอมเมนต์ · เห็นเฉพาะเจ้าของ · ใช้เสร็จลบทิ้ง หรือย้ายเข้า Note / Comment ของโครงการ
@@ -92,11 +93,20 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
     catch { addToast('error', L('ผูกไม่ได้ — เพิ่มคอลัมน์ LinksJSON (Multiple lines, plain) ในลิสต์ HD_Clips ก่อน', 'Cannot link — add a LinksJSON column (Multiple lines, plain) to HD_Clips first')); load() }
   }
 
-  const sorted = [...clips].sort((a, b) => Number(!!b.Pinned) - Number(!!a.Pinned))
+  // รายการที่ผูกจากหน้า Portal / Tools & Notes / Application (ไม่มีเนื้อหา) — แสดงเป็นแถวชิปด้านบน
+  const linkRows = clips.filter(isLinkOnly)
+  const sorted = [...clips.filter(c => !isLinkOnly(c))].sort((a, b) => Number(!!b.Pinned) - Number(!!a.Pinned))
 
   return (
     <div className="space-y-3">
       {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">{L('ยังไม่มีลิสต์', 'The list')} <b>HD_Clips</b> {L('ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)', 'does not exist in SharePoint yet — create it, then refresh (columns: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)')}</p>}
+      {linkRows.length > 0 && (
+        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 pb-2">
+          <p className="px-3 pt-2 text-xs font-semibold text-gray-500">{L(`🔗 ที่ผูกไว้ (${linkRows.length})`, `🔗 Linked (${linkRows.length})`)} <span className="font-normal text-gray-400">· {L('กดเพื่อเปิดดู', 'click to open')}</span></p>
+          <ClipLinkChips links={linkRows.map(c => parseLinks(c.LinksJSON)[0])}
+            onRemove={l => { const c = linkRows.find(r => { const x = parseLinks(r.LinksJSON)[0]; return x.k === l.k && x.id === l.id }); if (c) remove(c, true) }} />
+        </div>
+      )}
       {/* ช่องแปะ — วางตารางจากเมล/Excel/เว็บ รูปแบบต้นฉบับจะถูกเก็บไว้ */}
       <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-3 space-y-2">
         <div className="flex items-center gap-2 text-xs text-gray-500"><ClipboardPaste size={14} /> {L('แปะข้อมูลชั่วคราว (เห็นเฉพาะคุณ) — วางตารางได้ รูปแบบไม่เพี้ยน', 'Temporary scratch pad (only you can see it) — paste tables with formatting intact')}</div>
@@ -116,7 +126,7 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
       </div>
 
       {loading ? <p className="text-sm text-gray-400 text-center py-6">{L('กำลังโหลด…', 'Loading…')}</p>
-        : sorted.length === 0 ? <p className="text-sm text-gray-400 text-center py-6">{L('ยังไม่มีอะไรแปะไว้', 'Nothing pinned yet')}</p>
+        : sorted.length === 0 ? (linkRows.length ? null : <p className="text-sm text-gray-400 text-center py-6">{L('ยังไม่มีอะไรแปะไว้', 'Nothing pinned yet')}</p>)
         : <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
             {sorted.map(c => {
               const r = splitRich(c.ClipText)

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useBoardLinks } from '../services/clipBoardLinks'
+import { BoardLinkButton } from '../components/project/ClipLinks'
 import { uiLocale } from '../utils/dateUtils'
 import { AppWindow, ArrowLeft, ExternalLink, FolderOpen, Globe, Pencil, Plus, Search, Server, Siren, Ticket, Trash2, Building2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -99,6 +101,14 @@ function Dot({ s }: { s?: string }) {
 
 export default function Applications() {
   const { addToast, allowedPages } = useAppStore()
+  const boardEmail = useAppStore(s => s.user?.email)
+  const board = useBoardLinks()
+  const boardToggle = (k: 'portal' | 'note' | 'app', id: number, t: string) => {
+    if (!boardEmail) return
+    board.toggle(k, id, t, boardEmail)
+      .then(on => addToast('success', on ? L('ผูกเข้ากระดานจดแล้ว', 'Linked to Clipboard') : L('เอาออกจากกระดานจดแล้ว', 'Removed from Clipboard')))
+      .catch(() => addToast('error', L('ผูกไม่ได้ — ต้องมีคอลัมน์ LinksJSON ในลิสต์ HD_Clips', 'Cannot link — HD_Clips needs a LinksJSON column')))
+  }
   const canEdit = useCanEdit('applications', ['Agent', 'Supervisor', 'Boss', 'Admin'])
   const [apps, setApps] = useState<Application[]>([])
   const [loading, setLoading] = useState(true)
@@ -310,7 +320,10 @@ export default function Applications() {
                       <span className="p-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/30 text-primary-600"><AppWindow size={16} /></span>
                       <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">{a.Title}</h3>
                     </div>
-                    <span className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
+                    <span className="shrink-0 flex items-center gap-1">
+                      <BoardLinkButton k="app" id={a.id} title={a.Title} linked={board.linked('app', a.id)} onToggle={boardToggle} />
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
+                    </span>
                   </div>
                   <div className="space-y-1 text-xs text-gray-600 dark:text-gray-300">
                     {a.URL && <p className="flex items-center gap-1.5"><ExternalLink size={12} className="text-gray-400" /> <a href={a.URL} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-primary-600 hover:underline truncate">{a.URL}</a></p>}

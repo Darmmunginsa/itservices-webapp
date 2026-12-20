@@ -125,3 +125,14 @@ export function ClipLinkPicker({ have, onPick }: { have: ClipLink[]; onPick: (l:
     </>
   )
 }
+
+/** ปุ่ม 🔗 บนการ์ด Portal / Tools & Notes / Application — ผูก/เลิกผูกเข้ากระดานจดส่วนตัว */
+export function BoardLinkButton({ k, id, title, linked, onToggle }: { k: LinkKind; id: number; title: string; linked: boolean; onToggle: (k: LinkKind, id: number, title: string) => void }) {
+  return (
+    <button type="button" onClick={e => { e.stopPropagation(); onToggle(k, id, title) }}
+      title={linked ? L('เอาออกจากกระดานจด', 'Remove from Clipboard') : L('ผูกเข้ากระดานจด', 'Link to Clipboard')}
+      className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${linked ? 'text-amber-500' : 'text-gray-400 hover:text-primary-600'}`}>
+      <Link2 size={13} />
+    </button>
+  )
+}

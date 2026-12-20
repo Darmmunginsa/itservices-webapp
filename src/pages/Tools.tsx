@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useBoardLinks } from '../services/clipBoardLinks'
+import { BoardLinkButton } from '../components/project/ClipLinks'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Search, Notebook, Pin } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -63,6 +65,14 @@ function categoryColor(cat?: string) {
 
 export default function Tools() {
   const { user, addToast } = useAppStore()
+  const boardEmail = user?.email
+  const board = useBoardLinks()
+  const boardToggle = (k: 'portal' | 'note' | 'app', id: number, t: string) => {
+    if (!boardEmail) return
+    board.toggle(k, id, t, boardEmail)
+      .then(on => addToast('success', on ? L('ผูกเข้ากระดานจดแล้ว', 'Linked to Clipboard') : L('เอาออกจากกระดานจดแล้ว', 'Removed from Clipboard')))
+      .catch(() => addToast('error', L('ผูกไม่ได้ — ต้องมีคอลัมน์ LinksJSON ในลิสต์ HD_Clips', 'Cannot link — HD_Clips needs a LinksJSON column')))
+  }
   const tr = useT()
   const [notes, setNotes] = useState<ToolNote[]>([])
   const [agents, setAgents] = useState<AgentProfile[]>([])
@@ -306,6 +316,7 @@ export default function Tools() {
                     {note.Title}
                   </h3>
                   <div className="flex gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
+                    <BoardLinkButton k="note" id={note.id} title={note.Title} linked={board.linked('note', note.id)} onToggle={boardToggle} />
                     <button onClick={e => togglePin(note, e)} disabled={pinBusy === note.id} title={pinnedSet.has(String(note.id)) ? L('เอาออกจาก Focus', 'Remove from Focus') : L('Pin ไว้ที่ Focus', 'Pin to Focus')}
                       className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${pinnedSet.has(String(note.id)) ? 'text-primary-600' : 'text-gray-400 hover:text-primary-600 opacity-0 group-hover:opacity-100'}`}>
                       <Pin size={13} className={pinnedSet.has(String(note.id)) ? 'fill-current' : ''} />
