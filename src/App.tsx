@@ -301,6 +301,8 @@ function AppContent() {
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/tickets/:id" element={<TicketDetail />} />
             <Route path="/clips/:id" element={<ClipView />} />
+            {/* กระดานจดส่วนตัว — เปิดเป็นหน้าต่างลอยจาก HUD (ของตัวเอง ไม่ผูกสิทธิ์หน้า) */}
+            <Route path="/clipboard" element={<Clips />} />
             {/* Incident มีพื้นที่ทำงานของตัวเองเหมือน Ticket — ลักษณะงานเหมือนกัน */}
             <Route path="/incidents/:id" element={<IncidentDetail />} />
             {/* หน้าที่คุมด้วยสิทธิ์รายคน — สร้างจาก PAGES registry */}

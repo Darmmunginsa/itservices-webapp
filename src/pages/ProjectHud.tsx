@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useFloatStore } from '../store/useFloatStore'
 import { uiLocale } from '../utils/dateUtils'
 import { L } from '../i18n/labels'
 import { HudSound } from '../components/common/HudSound'
@@ -66,6 +67,9 @@ const RIGHT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
   { key: 'customers', label: 'ลูกค้า', en: 'Customers', icon: Users },
   { key: 'roles', label: 'บทบาท', en: 'Roles', icon: Theater },
 ]
+
+// กระดานจด = หน้าต่างลอย ติดไปทุกหน้าเหมือน Ticket
+const openBoard = () => useFloatStore.getState().open({ kind: 'board', id: 0, title: L('กระดานจด', 'Clipboard') })
 
 function Ring({ value, size = 64, stroke = 5, color = '#22d3ee', children }: { value: number; size?: number; stroke?: number; color?: string; children?: React.ReactNode }) {
   const r = (size - stroke) / 2
@@ -359,7 +363,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
 
       {/* ── เครื่องมือซ้าย · พื้นที่ทำงาน · เครื่องมือขวา ── */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
-        <Rail items={LEFT} active={tool} counts={counts} onPick={k => { setPeek(null); pick({ tool: k }) }} side="l" />
+        <Rail items={LEFT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } setPeek(null); pick({ tool: k }) }} side="l" />
         <main onClickCapture={catchLinks} className="dark hud-frame hud-work relative flex-1 min-w-0 min-h-[60vh] lg:min-h-0 rounded-lg bg-slate-950/55 backdrop-blur text-gray-100 overflow-hidden">
           {peekLoc && (
             <div className="hud-peek absolute inset-0 z-20 flex flex-col">
@@ -390,7 +394,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             : <p className="text-center text-gray-400 py-20">{synced ? L('เลือกโครงการจากแถบด้านล่าง', 'Pick a project from the bar below') : L('กำลังโหลด…', 'Loading…')}</p>}
           </div></div>
         </main>
-        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { setPeek(null); pick({ tool: k }) }} side="r" />
+        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } setPeek(null); pick({ tool: k }) }} side="r" />
       </div>
 
       {/* ── แถบการ์ดโครงการ เลื่อนซ้ายขวา ── */}
