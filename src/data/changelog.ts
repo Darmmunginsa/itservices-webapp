@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.2-beta.9', channel: 'beta', date: '2026-12-20', title: 'เอาเมนูกระดานจดออกจากแถบซ้าย',
+    items: ['เอาเมนู "กระดานจด" ออกจากแถบเมนูซ้าย — เปิดกระดานจดได้จากปุ่มใน HUD'],
+  },
+  {
     version: '1.1.2-beta.8', channel: 'beta', date: '2026-12-20', title: 'ปุ่ม 🔗 ผูก Portal / Tools & Notes / Application เข้ากระดานจด',
     items: [
       'การ์ดในหน้า Portals, Tools & Notes และ Applications มีปุ่ม 🔗 — กดเพื่อผูกรายการนั้นเข้ากระดานจดส่วนตัว (กดอีกครั้งเพื่อเอาออก · ผูกแล้วไอคอนเป็นสีส้ม)',

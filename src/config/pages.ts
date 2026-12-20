@@ -43,7 +43,7 @@ export const PAGES: PageDef[] = [
   { key: 'assets',    path: '/assets',    labelKey: 'nav.assets',     icon: Monitor,       group: 'resources', defaultRoles: ALL, edit: 'เพิ่ม / แก้ / ลบทรัพย์สินและอะไหล่ได้' },
   { key: 'vendors',   path: '/vendors',   labelKey: 'nav.vendors',    icon: Briefcase,     group: 'resources', defaultRoles: ALL, edit: 'เพิ่ม / แก้ Vendor Contracts ได้' },
   { key: 'portals',   path: '/portals',   labelKey: 'nav.portals',    icon: Globe,         group: 'resources', defaultRoles: AGENT_UP, edit: 'เพิ่ม / แก้ Portals และไฟล์แนบได้' },
-  { key: 'clips',     path: '/clips',     labelKey: 'nav.clips',      icon: Pin,           group: 'resources', defaultRoles: ALL },
+  { key: 'clips',     path: '/clips',     labelKey: 'nav.clips',      icon: Pin,           group: 'resources', defaultRoles: ALL, feature: true },
   { key: 'tools',     path: '/tools',     labelKey: 'nav.tools',      icon: Notebook,      group: 'resources', defaultRoles: ALL },
   { key: 'skills',    path: '/skills',    labelKey: 'nav.skills',     icon: BookOpen,      group: 'resources', defaultRoles: ALL },
   { key: 'contracts', path: '/contracts', labelKey: 'nav.contacts',   icon: FileText,      group: 'resources', defaultRoles: ALL, edit: 'เพิ่ม / แก้ข้อมูลลูกค้าได้' },
