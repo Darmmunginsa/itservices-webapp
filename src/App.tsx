@@ -65,7 +65,8 @@ import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
 import ClipView from './pages/ClipView'
 import { L } from './i18n/labels'
-import { ReadingRuler, RulerButton } from './components/common/ReadingRuler'
+import { ReadingRuler } from './components/common/ReadingRuler'
+import { PopoutTools } from './components/common/PopoutTools'
 
 // map รหัสหน้า → component (คู่กับ PAGES ใน config/pages.ts)
 const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
@@ -315,7 +316,7 @@ function AppContent() {
   )
 
   if (popout) {
-    const floatHud = window.self !== window.top && window.location.hash.includes('theme=hud')
+    const floatHud = window.location.hash.includes('theme=hud')   // กรอบลอยในหน้า หรือหน้าต่างที่ลากออกจาก HUD
     return (
       <div className={floatHud ? 'hud hud-work dark relative min-h-screen overflow-x-hidden text-gray-100' : 'min-h-screen bg-gray-50 dark:bg-gray-950'}
         style={floatHud ? undefined : { background: 'var(--app-bg)' }}>
@@ -323,7 +324,7 @@ function AppContent() {
         {/* หน้าต่างที่ดึงไปอีกจอ (ไม่ใช่กรอบลอยในหน้า) — มีไม้บรรทัดของตัวเอง: ปุ่มมุมขวาล่าง หรือ Alt+R */}
         {window.self === window.top && <>
           <ReadingRuler />
-          <RulerButton className="no-print fixed bottom-3 right-3 z-[9990] bg-white/80 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-700 shadow" />
+          <PopoutTools hud={floatHud} />
         </>}
         <div className="no-print">
           <ToastContainer />

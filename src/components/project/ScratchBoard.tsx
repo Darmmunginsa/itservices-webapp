@@ -20,6 +20,8 @@ import { isLinkOnly } from '../../services/clipBoardLinks'
 // เก็บในลิสต์ HD_Clips: Title, ClipText (Multiple lines, plain), ProjectID (Number), OwnerEmail (Text), Pinned (Yes/No), LinksJSON (Multiple lines, plain)
 // กระดานเป็นของส่วนตัว ไม่ผูกโครงการ — แผ่นเก่าที่มี ProjectID ยังย้ายเข้า Notes / Comment ของโครงการนั้นได้
 
+const LAYOUT_KEY = 'clipLayout'
+type Box = { x: number; y: number; w: number; h: number }
 interface Clip { id: number; Title: string; ClipText?: string; ProjectID?: number | null; OwnerEmail?: string; Pinned?: boolean; LinksJSON?: string; Created: string }
 
 export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
@@ -95,8 +97,31 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
 
   // รายการที่ผูกจากหน้า Portal / Tools & Notes / Application (ไม่มีเนื้อหา) — แสดงเป็นแถวชิปด้านบน
   const linkRows = clips.filter(isLinkOnly)
+  // ── จัดวางอิสระ: ลากหัวการ์ดเพื่อย้าย · ลากมุมขวาล่างเพื่อย่อขยาย · จำตำแหน่งไว้ในเครื่อง ──
+  const [layout, setLayout] = useState<Record<number, Box>>(() => { try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') } catch { return {} } })
+  const [topId, setTopId] = useState<number | null>(null)
+  const boxOf = (id: number, i: number): Box => layout[id] ?? { x: (i % 2) * 540, y: Math.floor(i / 2) * 400, w: 520, h: 380 }
+  function grab(e: React.PointerEvent, id: number, i: number, mode: 'move' | 'size') {
+    if (mode === 'move' && (e.target as HTMLElement).closest('button,a,input')) return
+    e.preventDefault(); e.stopPropagation(); setTopId(id)
+    const o = boxOf(id, i), sx = e.clientX, sy = e.clientY
+    const z = Number(document.documentElement.style.zoom) || 1
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - sx) / z, dy = (ev.clientY - sy) / z
+      setLayout(p => ({ ...p, [id]: mode === 'move'
+        ? { ...o, x: Math.max(0, Math.round(o.x + dx)), y: Math.max(0, Math.round(o.y + dy)) }
+        : { ...o, w: Math.max(260, Math.round(o.w + dx)), h: Math.max(160, Math.round(o.h + dy)) } }))
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up)
+      setLayout(p => { localStorage.setItem(LAYOUT_KEY, JSON.stringify(p)); return p })
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
+  }
+
   const sorted = [...clips.filter(c => !isLinkOnly(c))].sort((a, b) => Number(!!b.Pinned) - Number(!!a.Pinned))
 
+  const canvasH = Math.max(420, ...sorted.map((c, i) => { const b = boxOf(c.id, i); return b.y + b.h + 24 }))
   return (
     <div className="space-y-3">
       {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">{L('ยังไม่มีลิสต์', 'The list')} <b>HD_Clips</b> {L('ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)', 'does not exist in SharePoint yet — create it, then refresh (columns: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)')}</p>}
@@ -127,12 +152,15 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
 
       {loading ? <p className="text-sm text-gray-400 text-center py-6">{L('กำลังโหลด…', 'Loading…')}</p>
         : sorted.length === 0 ? (linkRows.length ? null : <p className="text-sm text-gray-400 text-center py-6">{L('ยังไม่มีอะไรแปะไว้', 'Nothing pinned yet')}</p>)
-        : <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
-            {sorted.map(c => {
+        : <div className="relative" style={{ height: canvasH }}>
+            {sorted.map((c, i) => {
               const r = splitRich(c.ClipText)
+              const b = boxOf(c.id, i)
               return (
-                <div key={c.id} className={`rounded-xl border bg-white dark:bg-gray-900 overflow-hidden ${c.Pinned ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,.35)]' : 'border-gray-200 dark:border-gray-800'}`}>
-                  <div className="flex items-center gap-1.5 px-3 py-2 border-b border-gray-100 dark:border-gray-800">
+                <div key={c.id} style={{ left: b.x, top: b.y, width: b.w, height: b.h, zIndex: topId === c.id ? 5 : 1 }} onPointerDown={() => setTopId(c.id)}
+                  className={`absolute flex flex-col rounded-xl border bg-white dark:bg-gray-900 overflow-hidden ${c.Pinned ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,.35)]' : 'border-gray-200 dark:border-gray-800'}`}>
+                  <div onPointerDown={e => grab(e, c.id, i, 'move')} title={L('ลากเพื่อย้าย', 'Drag to move')}
+                    className="flex items-center gap-1.5 px-3 py-2 border-b border-gray-100 dark:border-gray-800 cursor-move select-none touch-none">
                     {c.Pinned && <Pin size={12} className="text-amber-500 fill-amber-500 shrink-0" />}
                     <p className="flex-1 min-w-0 text-sm font-semibold truncate">{c.Title}</p>
                     <span className="text-[10px] text-gray-400 shrink-0">{timeAgo(c.Created)}</span>
@@ -147,11 +175,13 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
                   </div>
                   <ClipLinkChips links={parseLinks(c.LinksJSON)} onRemove={l => setLinks(c, parseLinks(c.LinksJSON).filter(x => !(x.k === l.k && x.id === l.id)))} />
                   {editing === c.id
-                    ? <div className="p-3"><ClipEditor id={c.id} title={c.Title} text={c.ClipText} onDone={saved => { setEditing(null); if (saved) setClips(p => p.map(x => x.id === c.id ? { ...x, ...saved } : x)) }} /></div>
-                    : <div className="p-3 space-y-2 max-h-96 overflow-auto" onDoubleClick={() => setEditing(c.id)} title={L('ดับเบิลคลิกเพื่อแก้ไข', 'Double-click to edit')}>
+                    ? <div className="p-3 flex-1 min-h-0 overflow-auto"><ClipEditor id={c.id} title={c.Title} text={c.ClipText} onDone={saved => { setEditing(null); if (saved) setClips(p => p.map(x => x.id === c.id ? { ...x, ...saved } : x)) }} /></div>
+                    : <div className="p-3 space-y-2 flex-1 min-h-0 overflow-auto" onDoubleClick={() => setEditing(c.id)} title={L('ดับเบิลคลิกเพื่อแก้ไข', 'Double-click to edit')}>
                         {r.plain && <SmartText text={r.plain} className="text-sm text-gray-700 dark:text-gray-300" />}
                         {r.html && <RichHtml html={r.html} />}
                       </div>}
+                  <span onPointerDown={e => grab(e, c.id, i, 'size')} title={L('ลากเพื่อย่อ/ขยาย', 'Drag to resize')}
+                    className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize touch-none bg-[linear-gradient(135deg,transparent_50%,rgba(148,163,184,.7)_50%)]" />
                 </div>
               )
             })}
