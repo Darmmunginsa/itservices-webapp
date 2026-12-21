@@ -27,7 +27,9 @@ function loadKind(k: LinkKind): Promise<Item[]> {
 
 /** ชิปลิงก์บนแผ่น — กดเปิดดูรายละเอียด · × เอาออก */
 export function ClipLinkChips({ links, onRemove }: { links: ClipLink[]; onRemove?: (l: ClipLink) => void }) {
-  const [view, setView] = useState<ClipLink | null>(null)
+  // เปิดได้หลายรายการพร้อมกัน — แต่ละป๊อปอัปลากแยกกันได้
+  const [views, setViews] = useState<ClipLink[]>([])
+  const same = (a: ClipLink, b: ClipLink) => a.k === b.k && a.id === b.id
   if (!links.length) return null
   return (
     <>
@@ -36,13 +38,13 @@ export function ClipLinkChips({ links, onRemove }: { links: ClipLink[]; onRemove
           const Icon = SRC[l.k].icon
           return (
             <span key={`${l.k}-${l.id}`} className="inline-flex items-center gap-1 rounded-full border border-primary-200 dark:border-primary-800 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 text-[11px] pl-2 pr-1 py-0.5">
-              <button type="button" onClick={() => setView(l)} className="inline-flex items-center gap-1 hover:underline" title={L('เปิดดู', 'Open')}><Icon size={11} />{l.t}</button>
+              <button type="button" onClick={() => setViews(v => v.some(x => same(x, l)) ? v : [...v, l])} className="inline-flex items-center gap-1 hover:underline" title={L('เปิดดู', 'Open')}><Icon size={11} />{l.t}</button>
               {onRemove && <button type="button" onClick={() => onRemove(l)} className="p-0.5 rounded-full hover:bg-primary-100 dark:hover:bg-primary-900/40" title={L('เอาออก', 'Remove')}><X size={10} /></button>}
             </span>
           )
         })}
       </div>
-      {view && <LinkViewer link={view} onClose={() => setView(null)} />}
+      {views.map((v, i) => <LinkViewer key={`${v.k}-${v.id}`} link={v} shift={i} onClose={() => setViews(p => p.filter(x => !same(x, v)))} />)}
     </>
   )
 }
@@ -51,11 +53,11 @@ function Row({ k, v }: { k: string; v?: string | null }) {
   return v ? <div><p className="text-[11px] text-gray-400">{k}</p><p className="text-sm break-words">{v}</p></div> : null
 }
 
-function LinkViewer({ link, onClose }: { link: ClipLink; onClose: () => void }) {
+function LinkViewer({ link, shift = 0, onClose }: { link: ClipLink; shift?: number; onClose: () => void }) {
   const [it, setIt] = useState<Item | null | undefined>(undefined)
   useEffect(() => { loadKind(link.k).then(a => setIt(a.find(x => x.id === link.id) ?? null)) }, [link])
   return (
-    <Modal open onClose={onClose} title={`${kindName(link.k)} · ${link.t}`} size="md" draggable>
+    <Modal open onClose={onClose} title={`${kindName(link.k)} · ${link.t}`} size="md" draggable shift={shift}>
       {it === undefined ? <p className="text-sm text-gray-400 py-6 text-center">{L('กำลังโหลด…', 'Loading…')}</p>
         : it === null ? <p className="text-sm text-gray-400 py-6 text-center">{L('ไม่พบรายการนี้แล้ว (อาจถูกลบหรือไม่มีสิทธิ์)', 'Item not found (deleted or no access)')}</p>
         : <div className="space-y-3">

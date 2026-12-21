@@ -13,16 +13,22 @@ interface ModalProps {
   hud?: boolean
   /** ลากหัวป๊อปอัปเพื่อย้ายได้ + ไม่มีม่านดำบังหน้า (คลิกข้างนอกไม่ปิด) */
   draggable?: boolean
+  /** เปิดหลายอันพร้อมกัน — เลื่อนตำแหน่งเริ่มต้นทีละขั้นไม่ให้ซ้อนทับสนิท */
+  shift?: number
 }
+
+let topZ = 300   // ป๊อปอัปที่จับล่าสุดขึ้นมาอยู่หน้าสุด
 
 export function Modal(props: ModalProps) {
   if (!props.open) return null
   return <ModalBody {...props} />
 }
 
-function ModalBody({ onClose, title, children, size = 'md', hud, draggable }: ModalProps) {
-  const [off, setOff] = useState({ x: 0, y: 0 })
+function ModalBody({ onClose, title, children, size = 'md', hud, draggable, shift = 0 }: ModalProps) {
+  const [off, setOff] = useState({ x: shift * 36, y: shift * 36 })
+  const [z, setZ] = useState(200 + shift)
   function grab(e: React.PointerEvent) {
+    if (draggable) setZ(++topZ)
     if (!draggable || (e.target as HTMLElement).closest('button')) return
     e.preventDefault()
     const sx = e.clientX - off.x, sy = e.clientY - off.y
@@ -42,7 +48,7 @@ function ModalBody({ onClose, title, children, size = 'md', hud, draggable }: Mo
   // translate-y animation) don't create a new containing block for this fixed element.
   return createPortal(
     // เปิดจาก Project HUD (body มีคลาส hud-on) → ป๊อปอัปใช้ธีมมืดแบบ HUD
-    <div className={cn('fixed inset-0 z-[200] flex items-center justify-center p-4', draggable && 'pointer-events-none', (hud || document.body.classList.contains('hud-on')) && 'dark hud-work hud-modal', hud && 'hud-form')}>
+    <div style={draggable ? { zIndex: z } : undefined} className={cn('fixed inset-0 z-[200] flex items-center justify-center p-4', draggable && 'pointer-events-none', (hud || document.body.classList.contains('hud-on')) && 'dark hud-work hud-modal', hud && 'hud-form')}>
       {!draggable && <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />}
       <div className={cn(
         'relative bg-white dark:bg-gray-900 rounded-2xl shadow-xl w-full border border-gray-200 dark:border-gray-700 flex flex-col max-h-[calc(100vh-2rem)]',
