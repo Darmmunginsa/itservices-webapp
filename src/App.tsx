@@ -65,7 +65,7 @@ import { isPopout } from './utils/popout'
 import { FloatingWork } from './components/common/FloatingWork'
 import ClipView from './pages/ClipView'
 import { L } from './i18n/labels'
-import { ReadingRuler } from './components/common/ReadingRuler'
+import { ReadingRuler, RulerButton } from './components/common/ReadingRuler'
 
 // map รหัสหน้า → component (คู่กับ PAGES ใน config/pages.ts)
 const PAGE_ELEMENTS: Record<string, React.ReactElement> = {
@@ -320,6 +320,11 @@ function AppContent() {
       <div className={floatHud ? 'hud hud-work dark relative min-h-screen overflow-x-hidden text-gray-100' : 'min-h-screen bg-gray-50 dark:bg-gray-950'}
         style={floatHud ? undefined : { background: 'var(--app-bg)' }}>
         <main className="min-h-screen">{routes}</main>
+        {/* หน้าต่างที่ดึงไปอีกจอ (ไม่ใช่กรอบลอยในหน้า) — มีไม้บรรทัดของตัวเอง: ปุ่มมุมขวาล่าง หรือ Alt+R */}
+        {window.self === window.top && <>
+          <ReadingRuler />
+          <RulerButton className="no-print fixed bottom-3 right-3 z-[9990] bg-white/80 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-700 shadow" />
+        </>}
         <div className="no-print">
           <ToastContainer />
           {/* หน้าต่างงานลอย (iframe) ไม่ตัด session เอง — ผู้ใช้อาจทำงานแค่หน้าหลัก กรอบนี้จะนึกว่าไม่ได้ใช้งานแล้วสั่งออกจากระบบทั้งแอป */}

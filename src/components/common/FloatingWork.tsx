@@ -56,10 +56,16 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
     const el = box.current
     if (!el) return
     document.body.classList.add('float-dragging')
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) } catch { /* ข้าม */ }
+    let out = false   // ลากเมาส์ออกนอกหน้าต่างเบราว์เซอร์ → ปล่อยแล้วดึงออกไปเป็นหน้าต่างใหม่ (วางอีกจอได้)
+    let last = { sx: e.screenX, sy: e.screenY }
     const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop, ow = el.offsetWidth, oh = el.offsetHeight
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - sx, dy = ev.clientY - sy
       if (mode === 'move') {
+        out = ev.clientX < 0 || ev.clientY < 0 || ev.clientX > window.innerWidth || ev.clientY > window.innerHeight
+        last = { sx: ev.screenX, sy: ev.screenY }
+        el.style.opacity = out ? '0.45' : ''
         el.style.left = `${Math.min(Math.max(0, ox + dx), window.innerWidth - 120)}px`
         el.style.top = `${Math.min(Math.max(0, oy + dy), window.innerHeight - 40)}px`
       } else {
@@ -70,6 +76,13 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up)
       document.body.classList.remove('float-dragging')
+      el.style.opacity = ''
+      if (mode === 'move' && out) {
+        const ww = el.offsetWidth, hh = el.offsetHeight
+        const nw = window.open(popoutUrl(`${path}${path.includes('?') ? '&' : '?'}${hud ? 'theme=hud' : ''}`), `hd-float-${w.key}`,
+          `popup=yes,width=${ww},height=${hh},left=${Math.round(last.sx - 40)},top=${Math.round(last.sy - 20)},resizable=yes,scrollbars=yes`)
+        if (nw) { nw.focus(); close(w.key); return }
+      }
       patch(w.key, mode === 'move' ? { x: el.offsetLeft, y: el.offsetTop } : { w: el.offsetWidth, h: el.offsetHeight })
     }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
