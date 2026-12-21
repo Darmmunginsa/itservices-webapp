@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { uiLocale } from '../../utils/dateUtils'
 import { HudCalendar, HudTime } from '../common/HudPickers'
 import { createPortal } from 'react-dom'
 import { BellRing, Bell } from 'lucide-react'
-import { createCalendarEvent, rescheduleCalendarEvent, deleteCalendarEvent } from '../../services/graph'
+import { createCalendarEvent, rescheduleCalendarEvent, deleteCalendarEvent, getBellEvents } from '../../services/graph'
 import { useAppStore } from '../../store/useAppStore'
 import { L } from '../../i18n/labels'
 
@@ -39,6 +39,16 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
   const [at, setAt] = useState('')
   const [rem, setRem] = useState(15)
   const [busy, setBusy] = useState(false)
+  // ไม่มีบันทึกในเครื่องนี้ (ตั้งจากเครื่องอื่น / จาก Outlook) → หานัด "🔔 ชื่องาน" ใน Calendar มาแสดงแทน
+  useEffect(() => {
+    if (rec) return
+    let live = true
+    getBellEvents().then(evs => {
+      const hit = evs.find(e => e.subject.replace(/^🔔\s*/, '').trim() === title.trim())
+      if (live && hit) { const m = load(); m[key] = { id: hit.id, at: hit.at, rem: 15 }; save(m); setRec(m[key]) }
+    })
+    return () => { live = false }
+  }, [rec, title, key])
 
   function open(e: React.MouseEvent) {
     e.stopPropagation()
@@ -49,6 +59,7 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
   function put(next?: Rec) {
     const m = load(); if (next) m[key] = next; else delete m[key]
     save(m); setRec(next)
+    void getBellEvents(true)   // ให้แคชตรงกับ Calendar หลังเพิ่ม/เลื่อน/ยกเลิก
   }
   async function submit() {
     if (!at) return

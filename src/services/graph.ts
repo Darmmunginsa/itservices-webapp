@@ -98,6 +98,33 @@ export async function getCalendarRange(startDate: Date, endDate: Date): Promise<
   return data.value as OutlookEvent[]
 }
 
+/** นัดเตือน 🔔 ของตัวเอง (ช่วง 30 วันก่อน – 1 ปีข้างหน้า) — เวลาเป็นเวลาเครื่อง · ใช้จับคู่กับกระดิ่งบน Task/Certificate */
+let _bellCache: Promise<{ id: string; subject: string; at: string }[]> | null = null
+export function getBellEvents(refresh = false) {
+  if (_bellCache && !refresh) return _bellCache
+  _bellCache = (async () => {
+    const headers = await graphHeaders()
+    const from = new Date(Date.now() - 30 * 86400000), to = new Date(Date.now() + 365 * 86400000)
+    const out: { id: string; subject: string; at: string }[] = []
+    let url: string | null = `${graphConfig.graphCalendarEndpoint}?startDateTime=${from.toISOString()}&endDateTime=${to.toISOString()}&$top=500&$select=id,subject,start`
+    for (let i = 0; url && i < 5; i++) {
+      const res: Response = await fetch(url, { headers })
+      if (!res.ok) throw new Error(`Graph calendar failed: ${res.status}`)
+      const d = await res.json()
+      for (const e of d.value as OutlookEvent[]) {
+        if (!e.subject?.startsWith('🔔')) continue
+        const raw = e.start.dateTime
+        const t = new Date(/Z|[+-]\d\d:?\d\d$/.test(raw) || e.start.timeZone !== 'UTC' ? raw : raw + 'Z')
+        const p2 = (n: number) => String(n).padStart(2, '0')
+        out.push({ id: e.id, subject: e.subject, at: `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}T${p2(t.getHours())}:${p2(t.getMinutes())}` })
+      }
+      url = d['@odata.nextLink'] ?? null
+    }
+    return out
+  })().catch(() => { _bellCache = null; return [] })
+  return _bellCache
+}
+
 export async function getWeeklyCalendar(): Promise<OutlookEvent[]> {
   const now = new Date()
   const start = new Date(now)

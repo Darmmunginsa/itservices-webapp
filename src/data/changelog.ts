@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.2-beta.11', channel: 'beta', date: '2026-12-21', title: 'กระดิ่งแสดงนัดที่จองไว้ใน Calendar แล้ว',
+    items: ['กระดิ่งบน Task / Certificate ตรวจหานัด "🔔 ชื่องาน" ใน Outlook Calendar ด้วย — นัดที่ตั้งจากเครื่องอื่นหรือจาก Outlook ตรง ๆ จะแสดงเป็นกระดิ่งสีส้มพร้อมวันเวลา และเลื่อน/ยกเลิกได้'],
+  },
+  {
     version: '1.1.2-beta.10', channel: 'beta', date: '2026-12-20', title: 'กระดานจดเป็นหน้าต่างลอย',
     items: ['กดปุ่มกระดานจดใน HUD แล้วเปิดเป็นหน้าต่างลอย ติดไปทุกหน้าเหมือน Ticket — ลาก ย่อ/ขยาย ย่อเก็บได้ และยังอยู่หลังรีเฟรช/ล็อกอินใหม่'],
   },
