@@ -55,7 +55,7 @@ function LinkViewer({ link, onClose }: { link: ClipLink; onClose: () => void }) 
   const [it, setIt] = useState<Item | null | undefined>(undefined)
   useEffect(() => { loadKind(link.k).then(a => setIt(a.find(x => x.id === link.id) ?? null)) }, [link])
   return (
-    <Modal open onClose={onClose} title={`${kindName(link.k)} · ${link.t}`} size="md">
+    <Modal open onClose={onClose} title={`${kindName(link.k)} · ${link.t}`} size="md" draggable>
       {it === undefined ? <p className="text-sm text-gray-400 py-6 text-center">{L('กำลังโหลด…', 'Loading…')}</p>
         : it === null ? <p className="text-sm text-gray-400 py-6 text-center">{L('ไม่พบรายการนี้แล้ว (อาจถูกลบหรือไม่มีสิทธิ์)', 'Item not found (deleted or no access)')}</p>
         : <div className="space-y-3">

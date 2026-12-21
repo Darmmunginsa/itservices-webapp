@@ -317,6 +317,8 @@ function AppContent() {
 
   if (popout) {
     const floatHud = window.location.hash.includes('theme=hud')   // กรอบลอยในหน้า หรือหน้าต่างที่ลากออกจาก HUD
+    // ป๊อปอัป (Modal) อ่านคลาส hud-on จาก body เพื่อใช้ธีมมืด — หน้าต่างลอย/ที่ดึงออกจาก HUD ต้องตั้งเอง
+    if (floatHud) document.body.classList.add('hud-on')
     return (
       <div className={floatHud ? 'hud hud-work dark relative min-h-screen overflow-x-hidden text-gray-100' : 'min-h-screen bg-gray-50 dark:bg-gray-950'}
         style={floatHud ? undefined : { background: 'var(--app-bg)' }}>
