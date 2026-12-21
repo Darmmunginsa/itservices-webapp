@@ -10,9 +10,12 @@ export function PopoutTools({ hud }: { hud: boolean }) {
   const [z, setZ] = useState(() => { const n = Number(localStorage.getItem(KEY)); return ZOOMS.includes(n) ? n : 1 })
   useEffect(() => {
     localStorage.setItem(KEY, String(z))
-    document.documentElement.style.zoom = String(z)
-    return () => { document.documentElement.style.zoom = '' }
-  }, [z])
+    const h = document.documentElement
+    h.style.zoom = String(z)
+    // zoom < 100% ทำให้เนื้อหาสั้นกว่าจอ → ระบายสีพื้นของ html ให้ต่อเนื่อง ไม่เหลือแถบขาวด้านล่าง
+    h.style.background = hud ? '#020617' : 'var(--app-bg)'
+    return () => { h.style.zoom = ''; h.style.background = '' }
+  }, [z, hud])
   const step = (d: number) => setZ(v => ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(v) + d))])
   const cls = hud
     ? 'bg-slate-950/90 border-cyan-400/40 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,.25)]'

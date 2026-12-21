@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pencil, Pin, Trash2, StickyNote, MessageSquare, ClipboardPaste, Loader2 } from 'lucide-react'
 import { spGet, spCreate, spUpdate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
@@ -100,16 +100,19 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
   // ── จัดวางอิสระ: ลากหัวการ์ดเพื่อย้าย · ลากมุมขวาล่างเพื่อย่อขยาย · จำตำแหน่งไว้ในเครื่อง ──
   const [layout, setLayout] = useState<Record<number, Box>>(() => { try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') } catch { return {} } })
   const [topId, setTopId] = useState<number | null>(null)
+  const canvasRef = useRef<HTMLDivElement>(null)
   const boxOf = (id: number, i: number): Box => layout[id] ?? { x: (i % 2) * 540, y: Math.floor(i / 2) * 400, w: 520, h: 380 }
   function grab(e: React.PointerEvent, id: number, i: number, mode: 'move' | 'size') {
     if (mode === 'move' && (e.target as HTMLElement).closest('button,a,input')) return
     e.preventDefault(); e.stopPropagation(); setTopId(id)
     const o = boxOf(id, i), sx = e.clientX, sy = e.clientY
     const z = Number(document.documentElement.style.zoom) || 1
+    // ย้ายขึ้นไปทับช่องแปะ/แถบที่ผูกไว้ได้ — ไม่ติดขอบบนของพื้นที่การ์ด
+    const minY = -(canvasRef.current?.offsetTop ?? 0)
     const move = (ev: PointerEvent) => {
       const dx = (ev.clientX - sx) / z, dy = (ev.clientY - sy) / z
       setLayout(p => ({ ...p, [id]: mode === 'move'
-        ? { ...o, x: Math.max(0, Math.round(o.x + dx)), y: Math.max(0, Math.round(o.y + dy)) }
+        ? { ...o, x: Math.max(0, Math.round(o.x + dx)), y: Math.max(minY, Math.round(o.y + dy)) }
         : { ...o, w: Math.max(260, Math.round(o.w + dx)), h: Math.max(160, Math.round(o.h + dy)) } }))
     }
     const up = () => {
@@ -123,7 +126,7 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
 
   const canvasH = Math.max(420, ...sorted.map((c, i) => { const b = boxOf(c.id, i); return b.y + b.h + 24 }))
   return (
-    <div className="space-y-3">
+    <div className="relative space-y-3">
       {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">{L('ยังไม่มีลิสต์', 'The list')} <b>HD_Clips</b> {L('ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)', 'does not exist in SharePoint yet — create it, then refresh (columns: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)')}</p>}
       {linkRows.length > 0 && (
         <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 pb-2">
@@ -152,12 +155,12 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
 
       {loading ? <p className="text-sm text-gray-400 text-center py-6">{L('กำลังโหลด…', 'Loading…')}</p>
         : sorted.length === 0 ? (linkRows.length ? null : <p className="text-sm text-gray-400 text-center py-6">{L('ยังไม่มีอะไรแปะไว้', 'Nothing pinned yet')}</p>)
-        : <div className="relative" style={{ height: canvasH }}>
+        : <div ref={canvasRef} className="relative" style={{ height: canvasH }}>
             {sorted.map((c, i) => {
               const r = splitRich(c.ClipText)
               const b = boxOf(c.id, i)
               return (
-                <div key={c.id} style={{ left: b.x, top: b.y, width: b.w, height: b.h, zIndex: topId === c.id ? 5 : 1 }} onPointerDown={() => setTopId(c.id)}
+                <div key={c.id} style={{ left: b.x, top: b.y, width: b.w, height: b.h, zIndex: topId === c.id ? 30 : 20 }} onPointerDown={() => setTopId(c.id)}
                   className={`absolute flex flex-col rounded-xl border bg-white dark:bg-gray-900 overflow-hidden ${c.Pinned ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,.35)]' : 'border-gray-200 dark:border-gray-800'}`}>
                   <div onPointerDown={e => grab(e, c.id, i, 'move')} title={L('ลากเพื่อย้าย', 'Drag to move')}
                     className="flex items-center gap-1.5 px-3 py-2 border-b border-gray-100 dark:border-gray-800 cursor-move select-none touch-none">
