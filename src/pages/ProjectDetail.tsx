@@ -74,7 +74,7 @@ const HOURS = Array.from({ length: 29 }, (_, i) => {
   return `${h}:${m}`
 })
 
-const EMPTY_TASK = { title: '', assignedEmail: '', dueDate: '', daysCount: '', taskNote: '', calendarDate: '', startHour: '09:00', endHour: '10:00', externalAttendees: '', repeat: 'none' as Repeat, repeatCount: '12', repeatUntil: '', repeatLabel: true }
+const EMPTY_TASK = { title: '', assignedEmail: '', dueDate: '', daysCount: '', taskNote: '', calendarDate: '', startHour: '09:00', endHour: '10:00', externalAttendees: '', repeat: 'none' as Repeat, repeatCount: '12', repeatUntil: '', repeatLabel: true, repeatCal: true, repeatTime: '09:00' }
 const EMPTY_INCIDENT = {
   title: '', severity: 'Medium', status: 'Open',
   incidentDate: new Date().toISOString().slice(0, 10),
@@ -624,6 +624,20 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 ? { recurrence: { repeat: taskForm.repeat, count: series.length, until: taskForm.repeatUntil || undefined } } : {}),
             })
           } catch { addToast('error', L('สร้าง Task แล้ว แต่สร้างนัดหมายไม่สำเร็จ', 'Task created, but creating the appointment failed')) }
+        }
+
+        // งานซ้ำ + "ลง Outlook ทุกรอบ" (ไม่ได้ตั้งนัดประชุมด้านล่าง) → นัดเตือนซ้ำ series เดียว ไม่มีผู้เข้าร่วม
+        if (series && series.length > 1 && taskForm.repeat !== 'none' && taskForm.repeatCal && !addCalendar) {
+          const [hh, mm] = taskForm.repeatTime.split(':').map(Number)
+          const endT = `${String(hh + (mm + 30 >= 60 ? 1 : 0)).padStart(2, '0')}:${String((mm + 30) % 60).padStart(2, '0')}`
+          try {
+            await createCalendarEvent({
+              subject: `🔔 ${taskForm.title}`, start: `${series[0]}T${taskForm.repeatTime}:00`, end: `${series[0]}T${endT}:00`,
+              reminderMinutes: 15, showAs: 'free',
+              body: `Task: ${taskForm.title}${project?.Title ? `\nโครงการ: ${project.Title}` : ''}\n${appLink(`/projects/${id}`)}`,
+              recurrence: { repeat: taskForm.repeat, count: series.length, until: taskForm.repeatUntil || undefined },
+            })
+          } catch { addToast('error', L('สร้าง Task แล้ว แต่ลง Outlook ไม่สำเร็จ', 'Tasks created, but adding to Outlook failed')) }
         }
 
         // Track Task
@@ -2027,6 +2041,15 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                     <input type="checkbox" checked={taskForm.repeatLabel} onChange={e => setTaskForm(f => ({ ...f, repeatLabel: e.target.checked }))} />
                     {L('ต่อท้ายชื่อด้วยรอบ', 'Append the period to the title')}{base && taskForm.title ? <span className="text-gray-400 truncate">— {taskForm.repeatLabel ? `${taskForm.title} · ${periodLabel(base, taskForm.repeat)}` : taskForm.title}</span> : null}
                   </label>
+                  {!addCalendar && (
+                    <label className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                      <input type="checkbox" checked={taskForm.repeatCal} onChange={e => setTaskForm(f => ({ ...f, repeatCal: e.target.checked }))} />
+                      📅 {L('ลง Outlook ทุกรอบ เวลา', 'Add every round to Outlook at')}
+                      <input type="time" value={taskForm.repeatTime} disabled={!taskForm.repeatCal} onChange={e => setTaskForm(f => ({ ...f, repeatTime: e.target.value || '09:00' }))}
+                        className="border border-gray-200 dark:border-gray-700 rounded px-1.5 py-0.5 bg-white dark:bg-gray-900" />
+                      <span className="text-gray-400">{L('· เตือนก่อน 15 นาที', '· reminder 15 min before')}</span>
+                    </label>
+                  )}
                   {!base
                     ? <p className="text-xs text-amber-600">{L('เลือกกำหนดส่งของรอบแรกก่อน', 'Pick the first due date first')}</p>
                     : <p className="text-xs text-primary-600">📅 {L(`จะสร้าง ${dates.length} Task`, `Will create ${dates.length} Tasks`)}: {dates.slice(0, 4).map(d => periodLabel(d, taskForm.repeat)).join(', ')}{dates.length > 4 ? ` … ${periodLabel(dates[dates.length - 1], taskForm.repeat)}` : ''}</p>}
@@ -2052,7 +2075,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox" checked={addCalendar} onChange={e => setAddCalendar(e.target.checked)}
                   className="rounded accent-primary-600" />
-                <span className="text-sm text-gray-600 dark:text-gray-400">{tr('pd.addCalendar')}</span>
+                <span className="text-sm text-gray-600 dark:text-gray-400">{taskForm.repeat !== 'none' ? L('📅 นัดประชุมซ้ำ (มีผู้เข้าร่วม / Teams)', '📅 Recurring meeting (attendees / Teams)') : tr('pd.addCalendar')}</span>
               </label>
 
               {addCalendar && (
