@@ -44,11 +44,15 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
     if (rec) return
     let live = true
     getBellEvents().then(evs => {
-      const hit = evs.find(e => e.subject.replace(/^🔔\s*/, '').trim() === title.trim())
+      const t = title.trim()
+      const dueDay = due ? local(new Date(due)).slice(0, 10) : ''
+      // ตรงชื่อ · หรือเป็นรอบของนัดซ้ำ: ชื่อ Task = "ชื่อนัด · รอบ" และวันนัดตรงกับกำหนดส่ง
+      const hit = evs.find(e => e.subject.replace(/^🔔\s*/, '').trim() === t)
+        ?? (dueDay ? evs.find(e => { const sub = e.subject.replace(/^🔔\s*/, '').trim(); return t.startsWith(`${sub} · `) && e.at.slice(0, 10) === dueDay }) : undefined)
       if (live && hit) { const m = load(); m[key] = { id: hit.id, at: hit.at, rem: 15 }; save(m); setRec(m[key]) }
     })
     return () => { live = false }
-  }, [rec, title, key])
+  }, [rec, title, key, due])
 
   function open(e: React.MouseEvent) {
     e.stopPropagation()
