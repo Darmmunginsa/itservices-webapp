@@ -619,6 +619,9 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
                 link: appLink(`/projects/${id}`), isOnlineMeeting,
               }),
               isOnlineMeeting,
+              // งานซ้ำ → นัดซ้ำ series เดียวใน Outlook ครบทุกรอบ
+              ...(series && series.length > 1 && taskForm.repeat !== 'none'
+                ? { recurrence: { repeat: taskForm.repeat, count: series.length, until: taskForm.repeatUntil || undefined } } : {}),
             })
           } catch { addToast('error', L('สร้าง Task แล้ว แต่สร้างนัดหมายไม่สำเร็จ', 'Task created, but creating the appointment failed')) }
         }

@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.3-beta.3', channel: 'beta', date: '2026-12-23', title: 'Task ซ้ำในหน้าโครงการ → นัดซ้ำใน Outlook',
+    items: ['ฟอร์มเพิ่ม Task ในหน้าโครงการ: ตั้งทำซ้ำ + ติ๊กเพิ่มนัดหมาย แล้วระบบสร้างนัดซ้ำ series เดียวใน Outlook ครบทุกรอบ (เดิมสร้างนัดแค่ครั้งเดียว)'],
+  },
+  {
     version: '1.1.3-beta.2', channel: 'beta', date: '2026-12-23', title: 'ทำซ้ำในฟอร์ม Task + นัด จากปฏิทิน',
     items: [
       'ฟอร์ม Task + นัด จากปฏิทินมีช่อง 🔁 ทำซ้ำ (ทุกวัน/สัปดาห์/เดือน/ไตรมาส/ปี · จำนวนรอบ หรือจนถึงวันที่)',
