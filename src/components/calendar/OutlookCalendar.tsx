@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
+import { seriesDates, periodLabel, repeatOptions, type Repeat } from '../../utils/taskSeries'
 import { label as xlabel, L } from '../../i18n/labels'
 import { dfLocale } from '../../utils/dateUtils'
 import { HudDate, HudTime } from '../common/HudPickers'
@@ -216,6 +217,7 @@ const EMPTY_TASK = {
   projectId: '',
   isOnlineMeeting: false,
   externalAttendees: '',
+  repeat: 'none' as Repeat, repeatCount: '12', repeatUntil: '', repeatLabel: true,
 }
 
 export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose: () => void } } = {}) {
@@ -266,20 +268,24 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
       addToast('error', L('กรุณาเลือกโครงการ', 'Please select a project'))
       return
     }
+    const rep = taskForm.repeat !== 'none'
+    const dates = rep ? seriesDates(taskForm.date, taskForm.repeat, Number(taskForm.repeatCount) || 1, taskForm.repeatUntil || undefined) : [taskForm.date]
     setSaving(true)
     try {
       if (taskForm.taskType === 'project') {
-        // Project task → save to SharePoint PM_Tasks
-        await spCreate('PM_Tasks', {
-          Title:          taskForm.title,
-          ProjectID:      Number(taskForm.projectId),
-          IsCompleted:    false,
-          IsAcknowledged: false,
-          AssignedTo:     user.displayName,
-          AssignedEmail:  user.email,
-          DueDate:        `${taskForm.date}T${taskForm.endTime}:00`,
-          TaskNote:       taskForm.note || undefined,
-        })
+        // Project task → save to SharePoint PM_Tasks · งานซ้ำ = สร้าง Task แยกทุกรอบล่วงหน้า
+        for (const d of dates) {
+          await spCreate('PM_Tasks', {
+            Title:          rep && taskForm.repeatLabel ? `${taskForm.title} · ${periodLabel(d, taskForm.repeat)}` : taskForm.title,
+            ProjectID:      Number(taskForm.projectId),
+            IsCompleted:    false,
+            IsAcknowledged: false,
+            AssignedTo:     user.displayName,
+            AssignedEmail:  user.email,
+            DueDate:        `${d}T${taskForm.endTime}:00`,
+            TaskNote:       taskForm.note || undefined,
+          })
+        }
       }
       // Always create Outlook Calendar event
       await createCalendarEvent({
@@ -297,8 +303,12 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
         }),
         attendees:       [...internalEmails, ...customerEmails, ...taskForm.externalAttendees.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean)],
         isOnlineMeeting: taskForm.isOnlineMeeting,
+        // นัดซ้ำเป็น series เดียวใน Outlook (ไม่ใช่นัดแยกหลายสิบอัน)
+        ...(rep && taskForm.repeat !== 'none' ? { recurrence: { repeat: taskForm.repeat, count: dates.length, until: taskForm.repeatUntil || undefined } } : {}),
       })
-      addToast('success', taskForm.taskType === 'project' ? L('สร้าง Task และเพิ่มใน Calendar แล้ว', 'Task created and added to Calendar') : L('เพิ่มนัดหมายใน Calendar แล้ว', 'Meeting added to Calendar'))
+      addToast('success', rep
+        ? L(`สร้างงานซ้ำ ${dates.length} รอบ${taskForm.taskType === 'project' ? ' (Task + นัดซ้ำใน Calendar)' : ' ใน Calendar'} แล้ว`, `Created ${dates.length} recurring ${taskForm.taskType === 'project' ? 'Tasks + Calendar series' : 'Calendar events'}`)
+        : taskForm.taskType === 'project' ? L('สร้าง Task และเพิ่มใน Calendar แล้ว', 'Task created and added to Calendar') : L('เพิ่มนัดหมายใน Calendar แล้ว', 'Meeting added to Calendar'))
       closeTask()
     } catch {
       addToast('error', L('เกิดข้อผิดพลาด กรุณาลองใหม่', 'Something went wrong. Please try again.'))
@@ -420,6 +430,37 @@ export function OutlookCalendar({ formOnly }: { formOnly?: { date: Date; onClose
               <HudTime value={taskForm.startTime} onChange={v => setTaskForm(f => ({ ...f, startTime: v }))} className="w-28" />
               <span className="text-gray-400">–</span>
               <HudTime value={taskForm.endTime} onChange={v => setTaskForm(f => ({ ...f, endTime: v }))} className="w-28" />
+            </div>
+          </div>
+
+          {/* ทำซ้ำตามรอบ */}
+          <div className="flex items-start gap-2">
+            <span className="text-base mt-1">🔁</span>
+            <div className="flex-1 space-y-2">
+              <select value={taskForm.repeat} onChange={e => setTaskForm(f => ({ ...f, repeat: e.target.value as Repeat }))}
+                className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-900">
+                {repeatOptions().map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+              {taskForm.repeat !== 'none' && (() => {
+                const dates = taskForm.date ? seriesDates(taskForm.date, taskForm.repeat, Number(taskForm.repeatCount) || 1, taskForm.repeatUntil || undefined) : []
+                return <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs text-gray-500">{L('จำนวนรอบ', 'Occurrences')}
+                      <input type="number" min="2" max="60" value={taskForm.repeatCount} disabled={!!taskForm.repeatUntil}
+                        onChange={e => setTaskForm(f => ({ ...f, repeatCount: e.target.value }))}
+                        className="mt-1 w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-900" /></label>
+                    <label className="text-xs text-gray-500">{L('หรือจนถึงวันที่', 'Or until')}
+                      <HudDate value={taskForm.repeatUntil} onChange={v => setTaskForm(f => ({ ...f, repeatUntil: v }))} /></label>
+                  </div>
+                  {taskForm.taskType === 'project' && (
+                    <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                      <input type="checkbox" checked={taskForm.repeatLabel} onChange={e => setTaskForm(f => ({ ...f, repeatLabel: e.target.checked }))} />
+                      {L('ต่อท้ายชื่อ Task ด้วยรอบ', 'Append the period to Task titles')}
+                    </label>
+                  )}
+                  <p className="text-xs text-primary-600">📅 {L(`${dates.length} รอบ`, `${dates.length} occurrences`)}: {dates.slice(0, 4).map(d => periodLabel(d, taskForm.repeat)).join(', ')}{dates.length > 4 ? ` … ${periodLabel(dates[dates.length - 1], taskForm.repeat)}` : ''}</p>
+                </>
+              })()}
             </div>
           </div>
 

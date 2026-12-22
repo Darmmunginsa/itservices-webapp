@@ -180,6 +180,19 @@ export async function sendMail(
   return { sentAs, from: opts?.from }
 }
 
+function graphRecurrence(startDate: string, r: { repeat: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'; count?: number; until?: string }) {
+  const d = new Date(`${startDate}T00:00:00`)
+  const dow = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][d.getDay()]
+  const pattern = r.repeat === 'daily' ? { type: 'daily', interval: 1 }
+    : r.repeat === 'weekly' ? { type: 'weekly', interval: 1, daysOfWeek: [dow], firstDayOfWeek: 'monday' }
+    : r.repeat === 'yearly' ? { type: 'absoluteYearly', interval: 1, dayOfMonth: d.getDate(), month: d.getMonth() + 1 }
+    : { type: 'absoluteMonthly', interval: r.repeat === 'quarterly' ? 3 : 1, dayOfMonth: d.getDate() }
+  const range = r.until
+    ? { type: 'endDate', startDate, endDate: r.until, recurrenceTimeZone: 'Asia/Bangkok' }
+    : { type: 'numbered', startDate, numberOfOccurrences: r.count ?? 1, recurrenceTimeZone: 'Asia/Bangkok' }
+  return { pattern, range }
+}
+
 export async function createCalendarEvent(event: {
   subject: string
   start: string
@@ -195,6 +208,8 @@ export async function createCalendarEvent(event: {
   showAs?: 'free' | 'busy' | 'oof' | 'tentative'
   /** นาทีก่อนเริ่มที่ Outlook จะเด้งเตือน */
   reminderMinutes?: number
+  /** นัดซ้ำใน Outlook (series เดียว) — ใช้ร่วมกับ Task ซ้ำตามรอบ */
+  recurrence?: { repeat: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'; count?: number; until?: string }
 }): Promise<OutlookEvent> {
   const headers = await graphHeaders()
   const payload = {
@@ -214,6 +229,7 @@ export async function createCalendarEvent(event: {
     isOnlineMeeting: event.isOnlineMeeting ?? false,
     onlineMeetingProvider: event.isOnlineMeeting ? 'teamsForBusiness' : undefined,
     ...(event.reminderMinutes != null ? { isReminderOn: true, reminderMinutesBeforeStart: event.reminderMinutes } : {}),
+    ...(event.recurrence ? { recurrence: graphRecurrence(event.start.slice(0, 10), event.recurrence) } : {}),
   }
   const res = await fetch(graphConfig.graphEventsEndpoint, {
     method: 'POST',
