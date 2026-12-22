@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.3-beta.6', channel: 'beta', date: '2026-12-23', title: 'ลบ Task แล้วลบนัดเตือนใน Outlook ด้วย',
+    items: ['ลบ Task ในหน้าโครงการ → ลบนัดเตือน 🔔 ของ Task นั้นใน Outlook ตามไปด้วย (นัดซ้ำ = ลบเฉพาะรอบของ Task นั้น)'],
+  },
+  {
     version: '1.1.3-beta.5', channel: 'beta', date: '2026-12-23', title: 'กระดิ่งแสดงรอบของนัดซ้ำ',
     items: ['Task ซ้ำที่ลง Outlook ทุกรอบ: กระดิ่งของแต่ละ Task เป็นสีส้มพร้อมเวลา (จับคู่รอบที่วันตรงกับกำหนดส่ง) · เลื่อน/ยกเลิกจากกระดิ่งมีผลเฉพาะรอบนั้น'],
   },

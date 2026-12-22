@@ -47,6 +47,7 @@ import { SLA_OPTIONS, SLA_BY_SEVERITY, computeSlaDue, slaInfo, slaCountdown, SLA
 import { ACCENT_PRESETS, accentStyle } from '../utils/projectAccent'
 import { projectIcon, ICON_CHOICES, IMG_PREFIX, isImageIcon, iconFileName, makeIconFile } from '../utils/projectIcon'
 import { ProjectIcon, clearProjectIconCache } from '../components/common/ProjectIcon'
+import { removeTaskBell } from '../services/taskBell'
 import { seriesDates, periodLabel, repeatOptions, type Repeat } from '../utils/taskSeries'
 import { getDueDateColor, getDueDateRowClass, getDueDateEmoji, formatDate, daysUntil, uiLocale } from '../utils/dateUtils'
 import { useT } from '../i18n/useT'
@@ -674,6 +675,9 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
     if (!window.confirm(L('ลบ Task นี้?', 'Delete this Task?'))) return
     try {
       await spDelete('PM_Tasks', taskId)
+      // นัดเตือน 🔔 ใน Outlook ของ Task นี้ — ลบตามไปด้วย (นัดซ้ำ = เฉพาะรอบนี้)
+      const t = tasks.find(x => x.id === taskId)
+      if (t) void removeTaskBell(taskId, t.Title, t.DueDate)
       setTasks(prev => prev.filter(t => t.id !== taskId))
       addToast('success', L('ลบ Task แล้ว', 'Task deleted'))
     } catch { addToast('error', L('เกิดข้อผิดพลาด', 'Something went wrong')) }

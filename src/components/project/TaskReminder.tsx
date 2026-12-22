@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { BellRing, Bell } from 'lucide-react'
 import { createCalendarEvent, rescheduleCalendarEvent, deleteCalendarEvent, getBellEvents } from '../../services/graph'
 import { useAppStore } from '../../store/useAppStore'
+import { matchBell } from '../../services/taskBell'
 import { L } from '../../i18n/labels'
 
 // ปุ่มกระดิ่งบน Task → สร้างนัดใน Outlook Calendar ของตัวเอง (มีเด้งเตือน) แล้วเลื่อน/ยกเลิกได้ตลอด
@@ -44,11 +45,7 @@ export function TaskReminder({ taskId, title, due, projectName, storeKey, dueLab
     if (rec) return
     let live = true
     getBellEvents().then(evs => {
-      const t = title.trim()
-      const dueDay = due ? local(new Date(due)).slice(0, 10) : ''
-      // ตรงชื่อ · หรือเป็นรอบของนัดซ้ำ: ชื่อ Task = "ชื่อนัด · รอบ" และวันนัดตรงกับกำหนดส่ง
-      const hit = evs.find(e => e.subject.replace(/^🔔\s*/, '').trim() === t)
-        ?? (dueDay ? evs.find(e => { const sub = e.subject.replace(/^🔔\s*/, '').trim(); return t.startsWith(`${sub} · `) && e.at.slice(0, 10) === dueDay }) : undefined)
+      const hit = matchBell(evs, title, due)
       if (live && hit) { const m = load(); m[key] = { id: hit.id, at: hit.at, rem: 15 }; save(m); setRec(m[key]) }
     })
     return () => { live = false }
