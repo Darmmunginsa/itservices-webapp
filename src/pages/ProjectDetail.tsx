@@ -47,6 +47,7 @@ import { SLA_OPTIONS, SLA_BY_SEVERITY, computeSlaDue, slaInfo, slaCountdown, SLA
 import { ACCENT_PRESETS, accentStyle } from '../utils/projectAccent'
 import { projectIcon, ICON_CHOICES, IMG_PREFIX, isImageIcon, iconFileName, makeIconFile } from '../utils/projectIcon'
 import { ProjectIcon, clearProjectIconCache } from '../components/common/ProjectIcon'
+import { seriesDates, periodLabel, repeatOptions, type Repeat } from '../utils/taskSeries'
 import { getDueDateColor, getDueDateRowClass, getDueDateEmoji, formatDate, daysUntil, uiLocale } from '../utils/dateUtils'
 import { useT } from '../i18n/useT'
 import { splitRich, plainSnippet } from '../utils/richComment'
@@ -73,7 +74,7 @@ const HOURS = Array.from({ length: 29 }, (_, i) => {
   return `${h}:${m}`
 })
 
-const EMPTY_TASK = { title: '', assignedEmail: '', dueDate: '', daysCount: '', taskNote: '', calendarDate: '', startHour: '09:00', endHour: '10:00', externalAttendees: '' }
+const EMPTY_TASK = { title: '', assignedEmail: '', dueDate: '', daysCount: '', taskNote: '', calendarDate: '', startHour: '09:00', endHour: '10:00', externalAttendees: '', repeat: 'none' as Repeat, repeatCount: '12', repeatUntil: '', repeatLabel: true }
 const EMPTY_INCIDENT = {
   title: '', severity: 'Medium', status: 'Open',
   incidentDate: new Date().toISOString().slice(0, 10),
@@ -592,8 +593,16 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
         await spUpdate('PM_Tasks', editingTask.id, payload)
         addToast('success', L('อัปเดต Task แล้ว', 'Task updated'))
       } else {
-        const created = await spCreate('PM_Tasks', { ...payload, ProjectID: Number(id), IsCompleted: false, IsAcknowledged: false })
-        addToast('success', L('เพิ่ม Task แล้ว', 'Task added'))
+        // งานซ้ำตามรอบ → สร้าง Task แยกทุกรอบล่วงหน้า (รอบแรก = กำหนดส่งที่เลือก)
+        const series = taskForm.repeat !== 'none' && dueDate
+          ? seriesDates(dueDate, taskForm.repeat, Number(taskForm.repeatCount) || 1, taskForm.repeatUntil || undefined) : null
+        const created = await spCreate('PM_Tasks', { ...payload, ...(series ? { DueDate: series[0], Title: taskForm.repeatLabel ? `${taskForm.title} · ${periodLabel(series[0], taskForm.repeat)}` : taskForm.title } : {}), ProjectID: Number(id), IsCompleted: false, IsAcknowledged: false })
+        if (series && series.length > 1) {
+          for (const d of series.slice(1)) {
+            await spCreate('PM_Tasks', { ...payload, DueDate: d, Title: taskForm.repeatLabel ? `${taskForm.title} · ${periodLabel(d, taskForm.repeat)}` : taskForm.title, ProjectID: Number(id), IsCompleted: false, IsAcknowledged: false })
+          }
+          addToast('success', L(`เพิ่ม Task ซ้ำ ${series.length} รอบแล้ว`, `Added ${series.length} recurring Tasks`))
+        } else addToast('success', L('เพิ่ม Task แล้ว', 'Task added'))
 
         // เพิ่มนัดหมาย Outlook Calendar (+ Teams ถ้าติ๊ก)
         if (addCalendar && taskForm.calendarDate) {
@@ -633,7 +642,7 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
           createNotification({
             recipients: [taskForm.assignedEmail],
             title: `📋 ได้รับมอบหมาย Task: ${taskForm.title}`,
-            message: taskForm.taskNote || (dueDate ? `กำหนดส่ง ${dueDate}` : 'มี Task ใหม่'),
+            message: taskForm.repeat !== 'none' && dueDate ? `งานซ้ำ ${seriesDates(dueDate, taskForm.repeat, Number(taskForm.repeatCount) || 1, taskForm.repeatUntil || undefined).length} รอบ เริ่ม ${dueDate}` : taskForm.taskNote || (dueDate ? `กำหนดส่ง ${dueDate}` : 'มี Task ใหม่'),
             linkPath: `/projects/${id}`,
             eventType: 'task_assigned',
           })
@@ -1985,6 +1994,42 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             <p className="text-xs text-primary-600">
               📅 {L('กำหนดส่ง', 'Due date')}: {(() => { const d = new Date(); d.setDate(d.getDate() + Number(taskForm.daysCount)); return d.toISOString().slice(0, 10) })()}
             </p>
+          )}
+          {!editingTask && (
+            <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <label className={`${lc} mb-0 shrink-0`}>🔁 {L('ทำซ้ำ', 'Repeat')}</label>
+                <select value={taskForm.repeat} onChange={e => setTaskForm(f => ({ ...f, repeat: e.target.value as Repeat }))} className={`${ic} flex-1`}>
+                  {repeatOptions().map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                </select>
+              </div>
+              {taskForm.repeat !== 'none' && (() => {
+                const base = taskForm.daysCount && Number(taskForm.daysCount) > 0
+                  ? (() => { const d = new Date(); d.setDate(d.getDate() + Number(taskForm.daysCount)); return d.toISOString().slice(0, 10) })()
+                  : taskForm.dueDate
+                const dates = base ? seriesDates(base, taskForm.repeat, Number(taskForm.repeatCount) || 1, taskForm.repeatUntil || undefined) : []
+                return <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={lc}>{L('จำนวนรอบ', 'Occurrences')}</label>
+                      <input type="number" min="2" max="60" value={taskForm.repeatCount} disabled={!!taskForm.repeatUntil}
+                        onChange={e => setTaskForm(f => ({ ...f, repeatCount: e.target.value }))} className={ic} />
+                    </div>
+                    <div>
+                      <label className={lc}>{L('หรือจนถึงวันที่', 'Or until')}</label>
+                      <input type="date" value={taskForm.repeatUntil} onChange={e => setTaskForm(f => ({ ...f, repeatUntil: e.target.value }))} className={ic} />
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                    <input type="checkbox" checked={taskForm.repeatLabel} onChange={e => setTaskForm(f => ({ ...f, repeatLabel: e.target.checked }))} />
+                    {L('ต่อท้ายชื่อด้วยรอบ', 'Append the period to the title')}{base && taskForm.title ? <span className="text-gray-400 truncate">— {taskForm.repeatLabel ? `${taskForm.title} · ${periodLabel(base, taskForm.repeat)}` : taskForm.title}</span> : null}
+                  </label>
+                  {!base
+                    ? <p className="text-xs text-amber-600">{L('เลือกกำหนดส่งของรอบแรกก่อน', 'Pick the first due date first')}</p>
+                    : <p className="text-xs text-primary-600">📅 {L(`จะสร้าง ${dates.length} Task`, `Will create ${dates.length} Tasks`)}: {dates.slice(0, 4).map(d => periodLabel(d, taskForm.repeat)).join(', ')}{dates.length > 4 ? ` … ${periodLabel(dates[dates.length - 1], taskForm.repeat)}` : ''}</p>}
+                </>
+              })()}
+            </div>
           )}
           <div>
             <label className={lc}>{L('บันทึก Task', 'Task Note')}</label>
