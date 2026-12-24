@@ -75,7 +75,9 @@ export default function TeamStatus() {
   useEffect(() => { if (popout) document.title = L('สถานะทีม — Helpdesk', 'Team Status — Helpdesk') }, [popout])
   // หน้าหลัก = "สถานะ & ไทม์ไลน์" เสมอ · ออฟฟิศ 2D เปิดในหน้าต่างแยกเท่านั้น
   // (ออฟฟิศมีได้ที่เดียว → ไมค์/สายเสียงไม่ซ้อนกันหลายหน้าต่าง และสลับเมนูในหน้าหลักแล้วเสียงไม่หลุด)
-  const [mode, setMode] = useState<'office' | 'board'>(popout ? 'office' : 'board')
+  // หน้าต่างลอยใน HUD = สถานะของฉัน + ไทม์ไลน์วันนี้เท่านั้น (ไม่มีออฟฟิศ)
+  const hudLite = popout && window.self !== window.top
+  const [mode, setMode] = useState<'office' | 'board'>(popout && !hudLite ? 'office' : 'board')
   // สิทธิ์ "แก้ไขได้" ของหน้านี้ (ตั้งที่ Admin → สิทธิ์เข้าหน้า) — จัดการผังออฟฟิศ + เลือกคนที่แสดง · Admin ได้เสมอ
   const canManage = useCanEdit('team-status', ['Admin'])
   const [manage, setManage] = useState<null | 'map' | 'people'>(null)
@@ -269,7 +271,7 @@ export default function TeamStatus() {
       <div className="p-4 md:p-6 space-y-4">
 
       {/* หน้าต่างออฟฟิศ = ออฟฟิศล้วน ๆ (ไม่มีการ์ดสถานะ/ปุ่มสลับ) · หน้าหลักมีครบ */}
-      {!popout && (<>
+      {(!popout || hudLite) && (<>
       {/* สถานะของฉัน */}
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
         <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{L('สถานะของฉัน', 'My status')}</p>
@@ -300,7 +302,7 @@ export default function TeamStatus() {
       </div>
 
       {/* สลับ กระดานสถานะ / ออฟฟิศ 2D (หน้าหลัก: ออฟฟิศเปิดหน้าต่างแยก) */}
-      <div className="flex gap-1 text-xs items-center flex-wrap">
+      {!hudLite && <div className="flex gap-1 text-xs items-center flex-wrap">
         {([['board', L('📋 สถานะ & ไทม์ไลน์', '📋 Status & Timeline')], ['office', L('🏢 ออฟฟิศ', '🏢 Office')]] as const).map(([k, label]) => (
           <button key={k} onClick={() => pickMode(k)}
             title={k === 'office' && !popout ? L('เปิดออฟฟิศ 2D ในหน้าต่างใหม่ (มีแชท เสียง แชร์จอ) — เปิดซ้ำ = กลับไปหน้าต่างเดิม', 'Open the 2D office in a new window (chat, voice, screen share) — opening again returns to that window') : undefined}
@@ -312,10 +314,10 @@ export default function TeamStatus() {
             {L('⚙️ จัดการสถานะทีม', '⚙️ Manage team status')}
           </button>
         )}
-      </div>
+      </div>}
 
       {/* จัดการ (คนที่มีสิทธิ์แก้ไขหน้านี้) — ผังออฟฟิศ 2D + เลือกคนที่แสดง */}
-      {canManage && manage && (
+      {canManage && manage && !hudLite && (
         <div className="bg-white dark:bg-gray-900 rounded-xl border border-amber-200 dark:border-amber-900/50 p-4 space-y-3">
           <div className="flex flex-wrap gap-1 text-xs">
             {([['map', L('🗺️ ผังออฟฟิศ 2D', '🗺️ 2D office map')], ['people', L('👥 คนที่แสดงในสถานะทีม', '👥 People shown in team status')]] as const).map(([k, label]) => (
@@ -331,14 +333,14 @@ export default function TeamStatus() {
       {/* ซ่อนแทนปิด — สลับไปดู "สถานะ & ไทม์ไลน์" แล้วเสียง/แชร์จอ/แชทยังไม่หลุด */}
       </>)}
 
-      {popout && <div className={mode === 'office' ? undefined : 'hidden'}>
+      {popout && !hudLite && <div className={mode === 'office' ? undefined : 'hidden'}>
         <Office2D mapRows={mapRows} mapProps={mapProps} members={members} meEmail={user?.email ?? ''} meName={user?.displayName || user?.email || ''}
           onZoneChange={onZoneChange} onError={msg => addToast('error', msg)} onInfo={msg => addToast('success', msg)} />
       </div>}
 
       {mode === 'board' && (<>
       {/* เลือกวัน + สรุป */}
-      <div className="flex items-center gap-2">
+      {!hudLite && <div className="flex items-center gap-2">
         <button onClick={() => setDayOffset(d => d - 1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronLeft size={16} /></button>
         <span className="font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-1.5"><CalendarDays size={15} /> {dayLabel}</span>
         <button onClick={() => setDayOffset(d => d + 1)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"><ChevronRight size={16} /></button>
@@ -346,10 +348,10 @@ export default function TeamStatus() {
         <span className="ml-auto text-sm text-gray-500">{L('ว่าง', 'Available')} <b className="text-green-600">{freeCount}</b>/{members.length} {L('คน', 'people')}</span>
         {dayOffset === 0 && <ViewToggle mode={view} onChange={setView} />}
         <button onClick={loadSlots} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" title={L('รีเฟรช', 'Refresh')}><RefreshCw size={15} /></button>
-      </div>
+      </div>}
 
       {/* ออฟฟิศเสมือน — อวาตาร์ย้ายห้องตามสถานะ กดคนแล้วทัก/โทรผ่าน Teams */}
-      {dayOffset === 0 && view === 'card' && (
+      {dayOffset === 0 && view === 'card' && !hudLite && (
         <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
           <p className="text-xs font-semibold text-gray-400 uppercase mb-3">{L('ออฟฟิศเสมือน — กดที่คนเพื่อทัก', 'Virtual office — click a person to say hi')}</p>
           <VirtualOffice people={members} meEmail={user?.email ?? ''} now={now} remaining={remaining} fmtTime={fmtTime}
@@ -359,7 +361,7 @@ export default function TeamStatus() {
       )}
 
       {/* ตอนนี้ใครว่าง — แบบรายการ */}
-      {dayOffset === 0 && view === 'table' && (
+      {dayOffset === 0 && view === 'table' && !hudLite && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {members.map(m => {
             const meta = m.slot ? STATUS_META[m.slot.StatusType] : null
