@@ -57,9 +57,7 @@ const LEFT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
   { key: 'tickets', label: 'Tickets', en: 'Tickets', icon: Ticket },
   { key: 'incidents', label: 'Incidents', en: 'Incidents', icon: AlertTriangle },
   { key: 'notes', label: 'Notes', en: 'Notes', icon: StickyNote },
-  { key: 'clips', label: 'กระดานจด', en: 'Clipboard', icon: Pin },
   { key: 'links', label: 'ลิงก์', en: 'Links', icon: Link2 },
-  { key: 'team', label: 'สถานะทีม', en: 'Team status', icon: UserCheck },
 ]
 const RIGHT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
   { key: 'comments', label: 'ความคิดเห็น', en: 'Comments', icon: MessageSquare },
@@ -69,6 +67,9 @@ const RIGHT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
   { key: 'files', label: 'ไฟล์แนบ', en: 'Attachments', icon: Paperclip },
   { key: 'customers', label: 'ลูกค้า', en: 'Customers', icon: Users },
   { key: 'roles', label: 'บทบาท', en: 'Roles', icon: Theater },
+  // เครื่องมือส่วนตัว (ไม่ผูกโครงการ) — เปิดเป็นหน้าต่างลอย
+  { key: 'clips', label: 'กระดานจด', en: 'Clipboard', icon: Pin },
+  { key: 'team', label: 'สถานะทีม', en: 'Team status', icon: UserCheck },
 ]
 
 // กระดานจด = หน้าต่างลอย ติดไปทุกหน้าเหมือน Ticket
