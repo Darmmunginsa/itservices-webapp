@@ -7,7 +7,7 @@ import {
 } from '../../utils/officeMap'
 import { ensureMyPresence, getPresence, savePresence, heartbeat, getChat, sendChat, CHAT_LIST, type PresenceRow, type ChatRow } from '../../services/office'
 import { STATUS_META, type StatusType, type TeamStatusSlot } from '../../types/teamStatus'
-import { unreadTitle } from '../../utils/popout'
+import { unreadTitle, openPopout } from '../../utils/popout'
 import { OfficeTile, OfficeDefs } from './OfficeTile'
 import { useOfficeVoice } from '../../hooks/useOfficeVoice'
 import { useOfficeDM, dmNotice } from '../../hooks/useOfficeDM'
@@ -183,8 +183,18 @@ export function Office2D({ mapRows, members, meEmail, meName, onZoneChange, onEr
     try { const v = localStorage.getItem('hd-office-zoom'); return v === null || v === 'fit' ? 'fit' : Math.min(1.5, Math.max(0.4, Number(v) || 1)) } catch { return 'fit' }
   })
   // มุมมอง 3D (เฟส 1) — จำไว้ในเครื่อง
-  const [view3d, setView3d] = useState(() => { try { return localStorage.getItem('hd-office-3d') === '1' } catch { return false } })
-  const pick3d = (on: boolean) => { setView3d(on); try { localStorage.setItem('hd-office-3d', on ? '1' : '0') } catch { /* แค่ไม่จำ */ } }
+  // หน้าต่างลอยใน HUD = iframe ใช้เธรดเดียวกับหน้าหลัก → 3D หนักจนทั้งหน้าค้าง จึงไม่เปิด 3D ในนั้น
+  const inFrame = window.self !== window.top
+  const [view3d, setView3d] = useState(() => { if (inFrame) return false; try { return localStorage.getItem('hd-office-3d') === '1' } catch { return false } })
+  const pick3d = (on: boolean) => {
+    try { localStorage.setItem('hd-office-3d', on ? '1' : '0') } catch { /* แค่ไม่จำ */ }
+    if (on && inFrame) {
+      // เปิด 3D ในหน้าต่างแยกของตัวเองแทน
+      if (!openPopout('/team-status')) onError(L('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต pop-up ให้เว็บนี้แล้วกดอีกครั้ง', 'The browser blocked the new window — allow pop-ups for this site and try again'))
+      return
+    }
+    setView3d(on)
+  }
   const pickZoom = (z: 'fit' | number) => { setZoomPref(z); try { localStorage.setItem('hd-office-zoom', String(z)) } catch { /* แค่ไม่จำ */ } }
   const [boardBox, setBoardBox] = useState({ w: 0, h: 0 })
   useEffect(() => {
