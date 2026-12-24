@@ -76,11 +76,12 @@ export function NotificationBell() {
 
   return (
     <div className="relative" ref={boxRef}>
-      <button onClick={() => setOpen(o => !o)}
-        className="relative p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500">
-        <Bell size={18} />
+      <button type="button" onClick={() => setOpen(o => !o)}
+        title={tr('bell.title')} aria-label={unread > 0 ? `${tr('bell.title')} (${unread})` : tr('bell.title')} aria-expanded={open}
+        className={`bell-btn ${unread > 0 ? 'bell-unread' : ''}`}>
+        <Bell size={18} strokeWidth={2.25} className="bell-icon" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute -top-1.5 -right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-gray-900">
             {unread > 9 ? '9+' : unread}
           </span>
         )}

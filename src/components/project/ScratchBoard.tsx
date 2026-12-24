@@ -10,6 +10,7 @@ import { joinRich, splitRich, plainSnippet } from '../../utils/richComment'
 import { timeAgo } from '../../utils/dateUtils'
 import { useFloatStore } from '../../store/useFloatStore'
 import { ClipEditor } from './ClipEditor'
+import { TaskPlanner } from '../common/TaskPlanner'
 import { L } from '../../i18n/labels'
 import { ClipLinkChips, ClipLinkPicker } from './ClipLinks'
 import { parseLinks, type ClipLink } from '../../utils/clipLinks'
@@ -127,6 +128,7 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
   const canvasH = Math.max(420, ...sorted.map((c, i) => { const b = boxOf(c.id, i); return b.y + b.h + 24 }))
   return (
     <div className="relative space-y-3">
+      <TaskPlanner />
       {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">{L('ยังไม่มีลิสต์', 'The list')} <b>HD_Clips</b> {L('ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)', 'does not exist in SharePoint yet — create it, then refresh (columns: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)')}</p>}
       {linkRows.length > 0 && (
         <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 pb-2">

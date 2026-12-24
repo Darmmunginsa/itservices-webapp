@@ -23,8 +23,8 @@ import { Celebration } from './components/common/Celebration'
 import { SessionGuard } from './components/common/SessionGuard'
 import { CalendarDrawer } from './components/calendar/CalendarDrawer'
 import { DateTaskModal } from './components/common/DateTaskModal'
+import { BoardButton } from './components/common/BoardButton'
 import { FloatingFocus } from './components/common/FloatingFocus'
-import { TaskPlanner } from './components/common/TaskPlanner'
 
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -365,7 +365,7 @@ function AppContent() {
           />
           <DateTaskModal />
           <FloatingFocus />
-          <TaskPlanner />
+          <BoardButton />
         </div>
 
         {/* Floating calendar toggle — above BottomNav on mobile, bottom-right on desktop */}

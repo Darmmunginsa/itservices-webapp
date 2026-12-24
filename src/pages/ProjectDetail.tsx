@@ -7,6 +7,8 @@ import { CheckCircle2, Edit2, Eye, EyeOff, ExternalLink, Link as LinkIcon, Lock,
 import { Header } from '../components/layout/Header'
 import { Badge } from '../components/common/Badge'
 import { SmartText } from '../components/common/SmartText'
+import { QuotedText } from '../components/common/QuotedText'
+import { restoreEmailLines } from '../utils/noteText'
 import { Button } from '../components/common/Button'
 import { Card } from '../components/common/Card'
 import { Modal } from '../components/common/Modal'
@@ -948,7 +950,11 @@ export default function ProjectDetail({ embedId, hudTab = 'overview', onCounts }
             {reporterLine(task.ReporterName, task.ReporterEmail) && (
               <p className="text-xs text-amber-700 dark:text-amber-300">🙋 {L('แจ้งแทน', 'Reported on behalf of')}: {reporterLine(task.ReporterName, task.ReporterEmail)}</p>
             )}
-            {task.TaskNote && <p className="text-xs text-gray-600 dark:text-gray-300 italic">{task.TaskNote}</p>}
+            {task.TaskNote && (
+              <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                <QuotedText text={restoreEmailLines(task.TaskNote)} className="text-sm leading-relaxed break-words text-gray-800 dark:text-gray-200" />
+              </div>
+            )}
             <div className="flex items-center gap-1 flex-wrap">
               {!task.IsAcknowledged && task.AssignedEmail === user?.email && (
                 <Button size="sm" variant="outline" onClick={() => acknowledgeTask(task)}>{tr('tracking.ack')}</Button>

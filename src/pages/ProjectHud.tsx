@@ -5,7 +5,9 @@ import { L } from '../i18n/labels'
 import { HudSound } from '../components/common/HudSound'
 import { UnifiedCalendar } from '../components/calendar/UnifiedCalendar'
 import { ScratchBoard } from '../components/project/ScratchBoard'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, UserCheck } from 'lucide-react'
+import { HudTeamStrip } from '../components/team/HudTeamStrip'
+import { openTeamFloat } from '../utils/teamFloat'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, Pin, AlertTriangle, Link2, BookOpen,
@@ -27,7 +29,7 @@ import { ProfileMenu } from '../components/layout/ProfileMenu'
 import '../styles/hud.css'
 
 // 'mywork' = งานของฉัน (ทุกโครงการ) ทำได้ในพื้นที่ทำงานเดียวกัน ไม่ใช่เครื่องมือของโครงการ
-type Tool = HudTab | 'mywork' | 'calendar'   // clips = กระดานจดส่วนตัว ไม่ต้องเลือกโครงการ
+type Tool = HudTab | 'mywork' | 'calendar' | 'team'   // clips = กระดานจดส่วนตัว ไม่ต้องเลือกโครงการ
 import References from './References'
 
 // ลิงก์ภายในที่เปิดซ้อนในพื้นที่ทำงานได้ — ที่เหลือ (เช่นกลับหน้าโครงการ) แค่ปิดแผงซ้อน ไม่ออกจาก HUD
@@ -57,6 +59,7 @@ const LEFT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
   { key: 'notes', label: 'Notes', en: 'Notes', icon: StickyNote },
   { key: 'clips', label: 'กระดานจด', en: 'Clipboard', icon: Pin },
   { key: 'links', label: 'ลิงก์', en: 'Links', icon: Link2 },
+  { key: 'team', label: 'สถานะทีม', en: 'Team status', icon: UserCheck },
 ]
 const RIGHT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
   { key: 'comments', label: 'ความคิดเห็น', en: 'Comments', icon: MessageSquare },
@@ -94,7 +97,7 @@ function Rail({ items, active, counts, onPick, side }: { items: typeof LEFT; act
       {items.map(({ key, label: th, en, icon: Icon }) => {
         const label = L(th, en)
         const on = active === key
-        const n = key === 'mywork' || key === 'calendar' || key === 'clips' ? 0 : counts[key]
+        const n = key === 'mywork' || key === 'calendar' || key === 'clips' || key === 'team' ? 0 : counts[key]
         return (
           <button key={key} type="button" onClick={() => onPick(key)} title={label}
             className={`hud-tool group relative flex lg:flex-col items-center gap-2 lg:gap-1 shrink-0 rounded-md border px-3 py-2 lg:w-[84px] lg:py-3 transition
@@ -350,6 +353,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
           <button type="button" onClick={() => { setZoom(1); localStorage.setItem('hudZoom', '1') }} className="px-1 py-1.5 tabular-nums hover:text-white" title={L('กลับเป็น 100%', 'Reset to 100%')}>{Math.round(zoom * 100)}%</button>
           <button type="button" onClick={() => stepZoom(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} className="px-2 py-1.5 text-sm hover:text-white disabled:opacity-30">A+</button>
         </div>
+        <HudTeamStrip />
         <div className="flex items-center gap-1 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 pr-1"><HudSound root={root} /><RulerButton /><NotificationBell /><ProfileMenu /></div>
         <button type="button" onClick={toggleFull} title={full ? L('ออกจากเต็มจอ (Esc)', 'Exit full screen (Esc)') : L('เต็มจอ', 'Full screen')}
           className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]">
@@ -363,7 +367,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
 
       {/* ── เครื่องมือซ้าย · พื้นที่ทำงาน · เครื่องมือขวา ── */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
-        <Rail items={LEFT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } setPeek(null); pick({ tool: k }) }} side="l" />
+        <Rail items={LEFT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } if (k === 'team') { openTeamFloat(); return } setPeek(null); pick({ tool: k }) }} side="l" />
         <main onClickCapture={catchLinks} className="dark hud-frame hud-work relative flex-1 min-w-0 min-h-[60vh] lg:min-h-0 rounded-lg bg-slate-950/55 backdrop-blur text-gray-100 overflow-hidden">
           {peekLoc && (
             <div className="hud-peek absolute inset-0 z-20 flex flex-col">
@@ -390,11 +394,11 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             : tool === 'clips'
             ? <ScratchBoard />
             : sel
-            ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool} onCounts={onCounts} />
+            ? <ProjectDetail key={sel.p.id} embedId={sel.p.id} hudTab={tool === 'team' ? undefined : tool} onCounts={onCounts} />
             : <p className="text-center text-gray-400 py-20">{synced ? L('เลือกโครงการจากแถบด้านล่าง', 'Pick a project from the bar below') : L('กำลังโหลด…', 'Loading…')}</p>}
           </div></div>
         </main>
-        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } setPeek(null); pick({ tool: k }) }} side="r" />
+        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } if (k === 'team') { openTeamFloat(); return } setPeek(null); pick({ tool: k }) }} side="r" />
       </div>
 
       {/* ── แถบการ์ดโครงการ เลื่อนซ้ายขวา ── */}
