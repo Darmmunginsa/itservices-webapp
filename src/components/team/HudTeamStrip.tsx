@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { spGet } from '../../services/sharepoint'
 import { getSchedule } from '../../services/graph'
 import { activeSlotAt, endOfDay, getLeavesAround, getSlotsForDay, startOfDay } from '../../services/teamStatus'
@@ -15,7 +15,7 @@ type Busy = { email: string; title: string; start: string; end: string }
 
 
 const hhmm = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
-const MAX = 10
+const MAX = 5
 
 // แถบรูปทีมบนหัว HUD — จุดสีบอกสถานะ ชี้แล้วเห็นรายละเอียด กดเปิดหน้าต่างลอยสถานะทีม
 export function HudTeamStrip() {
@@ -25,7 +25,8 @@ export function HudTeamStrip() {
   const [leaves, setLeaves] = useState<LeaveLike[]>([])
   const [cal, setCal] = useState<Busy[]>([])
   const [now, setNow] = useState(() => new Date())
-  const [hover, setHover] = useState<{ email: string; x: number; y: number } | null>(null)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const closeT = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     const shown = (r: AgentRow[]) => setAgents(r.filter(a => a.EmailText && a.ShowInTeamStatus !== false))
@@ -86,47 +87,60 @@ export function HudTeamStrip() {
   const shown = members.slice(0, MAX)
   const more = members.length - shown.length
   const free = members.filter(m => STATUS_META[m.status].free).length
-  const h = hover ? members.find(m => m.k === hover.email) : null
+  const show = (el: HTMLElement) => { window.clearTimeout(closeT.current); const r = el.getBoundingClientRect(); setPos({ x: r.left + r.width / 2, y: r.bottom }) }
+  const hide = () => { window.clearTimeout(closeT.current); closeT.current = window.setTimeout(() => setPos(null), 180) }
+  const W = 560
 
   return (
-    <div className="flex items-center gap-1.5 rounded-md border border-cyan-400/30 bg-slate-900/80 px-1.5 py-1" onMouseLeave={() => setHover(null)}>
-      <button type="button" onClick={openTeamFloat} className="font-mono text-[10px] text-cyan-300 hover:text-white px-1 tabular-nums" title={L('เปิดสถานะทีม', 'Open team status')}>
-        {free}/{members.length}
+    <>
+      <button type="button" onClick={openTeamFloat} onMouseEnter={e => show(e.currentTarget)} onMouseLeave={hide}
+        className="flex items-center gap-1.5 rounded-md border border-cyan-400/30 bg-slate-900/80 px-1.5 py-1 hover:border-cyan-300/70">
+        <span className="font-mono text-[10px] text-cyan-300 px-0.5 tabular-nums">{free}/{members.length}</span>
+        <span className="flex -space-x-2">
+          {shown.map(m => (
+            <span key={m.k} className="relative rounded-full ring-2 ring-slate-900">
+              <PersonPhoto itemId={m.a.id} fileName={m.a.AttachmentFiles?.find(f => isPhotoFile(f.FileName))?.FileName} name={m.a.Title} size={22} />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ring-1 ring-slate-900" style={{ background: STATUS_META[m.status].color }} />
+            </span>
+          ))}
+          {more > 0 && <span className="w-[22px] h-[22px] rounded-full ring-2 ring-slate-900 bg-slate-700 text-[9px] text-cyan-200 font-mono flex items-center justify-center">+{more}</span>}
+        </span>
       </button>
-      <div className="flex -space-x-1.5">
-        {shown.map(m => (
-          <button key={m.k} type="button" onClick={openTeamFloat}
-            onMouseEnter={e => { const r = e.currentTarget.getBoundingClientRect(); setHover({ email: m.k, x: r.left + r.width / 2, y: r.bottom }) }}
-            className="relative rounded-full ring-2 ring-slate-900 hover:z-10 hover:scale-110 transition-transform">
-            <PersonPhoto itemId={m.a.id} fileName={m.a.AttachmentFiles?.find(f => isPhotoFile(f.FileName))?.FileName} name={m.a.Title} size={24} />
-            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-slate-900" style={{ background: STATUS_META[m.status].color }} />
-          </button>
-        ))}
-        {more > 0 && (
-          <button type="button" onClick={openTeamFloat} className="w-6 h-6 rounded-full ring-2 ring-slate-900 bg-slate-700 text-[10px] text-cyan-200 font-mono">+{more}</button>
-        )}
-      </div>
-      {h && hover && (
-        <div className="fixed z-[10000] pointer-events-none hd-done-peek" style={{ left: Math.max(8, hover.x - 130), top: hover.y + 8, width: 260 }}>
-          <div className="rounded-lg border border-cyan-400/40 bg-slate-950/95 shadow-[0_0_18px_rgba(34,211,238,.25)] p-2.5 text-xs text-slate-200">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ background: STATUS_META[h.status].color }} />
-              <span className="font-semibold text-white truncate">{h.a.Title}</span>
-              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded" style={{ color: STATUS_META[h.status].color, background: `${STATUS_META[h.status].color}22` }}>{STATUS_META[h.status].label}</span>
+      {pos && (
+        <div className="fixed z-[10000] hd-done-peek" onMouseEnter={() => window.clearTimeout(closeT.current)} onMouseLeave={hide}
+          style={{ left: Math.min(Math.max(8, pos.x - W / 2), window.innerWidth - W - 8), top: pos.y + 6, width: W }}>
+          <div className="rounded-xl border border-cyan-400/40 bg-slate-950/95 shadow-[0_0_24px_rgba(34,211,238,.25)] p-3 text-xs text-slate-200">
+            <div className="flex items-center gap-2 mb-2 font-mono text-[11px] text-cyan-300">
+              <span>{L('สถานะทีม', 'Team status')}</span>
+              <span className="text-slate-400">· {L('ว่าง', 'Available')} {free}/{members.length}</span>
+              <button type="button" onClick={() => { setPos(null); openTeamFloat() }} className="ml-auto px-2 py-0.5 rounded border border-cyan-400/40 hover:text-white hover:border-cyan-300">
+                {L('เปิดไทม์ไลน์ / ตั้งสถานะ', 'Timeline / set status')}
+              </button>
             </div>
-            {h.a.SupportGroup && <div className="text-[10px] text-slate-400 mt-0.5">{h.a.SupportGroup}</div>}
-            {h.slot && (
-              <div className="mt-1.5 text-slate-300">
-                {h.slot.Note || STATUS_META[h.status].label}
-                <span className="text-slate-500"> · {L('ถึง', 'until')} {hhmm(h.slot.EndTime)}</span>
-              </div>
-            )}
-            {!h.slot && h.busy && (
-              <div className="mt-1.5 text-slate-300">📅 {h.busy.title}<span className="text-slate-500"> · {hhmm(h.busy.start)}–{hhmm(h.busy.end)}</span></div>
-            )}
+            <div className="grid grid-cols-2 gap-1.5 max-h-[60vh] overflow-y-auto pr-1">
+              {members.map(m => (
+                <div key={m.k} className="flex items-center gap-2 rounded-lg px-2 py-1.5 bg-slate-900/70 border border-slate-800">
+                  <span className="relative shrink-0">
+                    <PersonPhoto itemId={m.a.id} fileName={m.a.AttachmentFiles?.find(f => isPhotoFile(f.FileName))?.FileName} name={m.a.Title} size={30} />
+                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-slate-950" style={{ background: STATUS_META[m.status].color }} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold text-white truncate">{m.a.Title}</span>
+                      <span className="ml-auto shrink-0 text-[10px] px-1.5 rounded" style={{ color: STATUS_META[m.status].color, background: `${STATUS_META[m.status].color}22` }}>{STATUS_META[m.status].label}</span>
+                    </div>
+                    <div className="text-[10px] text-slate-400 truncate">
+                      {m.slot ? <>{m.slot.Note || m.slot.Title} · {L('ถึง', 'until')} {hhmm(m.slot.EndTime)}</>
+                        : m.busy ? <>📅 {m.busy.title} · {hhmm(m.busy.start)}–{hhmm(m.busy.end)}</>
+                        : (m.a.SupportGroup || '\u00a0')}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 }
