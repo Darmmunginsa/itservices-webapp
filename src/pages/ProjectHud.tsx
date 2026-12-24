@@ -5,9 +5,8 @@ import { L } from '../i18n/labels'
 import { HudSound } from '../components/common/HudSound'
 import { UnifiedCalendar } from '../components/calendar/UnifiedCalendar'
 import { ScratchBoard } from '../components/project/ScratchBoard'
-import { CalendarDays, UserCheck } from 'lucide-react'
+import { CalendarDays } from 'lucide-react'
 import { HudTeamStrip } from '../components/team/HudTeamStrip'
-import { openTeamFloat } from '../utils/teamFloat'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, ClipboardList, ListChecks, Ticket, StickyNote, Pin, AlertTriangle, Link2, BookOpen,
@@ -69,7 +68,6 @@ const RIGHT: { key: Tool; label: string; en: string; icon: LucideIcon }[] = [
   { key: 'roles', label: 'บทบาท', en: 'Roles', icon: Theater },
   // เครื่องมือส่วนตัว (ไม่ผูกโครงการ) — เปิดเป็นหน้าต่างลอย
   { key: 'clips', label: 'กระดานจด', en: 'Clipboard', icon: Pin },
-  { key: 'team', label: 'สถานะทีม', en: 'Team status', icon: UserCheck },
 ]
 
 // กระดานจด = หน้าต่างลอย ติดไปทุกหน้าเหมือน Ticket
@@ -368,7 +366,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
 
       {/* ── เครื่องมือซ้าย · พื้นที่ทำงาน · เครื่องมือขวา ── */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
-        <Rail items={LEFT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } if (k === 'team') { openTeamFloat(); return } setPeek(null); pick({ tool: k }) }} side="l" />
+        <Rail items={LEFT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } setPeek(null); pick({ tool: k }) }} side="l" />
         <main onClickCapture={catchLinks} className="dark hud-frame hud-work relative flex-1 min-w-0 min-h-[60vh] lg:min-h-0 rounded-lg bg-slate-950/55 backdrop-blur text-gray-100 overflow-hidden">
           {peekLoc && (
             <div className="hud-peek absolute inset-0 z-20 flex flex-col">
@@ -399,7 +397,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
             : <p className="text-center text-gray-400 py-20">{synced ? L('เลือกโครงการจากแถบด้านล่าง', 'Pick a project from the bar below') : L('กำลังโหลด…', 'Loading…')}</p>}
           </div></div>
         </main>
-        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } if (k === 'team') { openTeamFloat(); return } setPeek(null); pick({ tool: k }) }} side="r" />
+        <Rail items={RIGHT} active={tool} counts={counts} onPick={k => { if (k === 'clips') { openBoard(); return } setPeek(null); pick({ tool: k }) }} side="r" />
       </div>
 
       {/* ── แถบการ์ดโครงการ เลื่อนซ้ายขวา ── */}
