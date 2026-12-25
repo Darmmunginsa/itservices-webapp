@@ -125,12 +125,44 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
 
   const sorted = [...clips.filter(c => !isLinkOnly(c))].sort((a, b) => Number(!!b.Pinned) - Number(!!a.Pinned))
 
+  // ส่วนบน (ที่ผูกไว้ / ช่องแปะ) ซ่อนได้ — ค่อยเปิดตอนใช้ · จำไว้ในเครื่อง
+  const [showLinks, setShowLinks] = useState(() => localStorage.getItem('clipShowLinks') === '1')
+  const [showAdd, setShowAdd] = useState(() => localStorage.getItem('clipShowAdd') === '1')
+  const toggleLinks = () => setShowLinks(v => { localStorage.setItem('clipShowLinks', v ? '0' : '1'); return !v })
+  const toggleAdd = () => setShowAdd(v => { localStorage.setItem('clipShowAdd', v ? '0' : '1'); return !v })
+  const addRef = useRef<HTMLTextAreaElement>(null)
+
   const canvasH = Math.max(420, ...sorted.map((c, i) => { const b = boxOf(c.id, i); return b.y + b.h + 24 }))
   return (
-    <div className="relative space-y-3">
+    <div className="relative space-y-3"
+      onPaste={e => {
+        // ช่องแปะซ่อนอยู่ แล้วกด Ctrl+V บนกระดาน (ไม่ได้อยู่ในช่องพิมพ์) → เปิดช่องแปะพร้อมข้อมูลที่วาง
+        const t = e.target as HTMLElement
+        if (showAdd || t.closest('input,textarea,[contenteditable="true"]')) return
+        const html = e.clipboardData.getData('text/html'), txt = e.clipboardData.getData('text/plain')
+        if (!html && !txt) return
+        e.preventDefault()
+        if (!rich.capture(html)) setText(p => (p.trim() ? `${p}\n${txt}` : txt))
+        setShowAdd(true); localStorage.setItem('clipShowAdd', '1')
+        setTimeout(() => addRef.current?.focus(), 0)
+      }}>
       <TaskPlanner />
+      {/* แถบเครื่องมือ — กดเพื่อเปิด/ซ่อนแต่ละส่วน */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onClick={toggleAdd}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${showAdd ? 'border-primary-400 text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-primary-900/20' : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-primary-300'}`}>
+          <ClipboardPaste size={13} /> {L('แปะข้อมูล', 'Paste')}{showAdd ? ' ▴' : ' ▾'}
+        </button>
+        {linkRows.length > 0 && (
+          <button type="button" onClick={toggleLinks}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${showLinks ? 'border-primary-400 text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-primary-900/20' : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-primary-300'}`}>
+            🔗 {L('ที่ผูกไว้', 'Linked')} ({linkRows.length}){showLinks ? ' ▴' : ' ▾'}
+          </button>
+        )}
+        {!showAdd && <span className="text-gray-400">{L('กด Ctrl+V บนกระดานเพื่อแปะได้ทันที', 'Press Ctrl+V on the board to paste')}</span>}
+      </div>
       {missing && <p className="text-xs rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 p-2">{L('ยังไม่มีลิสต์', 'The list')} <b>HD_Clips</b> {L('ใน SharePoint — สร้างก่อนแล้วรีเฟรช (คอลัมน์: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)', 'does not exist in SharePoint yet — create it, then refresh (columns: ClipText, ProjectID, OwnerEmail, Pinned, LinksJSON)')}</p>}
-      {linkRows.length > 0 && (
+      {showLinks && linkRows.length > 0 && (
         <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 pb-2">
           <p className="px-3 pt-2 text-xs font-semibold text-gray-500">{L(`🔗 ที่ผูกไว้ (${linkRows.length})`, `🔗 Linked (${linkRows.length})`)} <span className="font-normal text-gray-400">· {L('กดเพื่อเปิดดู', 'click to open')}</span></p>
           <ClipLinkChips links={linkRows.map(c => parseLinks(c.LinksJSON)[0])}
@@ -138,11 +170,11 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
         </div>
       )}
       {/* ช่องแปะ — วางตารางจากเมล/Excel/เว็บ รูปแบบต้นฉบับจะถูกเก็บไว้ */}
-      <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-3 space-y-2">
+      {showAdd && <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-3 space-y-2">
         <div className="flex items-center gap-2 text-xs text-gray-500"><ClipboardPaste size={14} /> {L('แปะข้อมูลชั่วคราว (เห็นเฉพาะคุณ) — วางตารางได้ รูปแบบไม่เพี้ยน', 'Temporary scratch pad (only you can see it) — paste tables with formatting intact')}</div>
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder={L('หัวข้อ (ไม่ใส่ก็ได้)', 'Title (optional)')}
           className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 bg-white dark:bg-gray-900" />
-        <textarea value={text} onChange={e => setText(e.target.value)} rows={3} placeholder={L('วางหรือพิมพ์ที่นี่… (Ctrl+V)', 'Paste or type here… (Ctrl+V)')}
+        <textarea ref={addRef} value={text} onChange={e => setText(e.target.value)} rows={3} placeholder={L('วางหรือพิมพ์ที่นี่… (Ctrl+V)', 'Paste or type here… (Ctrl+V)')}
           onPaste={e => { if (rich.capture(e.clipboardData.getData('text/html'))) e.preventDefault() }}
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add() } }}
           className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 resize-y" />
@@ -153,7 +185,7 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
             {saving ? <Loader2 size={12} className="animate-spin" /> : <Pin size={12} />} {L('แปะไว้', 'Pin it')} <span className="opacity-60">Ctrl+Enter</span>
           </button>
         </div>
-      </div>
+      </div>}
 
       {loading ? <p className="text-sm text-gray-400 text-center py-6">{L('กำลังโหลด…', 'Loading…')}</p>
         : sorted.length === 0 ? (linkRows.length ? null : <p className="text-sm text-gray-400 text-center py-6">{L('ยังไม่มีอะไรแปะไว้', 'Nothing pinned yet')}</p>)
