@@ -28,6 +28,9 @@ interface AppState {
   cardBg: string | null
   cardOpacity: number
   mobileNavOpen: boolean
+  /** เมนูซ้ายหดเหลือไอคอน (จำไว้ในเครื่อง) */
+  navMini: boolean
+  toggleNavMini: () => void
   toasts: Toast[]
   /** นับครั้งที่ปิดงานสำเร็จ — ขยับทีไร Celebration ยิงพลุรอบใหม่ */
   celebration: number
@@ -168,6 +171,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setLang: (l) => { localStorage.setItem('lang', l); set({ lang: l }) },
   isDarkMode: localStorage.getItem('darkMode') === 'true',
   mobileNavOpen: false,
+  navMini: localStorage.getItem('navMini') === '1',
   accentColor: (() => {
     const saved = (localStorage.getItem('accent') as AccentColor) ?? 'blue'
     applyAccent(saved)
@@ -285,6 +289,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setMobileNavOpen: (open) => set({ mobileNavOpen: open }),
+  toggleNavMini: () => set(st => { localStorage.setItem('navMini', st.navMini ? '0' : '1'); return { navMini: !st.navMini } }),
 
   setAccentColor: (color) => {
     const email = get().user?.email

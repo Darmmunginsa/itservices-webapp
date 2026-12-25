@@ -131,7 +131,7 @@
   .print-only { display: block !important; }
 
   /* คืนพื้นที่ที่เดิมเว้นไว้ให้ sidebar */
-  .md\:ml-56 { margin-left: 0 !important; }
+  .md\:ml-56, .md\:ml-14 { margin-left: 0 !important; }
 
   /* ── คืนโครงหน้าให้เป็น block ธรรมดาตอนพิมพ์ ──
      เปลือกแอปเป็น flex + min-h-screen + overflow-hidden ซึ่ง Chrome จะไม่ยอม

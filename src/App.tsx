@@ -112,6 +112,7 @@ function AppContent() {
   const isAuthenticated = useIsAuthenticated()
   const { instance, accounts } = useMsal()
   const { user, setUser, isDarkMode, allowedPages, setPermissions, sessionExpired } = useAppStore()
+  const navMini = useAppStore(s => s.navMini)
   const lang = useAppStore(s => s.lang)   // เปลี่ยนภาษา → วาดทั้งแอปใหม่ ให้ L() / วันที่ / สถานะ (อ่านภาษานอก hook) เปลี่ยนตาม
   const [calendarOpen, setCalendarOpen] = useState(false)
 
@@ -343,7 +344,7 @@ function AppContent() {
     <div key={lang} className="flex min-h-screen bg-gray-50 dark:bg-gray-950" style={{ background: 'var(--app-bg)' }}>
       <Sidebar />
       <PinnedProjectsDrawer />
-      <div className="flex-1 md:ml-56 flex flex-col min-h-screen min-w-0 overflow-x-hidden">
+      <div className={`flex-1 ${navMini ? 'md:ml-14' : 'md:ml-56'} transition-[margin] duration-200 flex flex-col min-h-screen min-w-0 overflow-x-hidden`}>
         <Ticker />
         <main className="flex-1 pb-16 md:pb-0">
           {routes}
