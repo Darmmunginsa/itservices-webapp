@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Search, X, Loader2 } from 'lucide-react'
 import { spGet } from '../../services/sharepoint'
 import { useT } from '../../i18n/useT'
+import { useAppStore } from '../../store/useAppStore'
 
 interface Hit {
   type: string        // ป้ายหมวด
@@ -18,6 +19,7 @@ const DEBOUNCE = 350
 export function GlobalSearch() {
   const navigate = useNavigate()
   const tr = useT()
+  const user = useAppStore(st => st.user)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<Hit[]>([])
   const [loading, setLoading] = useState(false)
@@ -38,10 +40,15 @@ export function GlobalSearch() {
     const myId = ++reqId.current
     const t = setTimeout(async () => {
       const sub = (f: string) => `substringof('${term}',${f})`
+      // ไม่ใช่ Agent → เห็นเฉพาะ Ticket ที่ตัวเองแจ้งหรือถูกมอบหมาย
+      const isAgent = ['Agent', 'Supervisor', 'Boss', 'Admin'].includes(user?.role ?? '')
+      const emails = [...new Set([user?.email, user?.agentProfile?.EmailText].filter((x): x is string => !!x))].map(e => e.replace(/'/g, "''"))
+      const mine = emails.flatMap(e => [`CustomerEmail eq '${e}'`, `AssignedEmail eq '${e}'`]).join(' or ')
+      const tkFilter = isAgent ? `${sub('Title')} or ${sub('TicketNumber')}` : `(${sub('Title')} or ${sub('TicketNumber')}) and (${mine || 'Id eq 0'})`
       const results: Hit[] = []
       try {
         const [tk, pj, ts, inc, as, nt, pt] = await Promise.all([
-          spGet<any>('HD_Tickets', `${sub('Title')} or ${sub('TicketNumber')}`, 'Id,Title,TicketNumber,Status', undefined, 8).catch(() => []),
+          spGet<any>('HD_Tickets', tkFilter, 'Id,Title,TicketNumber,Status', undefined, 8).catch(() => []),
           spGet<any>('PM_Projects', sub('Title'), 'Id,Title,Status', undefined, 8).catch(() => []),
           spGet<any>('PM_Tasks', sub('Title'), 'Id,Title,ProjectID', undefined, 8).catch(() => []),
           spGet<any>('PM_Incidents', sub('Title'), 'Id,Title,ProjectID,Severity', undefined, 8).catch(() => []),
@@ -71,7 +78,7 @@ export function GlobalSearch() {
       }
     }, DEBOUNCE)
     return () => clearTimeout(t)
-  }, [q])
+  }, [q, user])
 
   function go(h: Hit) { setOpen(false); setQ(''); setHits([]); navigate(h.link) }
 

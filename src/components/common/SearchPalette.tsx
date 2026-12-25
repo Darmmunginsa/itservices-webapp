@@ -86,12 +86,29 @@ async function searchComments(term: string, canProjects: boolean, isAgent: boole
   return out
 }
 
+// ── ผู้ใช้ทั่วไป (ไม่ใช่ Agent) เห็นเฉพาะ Ticket ของตัวเอง ──
+// ของตัวเอง = ตัวเองแจ้ง (CustomerEmail) · ถูกมอบหมาย (AssignedEmail) · เป็นสมาชิก Ticket (HD_TicketMembers)
+let myTickets: { key: string; at: number; ids: Promise<Set<number>> } | null = null
+function myTicketIds(emails: string[]): Promise<Set<number>> {
+  const key = emails.join('|')
+  if (myTickets && myTickets.key === key && Date.now() - myTickets.at < 120_000) return myTickets.ids
+  const anyOf = (col: string) => emails.map(e => `${col} eq '${e.replace(/'/g, "''")}'`).join(' or ')
+  const ids = Promise.all([
+    spGet<{ id: number }>('HD_Tickets', `${anyOf('CustomerEmail')} or ${anyOf('AssignedEmail')}`, 'Id', undefined, 2000).catch(() => []),
+    spGet<{ TicketID: number }>('HD_TicketMembers', anyOf('AgentEmail'), 'TicketID', undefined, 2000).catch(() => []),
+  ]).then(([t, m]) => new Set([...t.map(x => x.id), ...m.map(x => x.TicketID)]))
+  myTickets = { key, at: Date.now(), ids }
+  return ids
+}
+
 // ช่องค้นหาทั้งระบบ — Ctrl+K / ปุ่มค้นหาบนแถบหัว · ค้นเมนู + ทุกลิสต์ที่มีสิทธิ์ พร้อมกัน
 export function SearchPalette() {
   const navigate = useNavigate()
   const tr = useT()
   const allowed = useAppStore(st => st.allowedPages)
-  const isAgent = AGENT_ROLES.includes(useAppStore(st => st.user?.role) ?? '')
+  const user = useAppStore(st => st.user)
+  const isAgent = AGENT_ROLES.includes(user?.role ?? '')
+  const myEmails = useMemo(() => [...new Set([user?.email, user?.agentProfile?.EmailText].filter((x): x is string => !!x).map(x => x.trim()))], [user])
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<Hit[]>([])
@@ -131,14 +148,18 @@ export function SearchPalette() {
         spGet<Row>(x.list, x.fields.map(f => `substringof('${term}',${f})`).join(' or '), x.select, undefined, 6)
           .then(rows => rows.map(r => ({ group: x.group(), icon: x.icon, ...x.map(r, q.trim()) })))
           .catch(() => [] as Hit[]),
-      ), cmts]).then(groups => {
+      ), cmts, isAgent ? Promise.resolve(null) : myTicketIds(myEmails)]).then(res => {
         if (my !== req.current) return
-        setHits(groups.flat()); setSel(0)
+        const mine = res.pop() as Set<number> | null
+        let flat = (res as Hit[][]).flat()
+        // ไม่ใช่ Agent → ตัด Ticket และความคิดเห็นของ Ticket ที่ไม่ใช่ของตัวเองออก
+        if (mine) flat = flat.filter(h => { const m = /^\/tickets\/(\d+)/.exec(h.link); return !m || mine.has(Number(m[1])) })
+        setHits(flat); setSel(0)
         setLoading(false)
       })
     }, 300)
     return () => clearTimeout(t)
-  }, [q, allowed, isAgent])
+  }, [q, allowed, isAgent, myEmails])
 
   const short = q.trim().length < 2
   const all = useMemo(() => [...pageHits, ...(short ? [] : hits)], [pageHits, hits, short])
