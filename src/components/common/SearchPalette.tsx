@@ -46,11 +46,52 @@ const SOURCES: Src[] = [
     map: r => ({ title: s(r.Title), sub: [s(r.EmailText), s(r.SupportGroup)].filter(Boolean).join(' · '), link: '/orgchart' }) },
 ]
 
+// ── ค้นในเนื้อหา comment ──
+// CommentText เป็นข้อความหลายบรรทัด → SharePoint กรอง substringof ไม่ได้ จึงดึง comment ล่าสุดมากรองในเครื่อง (แคช 2 นาที)
+const AGENT_ROLES = ['Agent', 'Supervisor', 'Boss', 'Admin']
+const CMT_LIMIT = 1000
+type Cmt = { id: number; CommentText?: string; CommentType?: string; TicketID?: number; ProjectID?: number }
+const cmtCache = new Map<string, { at: number; rows: Promise<Cmt[]> }>()
+function recentComments(list: string, select: string): Promise<Cmt[]> {
+  const c = cmtCache.get(list)
+  if (c && Date.now() - c.at < 120_000) return c.rows
+  const rows = spGet<Cmt>(list, undefined, select, 'Id desc', CMT_LIMIT).catch(() => [] as Cmt[])
+  cmtCache.set(list, { at: Date.now(), rows })
+  return rows
+}
+const plain = (h: string) => h.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim()
+function snippet(text: string, term: string): string | null {
+  const t = plain(text)
+  const i = t.toLowerCase().indexOf(term.toLowerCase())
+  if (i < 0) return null
+  const a = Math.max(0, i - 40)
+  return (a > 0 ? '…' : '') + t.slice(a, i + term.length + 60) + (i + term.length + 60 < t.length ? '…' : '')
+}
+async function searchComments(term: string, canProjects: boolean, isAgent: boolean): Promise<Hit[]> {
+  const out: Hit[] = []
+  const [tc, pc] = await Promise.all([
+    recentComments('HD_TicketComments', 'Id,TicketID,CommentText,CommentType'),
+    canProjects ? recentComments('PM_Comments', 'Id,ProjectID,CommentText,CommentType') : Promise.resolve([] as Cmt[]),
+  ])
+  const g1 = L('ความคิดเห็นใน Ticket', 'Ticket comment'), g2 = L('ความคิดเห็นในโครงการ', 'Project comment')
+  for (const c of tc) {
+    if (!isAgent && c.CommentType === 'Internal') continue   // ผู้ใช้ทั่วไปไม่เห็นโน้ตภายใน
+    const sn = c.CommentText && snippet(c.CommentText, term)
+    if (sn && out.filter(h => h.group === g1).length < 8) out.push({ group: g1, icon: '💬', title: sn, sub: `Ticket #${c.TicketID}`, link: `/tickets/${c.TicketID}` })
+  }
+  for (const c of pc) {
+    const sn = c.CommentText && snippet(c.CommentText, term)
+    if (sn && out.filter(h => h.group === g2).length < 8) out.push({ group: g2, icon: '💬', title: sn, sub: L('โครงการ', 'Project') + ` #${c.ProjectID}`, link: `/projects/${c.ProjectID}?tab=comments` })
+  }
+  return out
+}
+
 // ช่องค้นหาทั้งระบบ — Ctrl+K / ปุ่มค้นหาบนแถบหัว · ค้นเมนู + ทุกลิสต์ที่มีสิทธิ์ พร้อมกัน
 export function SearchPalette() {
   const navigate = useNavigate()
   const tr = useT()
   const allowed = useAppStore(st => st.allowedPages)
+  const isAgent = AGENT_ROLES.includes(useAppStore(st => st.user?.role) ?? '')
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<Hit[]>([])
@@ -85,18 +126,19 @@ export function SearchPalette() {
     const t = setTimeout(() => {
       setLoading(true)
       const srcs = SOURCES.filter(x => !x.page || allowed?.has(x.page))
-      Promise.all(srcs.map(x =>
+      const cmts = searchComments(q.trim(), !!allowed?.has('projects'), isAgent).catch(() => [] as Hit[])
+      Promise.all([...srcs.map(x =>
         spGet<Row>(x.list, x.fields.map(f => `substringof('${term}',${f})`).join(' or '), x.select, undefined, 6)
           .then(rows => rows.map(r => ({ group: x.group(), icon: x.icon, ...x.map(r, q.trim()) })))
           .catch(() => [] as Hit[]),
-      )).then(groups => {
+      ), cmts]).then(groups => {
         if (my !== req.current) return
         setHits(groups.flat()); setSel(0)
         setLoading(false)
       })
     }, 300)
     return () => clearTimeout(t)
-  }, [q, allowed])
+  }, [q, allowed, isAgent])
 
   const short = q.trim().length < 2
   const all = useMemo(() => [...pageHits, ...(short ? [] : hits)], [pageHits, hits, short])

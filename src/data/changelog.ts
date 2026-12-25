@@ -14,6 +14,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.4-beta.2', channel: 'beta', date: '2026-12-25', title: 'ค้นหาในเนื้อหาความคิดเห็น',
+    items: [
+      'ช่องค้นหา Ctrl+K ค้นในเนื้อหาความคิดเห็นของ Ticket และของโครงการด้วย (ความคิดเห็นล่าสุด 1,000 รายการต่อลิสต์) · แสดงข้อความรอบคำที่เจอ กดแล้วเปิด Ticket / แท็บความคิดเห็นของโครงการ',
+      'โน้ตภายใน (Internal) ของ Ticket ค้นเจอเฉพาะ Agent / Supervisor / Boss / Admin · ความคิดเห็นโครงการค้นได้เฉพาะคนที่มีสิทธิ์หน้าโครงการ',
+    ],
+  },
+  {
     version: '1.1.4-beta.1', channel: 'beta', date: '2026-12-25', title: 'ค้นหาทุกอย่างใน Helpdesk (Ctrl+K)',
     items: [
       'กด Ctrl+K ที่หน้าไหนก็ได้ หรือปุ่ม "ค้นหา" บนแถบหัว / ปุ่ม 🔍 บนหัว HUD → ช่องค้นหาทั้งระบบ',
