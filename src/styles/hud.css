@@ -166,3 +166,6 @@ body.hud-on .ucal-plus{background:rgba(6,22,38,.9);color:#67e8f9;border:1px soli
 .ucal-drawer .ucal-cell{min-height:6.2rem!important}
 .ucal-drawer .ucal-cell>span:first-child{font-size:13px}
 .ucal-drawer .ucal-item p:first-child{font-size:13px}
+
+/* แผ่นกระดานจด — พื้นทึบ ลากทับกันแล้วตัวหนังสือไม่ซ้อน */
+.hud-work .hd-clip-card,.hud-on .hd-clip-card{background-color:#0a1a2c!important}

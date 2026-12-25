@@ -214,7 +214,7 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
               const b = boxOf(c.id, i)
               return (
                 <div key={c.id} style={{ left: b.x, top: b.y, width: b.w, height: b.h, zIndex: topId === c.id ? 30 : 20 }} onPointerDown={() => setTopId(c.id)}
-                  className={`absolute flex flex-col rounded-xl border bg-white dark:bg-gray-900 overflow-hidden ${c.Pinned ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,.35)]' : 'border-gray-200 dark:border-gray-800'}`}>
+                  className={`hd-clip-card absolute flex flex-col rounded-xl border bg-white dark:bg-gray-900 overflow-hidden ${c.Pinned ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,.35)]' : 'border-gray-200 dark:border-gray-800'}`}>
                   <div onPointerDown={e => grab(e, c.id, i, 'move')} title={L('ลากเพื่อย้าย', 'Drag to move')}
                     className="flex items-center gap-1.5 px-3 py-2 border-b border-gray-100 dark:border-gray-800 cursor-move select-none touch-none">
                     {c.Pinned && <Pin size={12} className="text-amber-500 fill-amber-500 shrink-0" />}
