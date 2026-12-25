@@ -15,6 +15,7 @@ import { L } from '../../i18n/labels'
 import { ClipLinkChips, ClipLinkPicker } from './ClipLinks'
 import { parseLinks, type ClipLink } from '../../utils/clipLinks'
 import { isLinkOnly } from '../../services/clipBoardLinks'
+import { MoveToProject } from './MoveToProject'
 
 // กระดานจดชั่วคราว — แปะข้อมูลที่หามาระหว่างแก้ปัญหา (ตาราง/ข้อความจากเมล เว็บ Excel)
 // เก็บรูปแบบต้นฉบับแบบเดียวกับคอมเมนต์ · เห็นเฉพาะเจ้าของ · ใช้เสร็จลบทิ้ง หรือย้ายเข้า Note / Comment ของโครงการ
@@ -76,8 +77,9 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
     closeFloat(`clip-${c.id}`)
     try { await spDelete('HD_Clips', c.id); setClips(p => p.filter(x => x.id !== c.id)); window.dispatchEvent(new Event('hd-clips-changed')) } catch { addToast('error', L('ลบไม่ได้', 'Delete failed')) }
   }
-  async function moveTo(c: Clip, dest: 'note' | 'comment') {
-    const projectId = c.ProjectID
+  const [moving, setMoving] = useState<{ c: Clip; dest: 'note' | 'comment' } | null>(null)
+  async function moveTo(c: Clip, dest: 'note' | 'comment', projectId: number) {
+    setMoving(null)
     if (!user || !projectId) return
     setBusy(c.id)
     try {
@@ -204,10 +206,8 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
                     <button onClick={() => setEditing(editing === c.id ? null : c.id)} title={L('แก้ไข', 'Edit')} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${editing === c.id ? 'text-primary-600' : 'text-gray-400'}`}><Pencil size={13} /></button>
                     <button onClick={() => togglePin(c)} title={c.Pinned ? L('เลิก Pin', 'Unpin') : L('Pin ไว้บนสุด', 'Pin to top')} className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 ${c.Pinned ? 'text-amber-500' : 'text-gray-400'}`}><Pin size={13} /></button>
                     <ClipLinkPicker have={parseLinks(c.LinksJSON)} onPick={l => setLinks(c, [...parseLinks(c.LinksJSON), l])} />
-                    {c.ProjectID ? <>
-                    <button onClick={() => moveTo(c, 'note')} disabled={busy === c.id} title={L('ย้ายเข้า Notes ของโครงการ', 'Move to project Notes')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><StickyNote size={13} /></button>
-                    <button onClick={() => moveTo(c, 'comment')} disabled={busy === c.id} title={L('ย้ายเข้า Comment ของโครงการ (ภายใน)', 'Move to project Comment (internal)')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><MessageSquare size={13} /></button>
-                    </> : null}
+                    <button onClick={() => setMoving({ c, dest: 'note' })} disabled={busy === c.id} title={L('ย้ายเข้า Notes ของโครงการ', 'Move to project Notes')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><StickyNote size={13} /></button>
+                    <button onClick={() => setMoving({ c, dest: 'comment' })} disabled={busy === c.id} title={L('ย้ายเข้า Comment ของโครงการ (ภายใน)', 'Move to project Comment (internal)')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-primary-600"><MessageSquare size={13} /></button>
                     <button onClick={() => remove(c)} title={L('ลบ', 'Delete')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-red-500"><Trash2 size={13} /></button>
                   </div>
                   <ClipLinkChips links={parseLinks(c.LinksJSON)} onRemove={l => setLinks(c, parseLinks(c.LinksJSON).filter(x => !(x.k === l.k && x.id === l.id)))} />
@@ -223,6 +223,7 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
               )
             })}
           </div>}
+      {moving && <MoveToProject dest={moving.dest} defaultId={moving.c.ProjectID ?? undefined} onClose={() => setMoving(null)} onPick={pid => moveTo(moving.c, moving.dest, pid)} />}
     </div>
   )
 }

@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.5-beta.1', channel: 'beta', date: '2026-12-26', title: 'ย้ายแผ่นกระดานจดเข้าโครงการไหนก็ได้',
+    items: ['ทุกแผ่นในกระดานจดมีปุ่ม 📄 ย้ายเข้า Notes และ 💬 ย้ายเข้า Comment → เลือกโครงการปลายทางก่อนย้าย (ค้นหาได้ · โครงการเดิมของแผ่นอยู่บนสุด · โครงการที่ยังเปิดอยู่ขึ้นก่อน)'],
+  },
+  {
     version: '1.1.4', channel: 'release', date: '2026-12-26', title: 'ค้นหาทุกอย่าง (Ctrl+K), กระดานจดโล่งขึ้น, หดเมนูซ้ายได้ (รวม 1.1.4-beta.1 – beta.8)',
     items: [
       'ช่องค้นหาทั้งระบบ: กด Ctrl+K ที่หน้าไหนก็ได้ หรือปุ่มค้นหาบนแถบหัว / HUD — ค้นเมนู, Ticket, โครงการ, Task, Incident, โน้ต, อุปกรณ์, Portal, Application, Tools & Notes, Vendor, สัญญา, คลังความรู้, อ้างอิง, คน',
