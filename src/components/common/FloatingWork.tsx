@@ -108,7 +108,8 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
   }, [close, w.key])
-  const src = `${popoutUrl(path)}&float=1${hud ? '&theme=hud' : ''}`
+  // ?v=<เวอร์ชัน> ก่อน # — กันเบราว์เซอร์ใช้หน้าเก่าจากแคชในหน้าต่างลอย (ส่วนหลัง # ไม่ช่วยล้างแคช)
+  const src = `${popoutUrl(path).replace('#', `?v=${__APP_VERSION__}#`)}&float=1${hud ? '&theme=hud' : ''}`
 
   const [peek, setPeek] = useState<{ top: number; right: number; h: number } | null>(null)
   return (
