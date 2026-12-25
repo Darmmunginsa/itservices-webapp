@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pencil, Pin, Trash2, StickyNote, MessageSquare, ClipboardPaste, Loader2 } from 'lucide-react'
+import { Pencil, Pin, Trash2, StickyNote, MessageSquare, ClipboardPaste, Loader2, LayoutGrid } from 'lucide-react'
 import { spGet, spCreate, spUpdate, spDelete } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
 import { useRichPaste } from '../../hooks/useRichPaste'
@@ -134,6 +134,17 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
   const toggleAdd = () => setShowAdd(v => { localStorage.setItem('clipShowAdd', v ? '0' : '1'); return !v })
   const addRef = useRef<HTMLTextAreaElement>(null)
 
+  // จัดระเบียบ — เรียงทุกแผ่นเป็นตารางเต็มความกว้างพื้นที่ (แผ่นที่ Pin อยู่ก่อน) ขนาดเท่ากัน ไม่ทับกัน
+  function tidy() {
+    const W = canvasRef.current?.clientWidth ?? 1080, GAP = 16, H = 380
+    const cols = Math.max(1, Math.floor((W + GAP) / (420 + GAP)))
+    const w = Math.floor((W - GAP * (cols - 1)) / cols)
+    const next: Record<number, Box> = {}
+    sorted.forEach((c, i) => { next[c.id] = { x: (i % cols) * (w + GAP), y: Math.floor(i / cols) * (H + GAP), w, h: H } })
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(next))
+    setLayout(next)
+  }
+
   const canvasH = Math.max(420, ...sorted.map((c, i) => { const b = boxOf(c.id, i); return b.y + b.h + 24 }))
   return (
     <div className="relative space-y-3"
@@ -159,6 +170,12 @@ export function ScratchBoard({ onMoved }: { onMoved?: () => void } = {}) {
           <button type="button" onClick={toggleLinks}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${showLinks ? 'border-primary-400 text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-primary-900/20' : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-primary-300'}`}>
             🔗 {L('ที่ผูกไว้', 'Linked')} ({linkRows.length}){showLinks ? ' ▴' : ' ▾'}
+          </button>
+        )}
+        {sorted.length > 0 && (
+          <button type="button" onClick={tidy} title={L('เรียงทุกแผ่นเป็นตาราง ขนาดเท่ากัน ไม่ทับกัน', 'Arrange all cards in a tidy grid')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:border-primary-300 hover:text-primary-600">
+            <LayoutGrid size={13} /> {L('จัดระเบียบ', 'Tidy up')}
           </button>
         )}
         {!showAdd && <span className="text-gray-400">{L('กด Ctrl+V บนกระดานเพื่อแปะได้ทันที', 'Press Ctrl+V on the board to paste')}</span>}
