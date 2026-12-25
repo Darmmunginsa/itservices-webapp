@@ -2,6 +2,9 @@ import { Menu, ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAppStore } from '../../store/useAppStore'
 import { ProfileMenu } from './ProfileMenu'
+import { Search } from 'lucide-react'
+import { L } from '../../i18n/labels'
+import { openSearch } from '../../utils/searchPalette'
 import { NotificationBell } from './NotificationBell'
 import { RulerButton } from '../common/ReadingRuler'
 import { useT } from '../../i18n/useT'
@@ -44,7 +47,7 @@ export function Header({ title, backTo, backLabel, actions }: HeaderProps) {
       <div className="flex items-center gap-2">
         {actions}
         {/* ใน Project HUD กระดิ่งอยู่บนแถบหัวของ HUD แล้ว และไม่ต้องมีเมนูโปรไฟล์ซ้ำ */}
-        {!document.body.classList.contains('hud-on') && <><RulerButton className="text-gray-500 dark:text-gray-400" /><NotificationBell /><ProfileMenu /></>}
+        {!document.body.classList.contains('hud-on') && <><button type="button" onClick={openSearch} title={L('ค้นหาทุกอย่าง (Ctrl+K)', 'Search everything (Ctrl+K)')} className="hidden sm:flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-2.5 py-1.5 text-xs text-gray-400 hover:text-gray-600 hover:border-primary-300"><Search size={14} /><span>{L('ค้นหา', 'Search')}</span><kbd className="text-[10px] border border-gray-200 dark:border-gray-700 rounded px-1">Ctrl K</kbd></button><RulerButton className="text-gray-500 dark:text-gray-400" /><NotificationBell /><ProfileMenu /></>}
       </div>
     </header>
   )

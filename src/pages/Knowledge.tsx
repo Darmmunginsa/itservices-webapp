@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { hashQ } from '../utils/searchPalette'
 import {
   Plus, Edit2, Trash2, Search, BookOpen, Globe, Download, Eye, Check, FileText, Loader2,
 } from 'lucide-react'
@@ -47,7 +48,7 @@ export default function Knowledge() {
   const [rows, setRows] = useState<KbArticle[]>([])
   const [loading, setLoading] = useState(true)
   const [missing, setMissing] = useState(false)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(hashQ)
   const [onlyPublished, setOnlyPublished] = useState(false)
 
   const [showEdit, setShowEdit] = useState(false)

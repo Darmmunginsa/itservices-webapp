@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { hashQ } from '../utils/searchPalette'
 import { Link } from 'react-router-dom'
 import { Plus, Edit2, Trash2, ExternalLink, Search, Copy, Check, BookOpen, Paperclip, FolderOpen, FileSpreadsheet, X, Folder, FolderPlus, ChevronRight, FolderInput, Inbox } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -46,7 +47,7 @@ export default function References() {
   const [projectNames, setProjectNames] = useState<Record<number, string>>({})
   const [loading, setLoading] = useState(true)
   const [missing, setMissing] = useState(false)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(hashQ)
   const [typeFilter, setTypeFilter] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<ProjectReference | null>(null)

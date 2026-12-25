@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { hashQ } from '../utils/searchPalette'
 import { L, label } from '../i18n/labels'
 import { Search, Plus, Trash2, Pencil, Building2 } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -20,7 +21,7 @@ export default function Contracts() {
   const tr = useT()
   const [contracts, setContracts] = useState<Contract[]>([])
   const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(hashQ)
   const [statusFilter, setStatusFilter] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Contract | null>(null)

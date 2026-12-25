@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { hashQ } from '../utils/searchPalette'
 import { useBoardLinks } from '../services/clipBoardLinks'
 import { BoardLinkButton } from '../components/project/ClipLinks'
 import { uiLocale } from '../utils/dateUtils'
@@ -118,7 +119,7 @@ export default function Applications() {
   const [tickets, setTickets] = useState<Opt[]>([])
   const [incidents, setIncidents] = useState<Opt[]>([])
   const [portals, setPortals] = useState<(Opt & { url?: string })[]>([])
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(hashQ)
   const [statusFilter, setStatusFilter] = useState<'' | AppStatus>('')
   const [detail, setDetail] = useState<Application | null>(null)
   const [editing, setEditing] = useState<Application | null>(null)

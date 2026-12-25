@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { hashQ } from '../utils/searchPalette'
 import { Plus, Pencil, Trash2, Search, Briefcase, Phone, Mail, ExternalLink, AlertTriangle } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { Button } from '../components/common/Button'
@@ -34,7 +35,7 @@ export default function Vendors() {
   const isAdmin = useCanEdit('vendors', ['Supervisor', 'Boss', 'Admin'])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(hashQ)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Vendor | null>(null)
   const [form, setForm] = useState<Form>({ ...EMPTY })

@@ -43,6 +43,7 @@ import Portals from './pages/Portals'
 import Applications from './pages/Applications'
 import Tracking from './pages/Tracking'
 import TeamStatus from './pages/TeamStatus'
+import { SearchPalette } from './components/common/SearchPalette'
 import Skills from './pages/Skills'
 import Contracts from './pages/Contracts'
 import Diagnostic from './pages/Diagnostic'
@@ -350,6 +351,7 @@ function AppContent() {
         <BottomNav />
         <FloatingWork />
         {!IN_FLOAT && <ReadingRuler />}
+        {!IN_FLOAT && <SearchPalette />}
         <div className="no-print">
           <ToastContainer />
       <Celebration />

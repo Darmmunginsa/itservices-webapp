@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { hashQ } from '../utils/searchPalette'
 import { L } from '../i18n/labels'
 import { useBoardLinks } from '../services/clipBoardLinks'
 import { BoardLinkButton } from '../components/project/ClipLinks'
@@ -48,7 +49,7 @@ export default function Portals() {
   const [portals, setPortals] = useState<Portal[]>([])
   const [assets, setAssets] = useState<LinkedAsset[]>([])
   const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(hashQ)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Portal | null>(null)
   const [form, setForm] = useState<Form>({ ...EMPTY })

@@ -14,6 +14,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.4-beta.1', channel: 'beta', date: '2026-12-25', title: 'ค้นหาทุกอย่างใน Helpdesk (Ctrl+K)',
+    items: [
+      'กด Ctrl+K ที่หน้าไหนก็ได้ หรือปุ่ม "ค้นหา" บนแถบหัว / ปุ่ม 🔍 บนหัว HUD → ช่องค้นหาทั้งระบบ',
+      'ค้นพร้อมกัน: เมนู, Ticket, โครงการ, Task, Incident, โน้ตโครงการ, อุปกรณ์/ชิ้นส่วน (ชื่อ รหัส S/N), Portal, Application, Tools & Notes, Vendor, ผู้ติดต่อ/สัญญา, คลังความรู้, อ้างอิง, คน',
+      'ผลแบ่งเป็นกลุ่ม · ↑↓ เลือก Enter เปิด · ค้นเฉพาะหน้าที่ตัวเองมีสิทธิ์',
+      'เปิด Portal / Application / Vendor / สัญญา / คลังความรู้ / อ้างอิง จากผลค้นหา → หน้านั้นกรองคำค้นให้อัตโนมัติ',
+    ],
+  },
+  {
     version: '1.1.3', channel: 'release', date: '2026-12-24', title: 'Task ซ้ำตามรอบ + Outlook, สถานะทีมใน HUD (รวม 1.1.3-beta.1 – beta.14)',
     items: [
       'Task ซ้ำตามรอบ (ทุกวัน/สัปดาห์/เดือน/ไตรมาส/ปี) ทั้งในหน้าโครงการและฟอร์ม Task + นัด จากปฏิทิน · สร้าง Task แยกทุกรอบล่วงหน้า ต่อท้ายชื่อด้วยรอบได้',

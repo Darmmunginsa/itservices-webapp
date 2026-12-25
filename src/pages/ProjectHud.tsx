@@ -6,6 +6,7 @@ import { HudSound } from '../components/common/HudSound'
 import { UnifiedCalendar } from '../components/calendar/UnifiedCalendar'
 import { ScratchBoard } from '../components/project/ScratchBoard'
 import { CalendarDays } from 'lucide-react'
+import { openSearch } from '../utils/searchPalette'
 import { HudTeamStrip } from '../components/team/HudTeamStrip'
 import { useSearchParams, useLocation, Routes, Route } from 'react-router-dom'
 import {
@@ -352,6 +353,7 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
           <button type="button" onClick={() => { setZoom(1); localStorage.setItem('hudZoom', '1') }} className="px-1 py-1.5 tabular-nums hover:text-white" title={L('กลับเป็น 100%', 'Reset to 100%')}>{Math.round(zoom * 100)}%</button>
           <button type="button" onClick={() => stepZoom(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} className="px-2 py-1.5 text-sm hover:text-white disabled:opacity-30">A+</button>
         </div>
+        <button type="button" onClick={openSearch} title={L('ค้นหาทุกอย่าง (Ctrl+K)', 'Search everything (Ctrl+K)')} className="p-2 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 hover:text-white hover:shadow-[0_0_10px_rgba(34,211,238,.4)]"><Search size={16} /></button>
         <HudTeamStrip />
         <div className="flex items-center gap-1 rounded-md border border-cyan-400/30 bg-slate-900/80 text-cyan-300 pr-1"><HudSound root={root} /><RulerButton /><NotificationBell /><ProfileMenu /></div>
         <button type="button" onClick={toggleFull} title={full ? L('ออกจากเต็มจอ (Esc)', 'Exit full screen (Esc)') : L('เต็มจอ', 'Full screen')}
