@@ -14,6 +14,10 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.4-beta.4', channel: 'beta', date: '2026-12-25', title: 'ผลค้นหาเปิดใน HUD',
+    items: ['ค้นหา (Ctrl+K) ขณะอยู่ใน HUD → ผลที่เลือกเปิดเป็นหน้าต่างลอยใน HUD ไม่ออกจาก HUD · Ticket / Incident เปิดเป็นหน้าต่างของมันเอง ผลอื่น (โครงการ อุปกรณ์ Portal ฯลฯ) เปิดหน้านั้นในหน้าต่างลอยขนาดใหญ่ · เปิดผลเดิมซ้ำ = ดึงหน้าต่างเดิมขึ้นมา'],
+  },
+  {
     version: '1.1.4-beta.3', channel: 'beta', date: '2026-12-25', title: 'ผู้ใช้ทั่วไปค้นเจอเฉพาะ Ticket ของตัวเอง',
     items: [
       'ช่องค้นหา Ctrl+K: ผู้ใช้ที่ไม่ใช่ Agent / Supervisor / Boss / Admin ค้นเจอเฉพาะ Ticket ที่ตัวเองแจ้ง ถูกมอบหมาย หรือเป็นสมาชิก — ทั้งชื่อ Ticket และความคิดเห็นใน Ticket',

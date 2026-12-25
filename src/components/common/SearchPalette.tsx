@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Search, Loader2, CornerDownLeft } from 'lucide-react'
 import { spGet } from '../../services/sharepoint'
 import { useAppStore } from '../../store/useAppStore'
+import { useFloatStore } from '../../store/useFloatStore'
 import { PAGES } from '../../config/pages'
 import { useT } from '../../i18n/useT'
 import { L } from '../../i18n/labels'
@@ -101,6 +102,10 @@ function myTicketIds(emails: string[]): Promise<Set<number>> {
   return ids
 }
 
+const openFloat = (w: Parameters<ReturnType<typeof useFloatStore.getState>['open']>[0]) => useFloatStore.getState().open(w)
+// id คงที่ต่อ path — เปิดผลเดิมซ้ำ = ดึงหน้าต่างเดิมขึ้นมา
+const pathId = (p: string) => { let h = 0; for (let i = 0; i < p.length; i++) h = (h * 31 + p.charCodeAt(i)) | 0; return Math.abs(h) }
+
 // ช่องค้นหาทั้งระบบ — Ctrl+K / ปุ่มค้นหาบนแถบหัว · ค้นเมนู + ทุกลิสต์ที่มีสิทธิ์ พร้อมกัน
 export function SearchPalette() {
   const navigate = useNavigate()
@@ -166,7 +171,17 @@ export function SearchPalette() {
 
   if (!open) return null
   const close = () => { setOpen(false); setQ(''); setHits([]) }
-  const go = (h: Hit) => { close(); navigate(h.link) }
+  const go = (h: Hit) => {
+    close()
+    // อยู่ใน HUD → เปิดผลเป็นหน้าต่างลอยใน HUD ไม่ออกจาก HUD
+    if (document.body.classList.contains('hud-on')) {
+      const m = /^\/(tickets|incidents)\/(\d+)$/.exec(h.link)
+      if (m) openFloat({ kind: m[1] === 'tickets' ? 'ticket' : 'incident', id: Number(m[2]), title: h.title })
+      else openFloat({ kind: 'page', id: pathId(h.link), path: h.link, title: `${h.icon} ${h.title}` })
+      return
+    }
+    navigate(h.link)
+  }
   const hud = document.body.classList.contains('hud-on')
 
   let last = ''

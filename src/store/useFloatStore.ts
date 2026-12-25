@@ -2,11 +2,12 @@ import { create } from 'zustand'
 import { spUpdate } from '../services/sharepoint'
 
 // หน้าต่างงานลอย (Ticket / Incident / Task) — เปิดค้างไว้ทำคู่กับหน้าอื่น จำไว้ข้ามการรีเฟรช
-export type FloatKind = 'ticket' | 'incident' | 'task' | 'clip' | 'board' | 'team'   // board = กระดานจดทั้งกระดาน (id 0)
+export type FloatKind = 'ticket' | 'incident' | 'task' | 'clip' | 'board' | 'team' | 'page'   // board = กระดานจดทั้งกระดาน (id 0)
 export interface FloatWin {
   key: string            // `${kind}-${id}`
   kind: FloatKind
   id: number             // ticket/incident id · task = id ของ Task
+  path?: string          // page: หน้าใดก็ได้ในแอป (เปิดจากช่องค้นหาใน HUD)
   projectId?: number     // task: โครงการที่ Task อยู่ (หน้าต่างแสดงแท็บ Tasks ของโครงการนั้น)
   title: string
   x: number; y: number; w: number; h: number
@@ -35,7 +36,7 @@ const save = (w: FloatWin[]) => {
 
 interface S {
   wins: FloatWin[]
-  open: (w: Pick<FloatWin, 'kind' | 'id' | 'title' | 'projectId'>) => void
+  open: (w: Pick<FloatWin, 'kind' | 'id' | 'title' | 'projectId' | 'path'>) => void
   close: (key: string) => void
   patch: (key: string, p: Partial<FloatWin>) => void
   front: (key: string) => void
@@ -53,7 +54,7 @@ export const useFloatStore = create<S>((set, get) => ({
       if (Array.isArray(w)) { localStorage.setItem(KEY, JSON.stringify(w)); set({ wins: w }) }
     } catch { /* ignore */ }
   },
-  open: ({ kind, id, title, projectId }) => {
+  open: ({ kind, id, title, projectId, path }) => {
     const key = `${kind}-${id}`
     const wins = get().wins
     const had = wins.find(w => w.key === key)
@@ -61,8 +62,8 @@ export const useFloatStore = create<S>((set, get) => ({
     const next = had
       ? [...wins.filter(w => w.key !== key), { ...had, min: false, title }]
       : [...wins, {
-          key, kind, id, title, projectId,
-          w: 440, h: 580,
+          key, kind, id, title, projectId, path,
+          w: kind === 'page' ? 720 : 440, h: kind === 'page' ? 620 : 580,
           x: Math.max(16, window.innerWidth - 460 - wins.length * 28),
           y: Math.max(16, window.innerHeight - 600 - wins.length * 28),
         }].slice(-5)   // เปิดพร้อมกันได้สูงสุด 5 หน้าต่าง

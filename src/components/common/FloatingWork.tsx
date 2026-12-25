@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2, Pin, ClipboardList, UserCheck } from 'lucide-react'
+import { X, Minus, Maximize2, ExternalLink, Ticket, AlertTriangle, ListChecks, PictureInPicture2, Pin, ClipboardList, UserCheck, Search } from 'lucide-react'
 import { useFloatStore, type FloatWin, type FloatKind } from '../../store/useFloatStore'
 import { useInFloat } from '../../utils/floatContext'
 import { useAppStore } from '../../store/useAppStore'
@@ -14,8 +14,8 @@ function unpinClip(id: number) {
   spUpdate('HD_Clips', id, { Pinned: false }).then(() => window.dispatchEvent(new Event('hd-clips-changed'))).catch(() => {})
 }
 
-const ICON: Record<FloatKind, typeof Ticket> = { ticket: Ticket, incident: AlertTriangle, task: ListChecks, clip: Pin, board: ClipboardList, team: UserCheck }
-const LABEL: Record<FloatKind, string> = { ticket: 'Ticket', incident: 'Incident', task: 'Task', get clip() { return L('แปะไว้', 'Pinned') }, get board() { return L('กระดานจด', 'Clipboard') }, get team() { return L('สถานะทีม', 'Team status') } }
+const ICON: Record<FloatKind, typeof Ticket> = { ticket: Ticket, incident: AlertTriangle, task: ListChecks, clip: Pin, board: ClipboardList, team: UserCheck, page: Search }
+const LABEL: Record<FloatKind, string> = { ticket: 'Ticket', incident: 'Incident', task: 'Task', get clip() { return L('แปะไว้', 'Pinned') }, get board() { return L('กระดานจด', 'Clipboard') }, get team() { return L('สถานะทีม', 'Team status') }, get page() { return L('ผลค้นหา', 'Search result') } }
 
 /** ปุ่มเปิดเป็นหน้าต่างลอย — ใส่ได้ทุกที่ที่มี Ticket / Incident / Task */
 export function PopOutButton({ kind, id, title, projectId, size = 14, className = '' }: { kind: FloatKind; id: number; title: string; projectId?: number; size?: number; className?: string }) {
@@ -46,7 +46,7 @@ function Win({ w, top }: { w: FloatWin; top: boolean }) {
   const navigate = useNavigate()
   const box = useRef<HTMLDivElement>(null)
   const Icon = ICON[w.kind]
-  const path = w.kind === 'ticket' ? `/tickets/${w.id}` : w.kind === 'incident' ? `/incidents/${w.id}` : w.kind === 'clip' ? `/clips/${w.id}` : w.kind === 'board' ? '/clipboard' : w.kind === 'team' ? '/team-status' : `/projects/${w.projectId}`
+  const path = w.kind === 'ticket' ? `/tickets/${w.id}` : w.kind === 'incident' ? `/incidents/${w.id}` : w.kind === 'clip' ? `/clips/${w.id}` : w.kind === 'board' ? '/clipboard' : w.kind === 'team' ? '/team-status' : w.kind === 'page' ? (w.path || '/') : `/projects/${w.projectId}`
 
   // ลากย้าย (แถบหัว) / ลากย่อขยาย (มุมขวาล่าง) — ระหว่างลาก ปิดการรับเมาส์ของ iframe ไม่งั้นเมาส์หลุดเข้าไปในหน้าต่าง
   function drag(e: React.PointerEvent, mode: 'move' | 'size') {
