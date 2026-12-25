@@ -8,7 +8,7 @@ import { PAGES } from '../../config/pages'
 import { useT } from '../../i18n/useT'
 import { L } from '../../i18n/labels'
 
-interface Hit { group: string; icon: string; title: string; sub?: string; link: string }
+interface Hit { group: string; icon: string; title: string; sub?: string; link: string; tool?: string }  // tool = แท็บใน HUD เมื่อเลือกโครงการ
 type Row = Record<string, unknown> & { id: number }
 const s = (v: unknown) => (v == null ? '' : String(v))
 
@@ -20,11 +20,11 @@ const SOURCES: Src[] = [
   { page: 'projects', list: 'PM_Projects', fields: ['Title'], select: 'Id,Title,Status', group: () => L('โครงการ', 'Project'), icon: '📁',
     map: r => ({ title: s(r.Title), sub: s(r.Status), link: `/projects/${r.id}` }) },
   { page: 'projects', list: 'PM_Tasks', fields: ['Title'], select: 'Id,Title,ProjectID,Status', group: () => 'Task', icon: '✅',
-    map: r => ({ title: s(r.Title), sub: s(r.Status), link: `/projects/${r.ProjectID}` }) },
+    map: r => ({ title: s(r.Title), sub: s(r.Status), link: `/projects/${r.ProjectID}`, tool: 'tasks' }) },
   { page: 'projects', list: 'PM_Incidents', fields: ['Title'], select: 'Id,Title,ProjectID,Severity', group: () => 'Incident', icon: '🚨',
     map: r => ({ title: s(r.Title), sub: s(r.Severity), link: `/incidents/${r.id}` }) },
   { page: 'projects', list: 'PM_Notes', fields: ['Title'], select: 'Id,Title,ProjectID', group: () => L('โน้ตโครงการ', 'Project note'), icon: '🗒️',
-    map: r => ({ title: s(r.Title), link: `/projects/${r.ProjectID}` }) },
+    map: r => ({ title: s(r.Title), link: `/projects/${r.ProjectID}`, tool: 'notes' }) },
   { page: 'assets', list: 'IT_Assets', fields: ['Title', 'AssetCode', 'SerialNumber'], select: 'Id,Title,AssetCode,Category,SerialNumber', group: () => L('อุปกรณ์', 'Asset'), icon: '🖥️',
     map: r => ({ title: s(r.Title), sub: [s(r.AssetCode) || s(r.Category), r.SerialNumber ? `S/N ${s(r.SerialNumber)}` : ''].filter(Boolean).join(' · '), link: `/assets?id=${r.id}` }) },
   { page: 'assets', list: 'IT_AssetParts', fields: ['Title', 'SerialNumber'], select: 'Id,Title,AssetID,SerialNumber', group: () => L('ชิ้นส่วน', 'Part'), icon: '🔩',
@@ -82,7 +82,7 @@ async function searchComments(term: string, canProjects: boolean, isAgent: boole
   }
   for (const c of pc) {
     const sn = c.CommentText && snippet(c.CommentText, term)
-    if (sn && out.filter(h => h.group === g2).length < 8) out.push({ group: g2, icon: '💬', title: sn, sub: L('โครงการ', 'Project') + ` #${c.ProjectID}`, link: `/projects/${c.ProjectID}?tab=comments` })
+    if (sn && out.filter(h => h.group === g2).length < 8) out.push({ group: g2, icon: '💬', title: sn, sub: L('โครงการ', 'Project') + ` #${c.ProjectID}`, link: `/projects/${c.ProjectID}?tab=comments`, tool: 'comments' })
   }
   return out
 }
@@ -175,6 +175,9 @@ export function SearchPalette() {
     close()
     // อยู่ใน HUD → เปิดผลเป็นหน้าต่างลอยใน HUD ไม่ออกจาก HUD
     if (document.body.classList.contains('hud-on')) {
+      // โครงการ / Task / โน้ต / ความคิดเห็นโครงการ → เลือกโครงการนั้นในแถบล่างของ HUD
+      const pj = /^\/projects\/(\d+)/.exec(h.link)
+      if (pj) { window.dispatchEvent(new CustomEvent('hd-hud-project', { detail: { id: Number(pj[1]), tool: h.tool } })); return }
       const m = /^\/(tickets|incidents)\/(\d+)$/.exec(h.link)
       if (m) openFloat({ kind: m[1] === 'tickets' ? 'ticket' : 'incident', id: Number(m[2]), title: h.title })
       else openFloat({ kind: 'page', id: pathId(h.link), path: h.link, title: `${h.icon} ${h.title}` })

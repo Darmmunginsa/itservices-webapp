@@ -229,6 +229,25 @@ export default function ProjectHud({ toolbar }: { toolbar?: React.ReactNode } = 
   const tool = (params.get('tool') as Tool) || 'overview'
   const pick = (patch: Record<string, string>) => setParams(p => { const n = new URLSearchParams(p); for (const [k, v] of Object.entries(patch)) n.set(k, v); return n }, { replace: true })
 
+  // ช่องค้นหา (Ctrl+K) กดผลโครงการ → เลือกโครงการนั้น (และแท็บที่เกี่ยวข้อง) ใน HUD
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ id: number; tool?: string }>).detail
+      if (!d?.id) return
+      // โครงการที่ปิดแล้ว / ไม่อยู่ในแถบ → เปิดหน้าโครงการเป็นหน้าต่างลอยแทน
+      if (!visibleIds.current.has(d.id)) {
+        const path = `/projects/${d.id}${d.tool === 'comments' ? '?tab=comments' : ''}`
+        useFloatStore.getState().open({ kind: 'page', id: d.id, path, title: L('โครงการ', 'Project') + ` #${d.id}` })
+        return
+      }
+      setPeek(null); setCounts({})
+      pick(d.tool ? { p: String(d.id), tool: d.tool } : { p: String(d.id) })
+      requestAnimationFrame(() => document.querySelector(`[data-pid="${d.id}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }))
+    }
+    window.addEventListener('hd-hud-project', on)
+    return () => window.removeEventListener('hd-hud-project', on)
+  })
+
   const load = useCallback(async () => {
     const [p, t, i] = await Promise.all([
       spGet<Project>('PM_Projects', undefined, '*,Author/Title,Author/EMail', 'Modified desc', 500, 'Author')
